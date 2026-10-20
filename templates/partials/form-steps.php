@@ -2,7 +2,7 @@
 
 <!-- Step 1: Subject -->
 <div class="lhp-modal-step active" id="ms-1">
-  <div class="lhp-step-heading"><i class="bi bi-person-vcard"></i>Who Is This Lighthouse For?</div>
+  <div class="lhp-step-heading"><i class="bi bi-person-vcard"></i>Who Is This Family Lighthouse For?</div>
   <div class="row g-3">
 
     <!-- ── NEW: Relationship to creator ── -->
@@ -21,7 +21,7 @@
 
         <option value="other">Other</option>
       </select>
-      <div class="form-text text-muted"><i class="bi bi-info-circle me-1"></i>Choose who this Lighthouse record is being created for.</div>
+      <div class="form-text text-muted"><i class="bi bi-info-circle me-1"></i>Choose who this Family Lighthouse record is being created for.</div>
     </div>
 
     <div class="col-md-6">
@@ -40,14 +40,13 @@
     </div>
     <div class="col-md-4">
       <label class="form-label fw-semibold" for="s-phone">Phone</label>
-      <input type="tel" class="form-control lhp-phone-field" id="s-phone" placeholder="+1 (555) 000-0000">
+      <input type="tel" class="form-control lhp-phone-field" id="s-phone" placeholder="XXX XXX XXXX">
       <div class="form-check mt-1"><input type="checkbox" class="form-check-input" data-optout="phone" id="oo-s-phone"><label class="form-check-label small text-muted" for="oo-s-phone">Prefer not to include</label></div>
       <div class="invalid-feedback">Enter a valid phone number (10+ digits).</div>
     </div>
     <div class="col-md-4">
       <label class="form-label fw-semibold" for="s-email">Email</label>
       <input type="email" class="form-control" id="s-email" placeholder="Optional">
-      <div class="form-check mt-1"><input type="checkbox" class="form-check-input" data-optout="email" id="oo-s-email"><label class="form-check-label small text-muted" for="oo-s-email">Prefer not to include</label></div>
     </div>
     <div class="col-12">
       <label class="form-label fw-semibold" for="s-address">Primary Address <span class="text-danger">*</span></label>
@@ -66,20 +65,20 @@
       <thead><tr><th>Full Name <span class="text-danger">*</span></th><th>Relationship <span class="text-danger">*</span></th><th>Email</th><th>Phone</th><th style="width:40px"></th></tr></thead>
       <tbody id="children-body"></tbody>
     </table>
-    <button class="btn btn-sm btn-outline-primary lhp-add-row mt-2" data-table="children"><i class="bi bi-plus-circle me-1"></i>Add Beneficiary</button>
+    <button class="btn btn-sm btn-outline-primary lhp-add-row mt-2" data-table="children"><i class="bi bi-plus-circle me-1"></i>Add another beneficiary</button>
   </div>
 </div>
 
-<!-- Step 3: Access & Unlock -->
+<!-- Step 3: Access -->
 <div class="lhp-modal-step" id="ms-3">
-  <div class="lhp-step-heading"><i class="bi bi-shield-lock"></i>Access and Unlocking</div>
-  <h6 class="fw-semibold mb-2">Who Can Access This Lighthouse?</h6>
+  <div class="lhp-step-heading"><i class="bi bi-shield-lock"></i>Access</div>
+  <h6 class="fw-semibold mb-2">Who Can Access This Family Lighthouse?</h6>
   <div class="lhp-repeater mb-4">
     <table class="table lhp-repeater-table">
       <thead><tr><th>Full Name</th><th>Privilege</th><th>Email</th><th>Phone</th><th style="width:40px"></th></tr></thead>
       <tbody id="access-body"></tbody>
     </table>
-    <button class="btn btn-sm btn-outline-primary lhp-add-row mt-2" data-table="access"><i class="bi bi-plus-circle me-1"></i>Add Person</button>
+    <button class="btn btn-sm btn-outline-primary lhp-add-row mt-2" data-table="access"><i class="bi bi-plus-circle me-1"></i>Add another person</button>
   </div>
   <div id="ms-3-pending-panel" style="display:none"></div>
 </div>
@@ -90,10 +89,10 @@
   <h6 class="fw-semibold mb-2">Personal Items &amp; Keepsakes</h6>
   <div class="lhp-repeater mb-4">
     <table class="table lhp-repeater-table">
-      <thead><tr><th>Item Description</th><th>Who Should Receive It</th><th>Notes</th><th style="width:40px"></th></tr></thead>
+      <thead><tr><th>Item Description</th><th>Who Should Receive It</th><th>Add any thoughts or wishes</th><th style="width:40px"></th></tr></thead>
       <tbody id="items-body"></tbody>
     </table>
-    <button class="btn btn-sm btn-outline-primary lhp-add-row mt-2" data-table="items"><i class="bi bi-plus-circle me-1"></i>Add Item</button>
+    <button class="btn btn-sm btn-outline-primary lhp-add-row mt-2" data-table="items"><i class="bi bi-plus-circle me-1"></i>Add another item</button>
   </div>
   <h6 class="fw-semibold mb-3">Burial &amp; Funeral Wishes</h6>
   <div class="lhp-choice-cards mb-3">
@@ -117,7 +116,7 @@
       <thead><tr><th>Financial Institution</th><th>Account Type</th><th>Last 4 Digits</th><th style="width:40px"></th></tr></thead>
       <tbody id="bank-body"></tbody>
     </table>
-    <button class="btn btn-sm btn-outline-primary lhp-add-row mt-2" data-table="bank"><i class="bi bi-plus-circle me-1"></i>Add Account</button>
+    <button class="btn btn-sm btn-outline-primary lhp-add-row mt-2" data-table="bank"><i class="bi bi-plus-circle me-1"></i>Add another account</button>
   </div>
   <h6 class="fw-semibold mb-2">Life Insurance</h6>
   <div class="lhp-repeater mb-4">
@@ -125,15 +124,15 @@
       <thead><tr><th>Provider</th><th>Policy Identifier</th><th>Notes</th><th style="width:40px"></th></tr></thead>
       <tbody id="insurance-body"></tbody>
     </table>
-    <button class="btn btn-sm btn-outline-primary lhp-add-row mt-2" data-table="insurance"><i class="bi bi-plus-circle me-1"></i>Add Policy</button>
+    <button class="btn btn-sm btn-outline-primary lhp-add-row mt-2" data-table="insurance"><i class="bi bi-plus-circle me-1"></i>Add another policy</button>
   </div>
   <h6 class="fw-semibold mb-2">Letters &amp; Messages</h6>
   <div class="lhp-repeater mb-4">
     <table class="table lhp-repeater-table">
-      <thead><tr><th>Recipient</th><th>Owner</th><th>Letter</th><th style="width:40px"></th></tr></thead>
+      <thead><tr><th>Recipient</th><th>Message</th><th style="width:40px"></th></tr></thead>
       <tbody id="letters-body"></tbody>
     </table>
-    <button class="btn btn-sm btn-outline-primary lhp-add-row mt-2" data-table="letters"><i class="bi bi-plus-circle me-1"></i>Add Letter</button>
+    <button class="btn btn-sm btn-outline-primary lhp-add-row mt-2" data-table="letters"><i class="bi bi-plus-circle me-1"></i>Add another message</button>
   </div>
 
   <h6 class="fw-semibold mb-1">Supporting Documents <span class="text-muted fw-normal small">(optional)</span></h6>
@@ -151,9 +150,9 @@
 <!-- Step 6: Delegated Access -->
 <div class="lhp-modal-step" id="ms-6">
   <div class="lhp-step-heading"><i class="bi bi-people-fill"></i>Delegated Access</div>
-  <p class="text-muted mb-4">Grant trusted individuals access to this Lighthouse. You control <strong>who</strong> gets access and <strong>when</strong> it becomes active.</p>
+  <p class="text-muted mb-4">Grant trusted individuals access to this Family Lighthouse. You control <strong>who</strong> gets access and <strong>when</strong> it becomes active.</p>
   <div id="delegated-list" class="mb-3"></div>
-  <button class="btn btn-outline-primary" id="lhp-add-delegated"><i class="bi bi-person-plus-fill me-2"></i>Add Delegated User</button>
+  <button class="btn btn-outline-primary" id="lhp-add-delegated"><i class="bi bi-person-plus-fill me-2"></i>Add another delegated user</button>
 
   <div class="lhp-del-add-form mt-4 p-3 border rounded-3" id="del-add-form" style="display:none;background:var(--lhp-light)">
     <h6 class="fw-bold mb-3"><i class="bi bi-person-plus me-2"></i>Add Trusted Person</h6>
@@ -181,7 +180,7 @@
       </div>
     </div>
     <div class="d-flex gap-2 mt-3">
-      <button class="btn lhp-btn-primary-solid" id="del-save-btn"><span class="btn-label"><i class="bi bi-check-circle me-2"></i>Add Person</span><span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Adding…</span></button>
+      <button class="btn lhp-btn-primary-solid" id="del-save-btn"><span class="btn-label"><i class="bi bi-check-circle me-2"></i>Add Person</span><span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span></button>
       <button class="btn btn-outline-secondary" id="del-cancel-btn">Cancel</button>
     </div>
     <div class="alert alert-danger d-none mt-2" id="del-error"></div>
@@ -197,7 +196,7 @@
   <div class="lhp-acknowledge-box">
     <label class="d-flex gap-3 align-items-start">
       <input type="checkbox" class="form-check-input mt-1 flex-shrink-0" id="lhp-acknowledge" style="width:20px;height:20px">
-      <span>I understand this Lighthouse is <strong>not a will</strong> and is not a legal document. It does not replace estate planning or professional legal counsel.</span>
+      <span>I understand this Family Lighthouse is <strong>not a will</strong> and is not a legal document. It does not replace estate planning or professional legal counsel.</span>
     </label>
   </div>
   <div class="alert alert-danger d-none" id="form-error"></div>

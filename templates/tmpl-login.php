@@ -73,8 +73,8 @@
         <!-- Submit -->
         <div class="d-grid mb-3">
           <button class="btn lhp-btn-primary-solid btn-lg" id="lhp-login-btn" type="button">
+            <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span>
             <span class="btn-label">Sign In</span>
-            <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Signing in…</span>
           </button>
         </div>
 
@@ -85,7 +85,7 @@
 
         <p class="lhp-legal-note text-center mt-4">
           <i class="bi bi-shield-lock text-muted"></i>
-          This Lighthouse is not a will and is not a legal document.
+          This Family Lighthouse is not a will and is not a legal document.
         </p>
       </div><!-- /#lhp-login-panel -->
 
@@ -115,13 +115,13 @@
         <!-- Submit -->
         <div class="d-grid mb-3">
           <button class="btn lhp-btn-primary-solid btn-lg" id="lhp-forgot-btn" type="button">
+            <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span>
             <span class="btn-label"><i class="bi bi-send me-2"></i>Send Reset Link</span>
-            <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Sending…</span>
           </button>
         </div>
 
         <div class="d-grid mt-2">
-          <a href="#" id="lhp-back-to-login" class="btn btn-outline-secondary btn-lg">
+          <a href="#" id="lhp-back-to-login" class="btn lhp-btn-primary-solid btn-lg">
             <i class="bi bi-arrow-left me-2"></i>Back to Sign In
           </a>
         </div>
@@ -165,13 +165,13 @@
 
         <div class="d-grid mb-3">
           <button class="btn lhp-btn-primary-solid btn-lg" id="lhp-reset-btn" type="button">
+            <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span>
             <span class="btn-label"><i class="bi bi-lock-fill me-2"></i>Set New Password</span>
-            <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Saving…</span>
           </button>
         </div>
 
         <div class="d-grid mt-2">
-          <a href="#" id="lhp-back-to-login-reset" class="btn btn-outline-secondary btn-lg">
+          <a href="#" id="lhp-back-to-login-reset" class="btn lhp-btn-primary-solid btn-lg">
             <i class="bi bi-arrow-left me-2"></i>Back to Sign In
           </a>
         </div>
@@ -191,7 +191,7 @@
             If an account exists with that email address, you&#39;ll receive a password reset link shortly.<br>
             <small class="text-muted">Don&#39;t see it? Check your spam folder.</small>
           </p>
-          <a href="#" id="lhp-back-to-login-2" class="btn lhp-btn-primary-solid">
+          <a href="#" id="lhp-back-to-login-2" class="btn btn-lg lhp-btn-primary-solid">
             <i class="bi bi-arrow-left me-2"></i>Back to Sign In
           </a>
         </div>

@@ -14,7 +14,7 @@
     <!-- STEP 0: Role selection -->
     <div class="lhp-reg-step active" id="reg-step-0">
       <div class="text-center mb-4">
-        <h2 class="fw-bold">Create your account</h2>
+        <h2 class="fw-bold">Create your Family Lighthouse</h2>
         <p class="text-muted">Choose how you'll be using our Family Lighthouse</p>
       </div>
       <div class="row g-3 mb-4">
@@ -83,7 +83,7 @@
           <label class="form-label fw-semibold" for="planner-phone">Phone Number *</label>
           <div class="input-group">
             <span class="input-group-text"><i class="bi bi-telephone"></i></span>
-            <input type="tel" class="form-control" id="planner-phone" placeholder="10-digit number" maxlength="10" inputmode="numeric" pattern="[0-9]{10}">
+            <input type="tel" class="form-control" id="planner-phone" placeholder="XXX XXX XXXX" maxlength="10" inputmode="numeric" pattern="[0-9]{10}">
           </div>
         </div>
         <div class="col-12">
@@ -115,15 +115,15 @@
 
       <div class="d-grid mt-4">
         <button class="btn lhp-btn-primary-solid btn-lg" id="lhp-reg-planner" type="button">
+          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span>
           <span class="btn-label"><i class="bi bi-check-circle me-2"></i>Create Estate Planner Account</span>
-          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Creating…</span>
         </button>
       </div>
     </div>
 
     <input type="hidden" id="par-invite-token" value="">
 
-    <!-- STEP 1B: Parent form -->
+    <!-- STEP 1B: Parent form (with inline co-owner toggle) -->
     <div class="lhp-reg-step" id="reg-step-parent">
       <div class="mb-4">
         <button class="btn btn-link lhp-back-btn p-0 mb-2" data-target="reg-step-0">
@@ -134,7 +134,8 @@
       </div>
 
       <div class="alert alert-danger d-none align-items-center gap-2" id="par-alert" role="alert">
-        <i class="bi bi-exclamation-triangle-fill"></i><span id="par-alert-msg"></span>
+        <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
+        <span class="lhp-alert-msg"></span>
       </div>
 
       <div class="row g-3">
@@ -153,11 +154,12 @@
           </div>
         </div>
         <div class="col-md-6">
-          <label class="form-label fw-semibold" for="par-phone">Mobile Phone *</label>
+          <label class="form-label fw-semibold" for="par-phone">Mobile Phone <span class="text-muted fw-normal small">(optional)</span></label>
           <div class="input-group">
             <span class="input-group-text"><i class="bi bi-telephone"></i></span>
-            <input type="tel" class="form-control" id="par-phone" placeholder="10-digit number" maxlength="10" inputmode="numeric" pattern="[0-9]{10}">
+            <input type="tel" class="form-control" id="par-phone" placeholder="10-digit mobile number" maxlength="10" inputmode="numeric" pattern="[0-9]{10}">
           </div>
+          <div class="form-text text-muted">Only used to recover your account.</div>
         </div>
         <div class="col-md-6">
           <label class="form-label fw-semibold" for="par-pass">Password *</label>
@@ -181,10 +183,42 @@
         </div>
       </div>
 
+      <!-- Co-owner toggle -->
+      <div class="lhp-coowner-toggle-row mt-4">
+        <div class="form-check form-switch d-flex align-items-center gap-2 p-0">
+          <input class="form-check-input lhp-coowner-toggle-input" type="checkbox" role="switch" id="par-coowner-toggle" style="width:2.5em;height:1.4em;margin:0;cursor:pointer;flex-shrink:0">
+          <label class="form-check-label fw-semibold mb-0" for="par-coowner-toggle" style="cursor:pointer">
+            <i class="bi bi-people-fill me-1 text-primary"></i> Add a co-owner <span class="text-muted fw-normal small">(spouse, partner, or shared account)</span>
+          </label>
+        </div>
+        <div class="form-text text-muted mt-1">A co-owner has their own login and can see and edit everything in your Family Lighthouse.</div>
+      </div>
+
+      <!-- Co-owner fields (hidden until toggle ON) -->
+      <div id="par-coowner-fields" class="lhp-coowner-fields-wrap d-none mt-3">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label fw-semibold" for="coowner-name">Co-Owner Full Name *</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-person"></i></span>
+              <input type="text" class="form-control" id="coowner-name" placeholder="Spouse / Partner Full Name">
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold" for="coowner-email">Co-Owner Email Address *</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+              <input type="email" class="form-control" id="coowner-email" placeholder="spouse@email.com">
+            </div>
+            <div class="form-text text-muted"><i class="bi bi-send me-1"></i>They'll receive an email invitation to join your Lighthouse.</div>
+          </div>
+        </div>
+      </div>
+
       <div class="d-grid mt-4">
-        <button class="btn lhp-btn-primary-solid btn-lg" id="lhp-reg-parent" type="button">
-          <span class="btn-label"><i class="bi bi-check-circle me-2"></i>Create My Account</span>
-          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Creating…</span>
+        <button class="btn lhp-btn-primary-solid btn-lg" id="lhp-reg-submit" type="button">
+          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span>
+          <span class="btn-label"><i class="bi bi-check-circle me-2"></i>Create My Lighthouse</span>
         </button>
       </div>
     </div>

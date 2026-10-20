@@ -40,6 +40,7 @@ if ($planner_id) {
                     ?: ($p_data ? $p_data->display_name : '');
     $logo_att_id  = (int) get_user_meta($planner_id, '_flp_logo_id', true);
     if ($logo_att_id) $planner_logo_url = wp_get_attachment_url($logo_att_id);
+    $planner_logo_bg = get_user_meta($planner_id, '_flp_logo_bg', true) ?: 'light';
 }
 ?>
 <div class="lhp-root">
@@ -53,7 +54,7 @@ if ($planner_id) {
           <?php if ($planner_logo_url): ?>
             <img src="<?php echo esc_url($planner_logo_url); ?>"
                  alt="<?php echo esc_attr($planner_name); ?>"
-                 class="lhp-sidebar-planner-logo"
+                 class="lhp-sidebar-planner-logo lhp-logo-bg-<?php echo esc_attr($planner_logo_bg); ?>"
                  onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
             <span class="lhp-sidebar-planner-initials" style="display:none"><?php echo esc_html(strtoupper(substr($planner_name,0,1))); ?></span>
           <?php else: ?>
@@ -67,14 +68,16 @@ if ($planner_id) {
       <button class="lhp-sidebar-toggle d-xl-none" id="lhp-sidebar-close" aria-label="Close sidebar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
     </div>
     <div class="lhp-sidebar-user">
-      <div class="lhp-avatar-lg"><?php echo esc_html($initials); ?></div>
-      <div class="lhp-sidebar-user-info">
-        <div class="fw-semibold text-white lhp-text-truncate"><?php echo esc_html($user->display_name); ?></div>
+      <div class="lhp-sidebar-user-card">
+        <div class="lhp-avatar-sm"><?php echo esc_html($initials); ?></div>
+        <div class="lhp-sidebar-user-info">
+          <div class="lhp-sidebar-user-name lhp-text-truncate"><?php echo esc_html($user->display_name); ?></div>
+        </div>
       </div>
     </div>
     <nav class="lhp-sidebar-nav">
       <div class="lhp-sidebar-nav-label">Navigation</div>
-      <a href="#" class="lhp-nav-item active" data-view="my-records"><i class="bi bi-collection-fill"></i><span>My Lighthouse</span></a>
+      <a href="#" class="lhp-nav-item active" data-view="my-records"><i class="bi bi-collection-fill"></i><span>My Family Lighthouses</span></a>
       <a href="#" class="lhp-nav-item" data-view="my-profile"><i class="bi bi-person-circle"></i><span>My Profile</span></a>
     </nav>
     <div class="lhp-sidebar-footer">
@@ -91,7 +94,7 @@ if ($planner_id) {
   <div class="lhp-sidebar-backdrop d-xl-none" id="lhp-sidebar-backdrop"></div>
   <div class="lhp-topbar d-xl-none">
     <button class="lhp-topbar-menu" id="lhp-sidebar-open"><i class="bi bi-list"></i></button>
-    <div class="lhp-topbar-brand"><i class="bi bi-house-heart-fill"></i> My Lighthouse</div>
+    <div class="lhp-topbar-brand"><i class="bi bi-house-heart-fill"></i> My Family Lighthouse</div>
     <div class="lhp-avatar-sm"><?php echo esc_html($initials); ?></div>
   </div>
 
@@ -101,7 +104,7 @@ if ($planner_id) {
     <!-- ── MY RECORDS LIST ───────────────────────────────── -->
     <div class="lhp-view active" id="view-my-records">
       <div class="lhp-page-header">
-        <div><h1 class="lhp-page-title">My Lighthouse</h1><p class="lhp-page-sub">Your personal end-of-life information vault</p></div>
+        <div><h1 class="lhp-page-title">My Family Lighthouse</h1></div>
       </div>
       <div id="my-records-grid" class="row g-3">
         <div class="col-12 text-center py-5 text-muted"><span class="spinner-border spinner-border-sm text-primary me-2"></span>Loading…</div>
@@ -112,19 +115,22 @@ if ($planner_id) {
     <div class="lhp-view" id="view-my-record">
       <div class="lhp-page-header">
         <div>
-          <h1 class="lhp-page-title" id="active-record-title">My Lighthouse</h1>
-          <p class="lhp-page-sub">Your personal end-of-life information vault</p>
+          <h1 class="lhp-page-title" id="active-record-title">My Family Lighthouse</h1>
+          <p class="lhp-page-sub mb-0" id="active-record-created" style="display:none;align-items:center;gap:6px"><i class="bi bi-calendar2-check-fill" style="color:var(--lhp-primary);font-size:18px;line-height:1;flex-shrink:0"></i><span></span></p>
         </div>
         <div>
-          <button class="btn lhp-btn-primary-solid" id="lhp-parent-review-btn" title="View a complete read-only summary of this Lighthouse">
-            <i class="bi bi-clipboard2-check-fill me-2"></i>Review Full Lighthouse
+          <button class="btn lhp-btn-primary-solid" id="lhp-parent-review-btn" title="View a complete read-only summary of this Family Lighthouse">
+            <i class="bi bi-clipboard2-check-fill me-2"></i>Review Full Family Lighthouse
+          </button>
+          <button type="button" class="btn btn-outline-primary ms-1" data-bs-toggle="modal" data-bs-target="#lhp-who-can-see-modal">
+            <i class="bi bi-eye me-2"></i>Who can see what?
           </button>
         </div>
       </div>
       <div class="row g-3" id="lhp-sections-grid">
         <div class="col-12 text-center py-5 text-muted"><span class="spinner-border spinner-border-sm text-primary me-2"></span>Loading…</div>
       </div>
-      <div class="lhp-legal-note mt-4"><i class="bi bi-info-circle-fill me-2 text-muted"></i>This Lighthouse is <strong>not a will</strong> and is not a legal document.</div>
+      <div class="lhp-legal-note mt-4"><i class="bi bi-info-circle-fill me-2 text-muted"></i>This Family Lighthouse is <strong>not a will</strong> and is not a legal document.</div>
     </div>
 
     <!-- ── PROFILE ────────────────────────────────────────── -->
@@ -139,12 +145,16 @@ if ($planner_id) {
             <div class="mb-3"><label class="form-label fw-semibold" for="ppar-name">Full Name</label><div class="input-group"><span class="input-group-text"><i class="bi bi-person"></i></span><input type="text" class="form-control" id="ppar-name"></div></div>
             <div class="mb-3"><label class="form-label fw-semibold" for="ppar-email">Email <small class="text-muted">(read only)</small></label><div class="input-group"><span class="input-group-text"><i class="bi bi-envelope"></i></span><input type="email" class="form-control" id="ppar-email" readonly></div></div>
             <div class="mb-3"><label class="form-label fw-semibold" for="ppar-phone">Phone</label><div class="input-group"><span class="input-group-text"><i class="bi bi-telephone"></i></span><input type="tel" class="form-control" id="ppar-phone"></div></div>
+            <div class="form-check form-switch mb-3">
+              <input class="form-check-input" type="checkbox" role="switch" id="ppar-reminders" checked>
+              <label class="form-check-label" for="ppar-reminders">Send me a friendly email reminder every few weeks until my first sections are filled in</label>
+            </div>
             <button class="btn lhp-btn-primary-solid" id="lhp-save-pprofile"><i class="bi bi-check-circle me-2"></i>Save Profile</button>
+            <button class="btn btn-outline-secondary btn-sm ms-2" id="lhp-show-pass-form"><i class="bi bi-key-fill me-1"></i>Change Password</button>
             <button class="btn btn-outline-danger btn-sm ms-2" id="lhp-delete-my-account"><i class="bi bi-trash me-1"></i>Delete My Account</button>
 
-            <hr class="my-3">
-            <div class="lhp-card-section-title mb-3"><i class="bi bi-lock-fill me-2"></i>Change Password</div>
-            <div id="ppar-pass-form">
+            <div id="ppar-pass-form" style="display:none">
+              <hr class="my-3">
               <div class="mb-3">
                 <label class="form-label fw-semibold" for="ppar-new-pass">New Password</label>
                 <div class="input-group">
@@ -164,6 +174,7 @@ if ($planner_id) {
               <div class="alert alert-danger d-none py-2 small" id="ppar-pass-error" role="alert"></div>
               <div class="alert alert-success d-none py-2 small" id="ppar-pass-success" role="status"></div>
               <button class="btn lhp-btn-primary-solid btn-sm" id="lhp-change-pass"><i class="bi bi-lock-fill me-2"></i>Update Password</button>
+              <button class="btn btn-outline-secondary btn-sm ms-1" id="lhp-cancel-pass"><i class="bi bi-x me-1"></i>Cancel</button>
             </div>
           </div>
         </div>
@@ -176,7 +187,7 @@ if ($planner_id) {
 
             <!-- Shown when no co-owner set -->
             <div id="ppar-o2-empty" style="display:none">
-              <p class="text-muted small mb-3 lhp-coowner-desc">No co-owner added yet. A co-owner can access this Lighthouse with their own login.</p>
+              <p class="text-muted small mb-3 lhp-coowner-desc">No co-owner added yet. The co-owner will share full access to this Family Lighthouse with their own login (e.g. spouse, significant other, etc.).</p>
               <button class="btn lhp-btn-primary-solid btn-sm" id="ppar-o2-add-btn">
                 <i class="bi bi-person-plus me-1"></i>Add Co-Owner
               </button>
@@ -222,6 +233,59 @@ if ($planner_id) {
   </div>
 </div>
 
+<!-- ═══ MODAL: Confirm Delete ════════════════════════════ -->
+<div class="modal fade" id="lhp-who-can-see-modal" tabindex="-1" aria-hidden="true" aria-labelledby="lhp-who-can-see-title">
+  <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
+    <div class="modal-content lhp-modal-content">
+      <div class="modal-header lhp-modal-header">
+        <h5 class="modal-title" id="lhp-who-can-see-title"><i class="bi bi-eye me-2"></i>Who can see what, and when</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body lhp-modal-body">
+        <div class="table-responsive">
+          <table class="table align-middle mb-3">
+            <thead><tr><th>Who</th><th>Can see</th><th>When</th></tr></thead>
+            <tbody>
+              <tr><td class="fw-semibold">Co-owner</td><td>Everything in your Family Lighthouse. Has their own login and can edit.</td><td>As soon as they accept your invite</td></tr>
+              <tr><td class="fw-semibold">Person set to &ldquo;view at any time&rdquo;</td><td>Your Family Lighthouse, view only.</td><td>As soon as you add them in Access Privileges</td></tr>
+              <tr><td class="fw-semibold">Person set to &ldquo;view after I have passed away&rdquo;</td><td>Your Family Lighthouse, view only.</td><td>Only after your passing is confirmed with a verified document</td></tr>
+              <tr><td class="fw-semibold">Your estate planner</td><td>Your Family Lighthouse, if you joined through their invitation.</td><td>While they are linked to your account</td></tr>
+              <tr><td class="fw-semibold">Everyone else</td><td>Nothing.</td><td>Never</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="text-muted small mb-0">You can change or remove anyone's access at any time in <strong>Access Privileges</strong>.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="lhp-confirm-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content lhp-modal-content">
+      <div class="modal-header lhp-modal-header">
+        <h5 class="modal-title"><i class="bi bi-exclamation-triangle me-2"></i>Confirm Delete</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body lhp-modal-body">
+        <p id="confirm-modal-msg" class="mb-0"></p>
+        <input type="hidden" id="confirm-delete-id">
+        <input type="hidden" id="confirm-delete-type">
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-danger" id="lhp-confirm-ok">
+          <span class="btn-label"><i class="bi bi-trash me-1"></i>Delete</span>
+          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ═══ MODAL: Create New Record ════════════════════════ -->
 
 <!-- ═══ MODAL: Full Record Review (Parent) ════════════════════ -->
@@ -230,8 +294,8 @@ if ($planner_id) {
     <div class="modal-content lhp-modal-content">
       <div class="modal-header lhp-modal-header">
         <div>
-          <h5 class="modal-title" id="rd-modal-title">Lighthouse Review</h5>
-          <p class="text-white-50 small mb-0">Complete read-only view of your Family Lighthouse record</p>
+          <h5 class="modal-title" id="rd-modal-title">Family Lighthouse Review</h5>
+          <p class="text-white-50 small mb-0">View, upload and manage your Family Lighthouse record</p>
         </div>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
@@ -254,7 +318,7 @@ if ($planner_id) {
       <div class="modal-body lhp-modal-body">
         <div class="alert alert-warning d-flex gap-2 align-items-start mb-3">
           <i class="bi bi-exclamation-triangle-fill flex-shrink-0 mt-1"></i>
-          <span>Activating access transfers this Lighthouse to the designated person. Upload a verification document (death certificate, obituary, or legal notice) to confirm the owner has passed.</span>
+          <span>Activating access transfers this Family Lighthouse to the designated person. Upload a verification document (death certificate, obituary, or legal notice) to confirm the owner has passed.</span>
         </div>
         <input type="hidden" id="dv-entry-id">
         <input type="hidden" id="dv-entry-type" value="access_person">
@@ -285,7 +349,7 @@ if ($planner_id) {
         <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
         <button class="btn lhp-btn-primary-solid" id="dv-confirm-btn" type="button">
           <span class="btn-label"><i class="bi bi-check-circle me-1"></i>Confirm &amp; Activate</span>
-          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-1"></span>Activating…</span>
+          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span>
         </button>
       </div>
     </div>
@@ -329,7 +393,7 @@ if ($planner_id) {
       <div class="modal-footer">
         <button class="btn lhp-btn-primary-solid w-100" id="lhp-welcome-save-pass">
           <span class="btn-label"><i class="bi bi-check-circle me-2"></i>Set Password &amp; Enter My Family Lighthouse</span>
-          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Saving…</span>
+          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span>
         </button>
       </div>
     </div>
@@ -345,7 +409,8 @@ if ($planner_id) {
         <button class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
-        <p>Delete <strong id="lhp-del-profile-name"></strong>? This action <strong>cannot be undone</strong> and will remove all associated data.</p>
+        <p>Delete <strong id="lhp-del-profile-name"></strong>? This action <strong>cannot be undone</strong>.</p>
+        <p class="small text-muted mb-0" id="lhp-del-profile-detail"></p>
         <input type="hidden" id="lhp-del-profile-id">
       </div>
       <div class="modal-footer">

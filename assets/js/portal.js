@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-   Lighthouse Portal — portal.js  v1.2
+  famly Lighthouse Portal — portal.js  v1.2
    Single IIFE — jQuery noConflict safe
 ═══════════════════════════════════════════════════════════ */
 (function ($) {
@@ -104,12 +104,12 @@
       '<div id="' +
         id +
         '" class="toast align-items-center border-0 shadow" role="alert" style="min-width:280px">' +
-        '<div class="d-flex align-items-start"><div class="toast-body d-flex align-items-center gap-2 flex-grow-1">' +
+        '<div class="d-flex align-items-center"><div class="toast-body d-flex align-items-center gap-2 flex-grow-1">' +
         '<i class="bi ' +
         (icons[type] || icons.info) +
         '"></i>' +
         esc(msg) +
-        '</div><button type="button" class="btn-close ms-2 me-2 flex-shrink-0 align-self-start lhp-toast-close" data-bs-dismiss="toast"></button></div></div>',
+        '</div><button type="button" class="flex-shrink-0 lhp-toast-close" data-bs-dismiss="toast"></button></div></div>',
     );
     var el = document.getElementById(id);
     if (el) {
@@ -117,7 +117,7 @@
       t.show();
       el.addEventListener("hidden.bs.toast", function () {
         $(this).remove();
-        if ($ct.is(':empty')) $ct.remove();
+        setTimeout(function () { if ($ct.is(':empty')) $ct.remove(); }, 0);
       });
     }
   }
@@ -138,16 +138,18 @@
 
   function btnLoad($btn, loading) {
     $btn.prop("disabled", loading);
-    // Use only inline styles — never class toggling — so Bootstrap d-none !important never conflicts
-    $btn.find(".btn-label").css("display", loading ? "none" : "");
-    $btn.find(".btn-loading").removeClass("d-none").css("display", loading ? "" : "none");
+    if (loading) {
+      $btn.find(".btn-loading").removeClass("d-none").css("display", "inline-flex");
+    } else {
+      $btn.find(".btn-loading").addClass("d-none").css("display", "");
+    }
   }
 
   function isEmail(e) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e).trim());
   }
   function isName(n) {
-    return /^[a-zA-ZÀ-ÖØ-öø-ÿ'\-\. ]{2,}$/.test(String(n).trim());
+    return /^[a-zA-ZÀ-ÖØ-öø-ÿ '\-\.]{2,}$/.test(String(n).trim());
   }
   function esc(s) {
     return String(s || "")
@@ -178,6 +180,153 @@
     $sel.replaceWith($wrap);
     $inp.focus();
   }
+  function showAddBeneficiaryPopup(onSave) {
+    if (document.getElementById('lhp-add-benef-popup-wrap')) return;
+    var wrap = document.createElement('div');
+    wrap.id = 'lhp-add-benef-popup-wrap';
+    // .form-control / .lhp-optout etc. are scoped to .lhp-root — required here
+    // since this wrap lives directly on <body>, outside the plugin's root.
+    wrap.className = 'lhp-root';
+    /* position:fixed (not absolute) — the modal's own scroll height can be
+       much taller than its visible box, and an absolutely-positioned
+       overlay sized to that full height centers itself off-screen. Fixed
+       sizes against the modal's visible viewport box instead (the modal's
+       `will-change: transform` already makes it the containing block). */
+    wrap.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;';
+    wrap.style.setProperty('z-index', '99999', 'important');
+
+    /* Append to <body> directly, not inside .modal-content: the recipient
+       picker's floating panel is also appended to <body> with z-index:10050,
+       a sibling of #lhp-section-modal (z-index:10000). A node nested inside
+       the modal can never out-rank that panel no matter its own z-index, since
+       stacking contexts are compared as whole units at the level where they
+       diverge — only escaping the modal's stacking context entirely works. */
+    var modalContent = document.body;
+
+    wrap.innerHTML = '<div style="background:#fff;border-radius:16px;padding:28px 32px;width:100%;max-width:420px;max-height:100%;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,0.18);font-family:\'Inter Tight\',Inter,system-ui,sans-serif;position:relative">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">' +
+      '<h5 style="margin:0;font-size:17px;font-weight:700;color:#1e1b4b">Add New Beneficiary</h5>' +
+      '<button id="lhp-add-benef-close" type="button" style="background:none;border:none;cursor:pointer;font-size:18px;color:#6b7280;padding:0;line-height:1"><i class="bi bi-x-lg"></i></button>' +
+      '</div>' +
+      '<p style="font-size:13px;color:#6b7280;margin-bottom:16px">Add a new person to your beneficiaries list. They will be available to select as a recipient.</p>' +
+      '<div style="margin-bottom:12px"><label style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">Full Name <span style="color:#dc2626">*</span></label>' +
+      '<input type="text" id="lhp-add-benef-name" class="form-control" placeholder="Full name" style="font-size:14px"></div>' +
+      '<div style="margin-bottom:12px"><label style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">Relationship <span style="color:#dc2626">*</span></label>' +
+      '<input type="text" id="lhp-add-benef-rel" class="form-control" placeholder="e.g. Spouse, Child, Friend" style="font-size:14px"></div>' +
+      '<div style="margin-bottom:12px"><label style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">Email <span style="color:#dc2626">*</span></label>' +
+      '<input type="email" id="lhp-add-benef-email" class="form-control" placeholder="email@example.com" style="font-size:14px"></div>' +
+      '<div style="margin-bottom:20px"><label style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">Phone <span style="color:#dc2626">*</span></label>' +
+      '<input type="tel" id="lhp-add-benef-phone" class="form-control" placeholder="XXX XXX XXXX" style="font-size:14px">' +
+      '<label class="lhp-optout" for="lhp-add-benef-phone-oo"><input type="checkbox" class="lhp-optout-chk" id="lhp-add-benef-phone-oo"><span>Prefer not to include</span></label>' +
+      '</div>' +
+      '<div style="display:flex;gap:10px">' +
+      '<button id="lhp-add-benef-save" type="button" class="btn lhp-btn-primary-solid" style="flex:1;white-space:nowrap">Add Beneficiary</button>' +
+      '<button id="lhp-add-benef-cancel" type="button" class="btn btn-outline-secondary" style="flex:1">Cancel</button>' +
+      '</div>' +
+      '<div id="lhp-add-benef-err" style="display:none;margin-top:10px;color:#dc2626;font-size:13px"></div>' +
+      '</div>';
+
+    modalContent.appendChild(wrap);
+
+    // Bootstrap modal focus-trap intercepts focusin events on document and
+    // redirects them back inside lhp-section-modal. Stopping propagation here
+    // keeps focus inside this popup so inputs are typeable.
+    wrap.addEventListener('focusin', function(e) { e.stopPropagation(); });
+
+    function closePopup() {
+      if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+    }
+
+    document.getElementById('lhp-add-benef-close').addEventListener('click', closePopup);
+    document.getElementById('lhp-add-benef-cancel').addEventListener('click', closePopup);
+    wrap.addEventListener('click', function(e) { if (e.target === wrap) closePopup(); });
+
+    var $phoneInp = $('#lhp-add-benef-phone');
+    var $phoneOo = $('#lhp-add-benef-phone-oo');
+    $phoneOo.on('change', function() {
+      $phoneInp.prop('disabled', this.checked).toggleClass('is-valid is-invalid', false);
+      if (this.checked) $phoneInp.val('');
+    });
+
+    document.getElementById('lhp-add-benef-save').addEventListener('click', function() {
+      var btnSave = document.getElementById('lhp-add-benef-save');
+      var name  = document.getElementById('lhp-add-benef-name').value.trim();
+      var rel   = document.getElementById('lhp-add-benef-rel').value.trim();
+      var email = document.getElementById('lhp-add-benef-email').value.trim();
+      var phoneOptedOut = $phoneOo.is(':checked');
+      var phone = phoneOptedOut ? '__optout__' : document.getElementById('lhp-add-benef-phone').value.trim();
+      var err   = document.getElementById('lhp-add-benef-err');
+      err.style.display = 'none';
+      if (!name) {
+        err.textContent = 'Please enter a full name.';
+        err.style.display = 'block';
+        document.getElementById('lhp-add-benef-name').focus();
+        return;
+      }
+      if (!rel) {
+        err.textContent = 'Please enter a relationship.';
+        err.style.display = 'block';
+        document.getElementById('lhp-add-benef-rel').focus();
+        return;
+      }
+      if (!email) {
+        err.textContent = 'Please enter an email address.';
+        err.style.display = 'block';
+        document.getElementById('lhp-add-benef-email').focus();
+        return;
+      }
+      if (!isEmail(email)) {
+        err.textContent = 'Please enter a valid email address.';
+        err.style.display = 'block';
+        document.getElementById('lhp-add-benef-email').focus();
+        return;
+      }
+      if (!phoneOptedOut && !phone) {
+        err.textContent = 'Please enter a phone number, or check "Prefer not to include".';
+        err.style.display = 'block';
+        document.getElementById('lhp-add-benef-phone').focus();
+        return;
+      }
+      var newEntry = { full_name: name, relationship: rel, email: email, phone: phone };
+      var already = currentBeneficiaries.some(function(b){ return (b.full_name||'').trim().toLowerCase() === name.toLowerCase(); });
+      if (already) {
+        err.textContent = 'A beneficiary with this name already exists.';
+        err.style.display = 'block';
+        document.getElementById('lhp-add-benef-name').focus();
+        return;
+      }
+      // Disable button to prevent double-submit
+      btnSave.disabled = true;
+      if (!myData.children) myData.children = [];
+      var recordId = parseInt($("#lhp-my-record-id").val()) || 0;
+      function onPersisted() {
+        myData.children.push(newEntry);
+        currentBeneficiaries = myData.children;
+        rebuildBeneficiarySelects();
+        closePopup();
+        if (onSave) onSave(name);
+      }
+      if (recordId) {
+        // Push a temporary copy to save; only commit to myData on success
+        var toSave = (myData.children || []).concat([newEntry]);
+        var _popupPayload = { record_id: recordId, children: JSON.stringify(toSave) };
+        if (myData && myData._updated_at) _popupPayload.client_updated_at = myData._updated_at;
+        ajax("lhp_save_record", _popupPayload, function(data) {
+          if (data && data.updated_at) myData._updated_at = data.updated_at;
+          onPersisted();
+        }, function(m) {
+          btnSave.disabled = false;
+          err.textContent = m || 'Save failed. Please try again.';
+          err.style.display = 'block';
+        });
+      } else {
+        onPersisted();
+      }
+    });
+
+    requestAnimationFrame(function(){ document.getElementById('lhp-add-benef-name').focus(); });
+  }
+
   function otherRestoreSelect($btn) {
     var $wrap = $btn.closest(".lhp-other-wrap");
     var raw = $btn.data("names") || [];
@@ -285,6 +434,139 @@
     $(this).toggleClass("is-valid", !!(v && isEmail(v)));
   });
 
+  /* ── Multi-recipient picker (Letters & Messages) ─────────
+     Panels are detached to <body> on first open because the
+     modal's `.lhp-modal-content { will-change: transform }`
+     creates a new containing block for position:fixed, which
+     would otherwise make the panel render in the wrong place. */
+  $(document).on("click", ".lhp-recip-btn", function (e) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    var $btn = $(this);
+    var uid = $btn.attr("data-recip-id");
+    var $panel = $('.lhp-recip-panel[data-recip-id="' + uid + '"]');
+    if (!$panel.data("lhp-moved")) {
+      $panel.data("lhp-moved", true).appendTo(document.body);
+    }
+    var wasOpen = $panel.is(":visible");
+    $(".lhp-recip-panel").hide();
+    $(".lhp-recip-btn").removeClass("lhp-recip-open");
+    if (wasOpen) return;
+    var rect = this.getBoundingClientRect();
+    $panel.css({ top: rect.bottom - 1 + "px", left: rect.left + "px", width: rect.width + "px" }).show();
+    $btn.addClass("lhp-recip-open");
+  });
+  $(document).on("click", ".lhp-recip-panel", function (e) { e.stopImmediatePropagation(); });
+  $(document).on("click", function () { $(".lhp-recip-panel").hide(); $(".lhp-recip-btn").removeClass("lhp-recip-open"); });
+  $(window).on("scroll resize", function () { $(".lhp-recip-panel").hide(); $(".lhp-recip-btn").removeClass("lhp-recip-open"); });
+  $(document).on("change", ".lhp-recip-chk", function () {
+    var $chk = $(this);
+    var $panel = $chk.closest(".lhp-recip-panel");
+    var uid = $panel.attr("data-recip-id");
+    if ($chk.val() === "Other") {
+      // "Other" isn't a real recipient — uncheck it and collect a real
+      // person instead, then drop them straight into the beneficiaries list.
+      $chk.prop("checked", false);
+      $panel.hide();
+      $('.lhp-recip-btn[data-recip-id="' + uid + '"]').removeClass("lhp-recip-open");
+      showAddBeneficiaryPopup(function (name) {
+        refreshRecipPickers(uid, name);
+      });
+      return;
+    }
+    var $everyone = $panel.find('.lhp-recip-chk[value="Everyone"]');
+    if ($chk.val() === "Everyone" && $chk.is(":checked")) {
+      // Check all non-Other options when Everyone is selected
+      $panel.find(".lhp-recip-chk").not('[value="Other"]').prop("checked", true);
+    } else if ($chk.val() !== "Everyone" && !$chk.is(":checked")) {
+      // Uncheck Everyone if any individual option is unchecked
+      $everyone.prop("checked", false);
+    } else if ($chk.val() !== "Everyone" && $chk.is(":checked")) {
+      // Check Everyone if all non-Other, non-Everyone options are now checked
+      var $nonEveryone = $panel.find(".lhp-recip-chk").not('[value="Everyone"]').not('[value="Other"]');
+      if ($nonEveryone.length && $nonEveryone.length === $nonEveryone.filter(":checked").length) {
+        $everyone.prop("checked", true);
+      }
+    }
+    syncRecipPanel($panel, uid);
+  });
+
+  function syncRecipPanel($panel, uid) {
+    var names = $panel.find(".lhp-recip-chk:checked").map(function () { return $(this).val(); }).get();
+    var $picker = $('.lhp-recip-picker[data-recip-id="' + uid + '"]');
+    var $btn = $picker.find(".lhp-recip-btn");
+    $picker.find(".lhp-recip-value").val(names.join(", "));
+    $btn.find(".lhp-recip-btn-label").text(recipLabel(names));
+    if ($panel.is(":visible")) {
+      var rect = $btn[0].getBoundingClientRect();
+      $panel.css({ top: rect.bottom - 1 + "px", left: rect.left + "px", width: rect.width + "px" });
+    }
+  }
+
+  function buildRecipChecksHtml(names, saved) {
+    return names.map(function (n) {
+      var checked = saved.indexOf(n) > -1;
+      return '<label class="lhp-recip-check">' +
+        '<input type="checkbox" class="lhp-recip-chk" value="' + esc(n) + '"' + (checked ? ' checked' : '') + '>' +
+        '<span class="lhp-recip-box"></span>' +
+        '<span>' + esc(n) + '</span>' +
+        '</label>';
+    }).join('');
+  }
+
+  // Rebuilds every recipient panel's checkbox list against the latest
+  // beneficiaries list. If triggerUid/addedName are given, that picker
+  // also gets the newly-added person checked.
+  function refreshRecipPickers(triggerUid, addedName) {
+    var seen = {};
+    var bNames = currentBeneficiaries.map(function (b) { return b.full_name || ''; }).filter(function (n) {
+      if (!n || seen[n.toLowerCase()]) return false;
+      seen[n.toLowerCase()] = true; return true;
+    });
+    $(".lhp-recip-panel[data-recip-id]").each(function () {
+      var $panel = $(this);
+      var uid = $panel.attr("data-recip-id");
+      var $picker = $('.lhp-recip-picker[data-recip-id="' + uid + '"]');
+      var saved = ($picker.find(".lhp-recip-value").val() || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+      if (uid === triggerUid && addedName && saved.indexOf(addedName) === -1) saved.push(addedName);
+      saved = saved.filter(function (n) { return n !== "Other"; });
+      var names = bNames.slice();
+      saved.forEach(function (n) { if (names.indexOf(n) === -1) names.push(n); });
+      names = names.concat(["Other"]);
+      $panel.html(buildRecipChecksHtml(names, saved));
+      syncRecipPanel($panel, uid);
+    });
+  }
+
+  // "Jane Doe +2 others" instead of a long comma-joined list.
+  function recipLabel(names) {
+    if (!names.length) return "Select recipients";
+    if (names.indexOf("Everyone") > -1) return "Everyone";
+    if (names.length === 1) return names[0];
+    return names[0] + " and " + (names.length - 1) + " other" + (names.length - 1 > 1 ? "s" : "");
+  }
+
+  // Also drop the leftover popup the moment the section modal closes
+  // (Esc, backdrop click, etc.) — not just on next-open.
+  document.addEventListener("hidden.bs.modal", function (e) {
+    if (e.target && e.target.id === "lhp-section-modal") {
+      var w = document.getElementById('lhp-add-benef-popup-wrap');
+      if (w && w.parentNode) w.parentNode.removeChild(w);
+      // Collapse any open recipient picker panels so they don't float over the dashboard.
+      $(".lhp-recip-panel").hide();
+      $(".lhp-recip-btn").removeClass("lhp-recip-open");
+    }
+  });
+
+  // Picker panels get detached to <body> on open, so removing a row
+  // doesn't remove them — clean those up explicitly before $row.remove().
+  function removeRecipPanels($row) {
+    $row.find(".lhp-recip-picker[data-recip-id]").each(function () {
+      var uid = $(this).attr("data-recip-id");
+      $('.lhp-recip-panel[data-recip-id="' + uid + '"]').remove();
+    });
+  }
+
   /* ── Last-4-digits live validation ──────────────────────── */
   $(document).on("input blur", ".lhp-last-four", function () {
     var v = $(this).val().replace(/\D/g, ""); // strip non-digits
@@ -391,11 +673,14 @@
     $(document).on("keydown", "#login-email, #login-pass", function (e) {
       if (e.key === "Enter") doLogin();
     });
-    // Reset button state on back-nav (bfcache restore) — #4
+    // bfcache: if logged-in user hits Back to login page, reload so PHP redirects them to dashboard
     window.addEventListener("pageshow", function (e) {
-      if (e.persisted || (window.performance && window.performance.getEntriesByType("navigation")[0] && window.performance.getEntriesByType("navigation")[0].type === "back_forward")) {
-        btnLoad($("#lhp-login-btn"), false);
+      if (e.persisted) {
+        window.location.reload();
+      } else {
+        // Always reset button state on page load in case of stuck loading state
         _loginInFlight = false;
+        btnLoad($("#lhp-login-btn"), false);
       }
     });
   }
@@ -468,26 +753,49 @@
   ═══════════════════════════════════════════════════════ */
   function initResetPassword() {
     var params = new URLSearchParams(window.location.search);
-    if (params.get("action") === "reset" && params.get("key") && params.get("login")) {
-      var _key   = params.get("key");
-      var _login = params.get("login");
+    var _key   = params.get("key")   || '';
+    var _login = params.get("login") || '';
+
+    function validateResetToken() {
+      if (params.get("action") !== "reset" || !_key || !_login) return;
       $("#lhp-login-panel, #lhp-forgot-panel, #lhp-forgot-success").hide();
-      // Validate token immediately before showing form — #6
+      // Show spinner while validating — prevents any flash of the form
+      $("#lhp-reset-panel").html(
+        '<div class="text-center py-4"><span class="spinner-border text-primary"></span></div>'
+      ).show();
       ajax("lhp_validate_reset_key", { key: _key, login: _login },
         function () {
-          $("#lhp-reset-panel").show();
-          $("#reset-key").val(_key);
-          $("#reset-login").val(_login);
+          // Token valid — restore full form HTML then populate hidden fields
+          $("#lhp-reset-panel").html(
+            '<div class="lhp-auth-form-header"><h2>Set New Password</h2><p>Enter a new password for your account.</p></div>' +
+            '<div id="reset-alert" class="alert alert-danger d-none align-items-center gap-2" role="alert"><i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i><span class="lhp-alert-msg"></span></div>' +
+            '<div class="mb-3"><label class="form-label fw-semibold" for="reset-pass">New Password</label><div class="input-group"><span class="input-group-text"><i class="bi bi-lock"></i></span><input type="password" class="form-control" id="reset-pass" placeholder="New password" autocomplete="new-password"><button class="btn btn-outline-secondary lhp-toggle-pass" type="button" data-target="reset-pass" tabindex="-1"><i class="bi bi-eye"></i></button></div></div>' +
+            '<div class="mb-4"><label class="form-label fw-semibold" for="reset-pass2">Confirm Password</label><div class="input-group"><span class="input-group-text"><i class="bi bi-lock-fill"></i></span><input type="password" class="form-control" id="reset-pass2" placeholder="Confirm new password" autocomplete="new-password"><button class="btn btn-outline-secondary lhp-toggle-pass" type="button" data-target="reset-pass2" tabindex="-1"><i class="bi bi-eye"></i></button></div></div>' +
+            '<div class="d-grid mb-3"><button class="btn lhp-btn-primary-solid btn-lg" id="lhp-reset-btn" type="button"><span class="btn-label"><i class="bi bi-lock-fill me-2"></i>Set New Password</span><span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Saving…</span></button></div>' +
+            '<div class="d-grid mt-2"><a href="#" id="lhp-back-to-login-reset" class="btn lhp-btn-primary-solid btn-lg"><i class="bi bi-arrow-left me-2"></i>Back to Sign In</a></div>' +
+            '<input type="hidden" id="reset-key" value="' + esc(_key) + '"><input type="hidden" id="reset-login" value="' + esc(_login) + '">'
+          );
           $("#reset-pass").trigger("focus");
         },
         function (msg) {
+          // Token invalid/expired — show error only, no form
           $("#lhp-reset-panel").html(
-            '<div class="alert alert-danger mt-3"><i class="bi bi-exclamation-triangle-fill me-2"></i>' + esc(msg) + '</div>' +
-            '<div class="text-center mt-3"><a href="' + esc(cfg.login_url || '#') + '" class="lhp-link">Back to Login</a></div>'
-          ).show();
+            '<div class="lhp-auth-form-header"><h2>Link Expired</h2></div>' +
+            '<div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>' + esc(msg) + '</div>' +
+            '<div class="text-center mt-3"><a href="' + esc(cfg.login_url || '#') + '" class="btn lhp-btn-primary-solid">Back to Login</a></div>'
+          );
         }
       );
     }
+
+    // bfcache: re-validate on back/forward nav so an expired token can't be used from cache
+    window.addEventListener("pageshow", function (e) {
+      if (e.persisted && params.get("action") === "reset") {
+        validateResetToken();
+      }
+    });
+
+    validateResetToken();
 
     function doReset() {
       var pass  = $("#reset-pass").val();
@@ -520,7 +828,7 @@
       );
     }
 
-    $("#lhp-reset-btn").on("click", doReset);
+    $(document).on("click", "#lhp-reset-btn", doReset);
     $(document).on("keydown", "#reset-pass, #reset-pass2", function (e) {
       if (e.key === "Enter") doReset();
     });
@@ -549,6 +857,7 @@
 
     $(document).on("click", ".lhp-role-card", function () {
       var role = $(this).data("role");
+      if (!role) return;
       $(".lhp-reg-step").removeClass("active");
       $(
         "#reg-step-" + (role === "lighthouse_planner" ? "planner" : "parent"),
@@ -576,7 +885,7 @@
         return;
       }
       if (!isName(d.full_name)) {
-        showAlert("#planner-alert", "Full Name must contain only letters, spaces, hyphens, or apostrophes.");
+        showAlert("#planner-alert", "Full Name must contain only letters");
         $("#planner-name").addClass("is-invalid").focus();
         return;
       }
@@ -617,10 +926,23 @@
       $(this).removeClass("is-invalid");
     });
 
-    $("#lhp-reg-parent").on("click", function () {
+    // Co-owner toggle: show/hide fields
+    $("#par-coowner-toggle").on("change", function () {
+      if ($(this).is(":checked")) {
+        $("#par-coowner-fields").removeClass("d-none");
+        $("#coowner-name").focus();
+      } else {
+        $("#par-coowner-fields").addClass("d-none");
+        $("#coowner-name,#coowner-email").val("").removeClass("is-invalid");
+      }
+    });
+
+    // Single submit button — validates and registers
+    $("#lhp-reg-submit").on("click", function () {
       var $btn = $(this);
       hideAlert("#par-alert");
       $("#par-name,#par-email,#par-phone,#par-pass,#par-pass2").removeClass("is-invalid");
+
       var d = {
         role: "lighthouse_parent",
         full_name: $("#par-name").val().trim(),
@@ -629,23 +951,34 @@
         password: $("#par-pass").val(),
         invite_token: $("#par-invite-token").val() || "",
       };
+
       if (!d.full_name) { showAlert("#par-alert", "Full Name is required."); $("#par-name").addClass("is-invalid").focus(); return; }
-      if (!isName(d.full_name)) { showAlert("#par-alert", "Full Name must contain only letters, spaces, hyphens, or apostrophes."); $("#par-name").addClass("is-invalid").focus(); return; }
-      if (!d.email)     { showAlert("#par-alert", "Email Address is required."); $("#par-email").addClass("is-invalid").focus(); return; }
+      if (!isName(d.full_name)) { showAlert("#par-alert", "Full Name must contain only letters."); $("#par-name").addClass("is-invalid").focus(); return; }
+      if (!d.email) { showAlert("#par-alert", "Email Address is required."); $("#par-email").addClass("is-invalid").focus(); return; }
       if (!isEmail(d.email)) { showAlert("#par-alert", "Please enter a valid email."); $("#par-email").addClass("is-invalid").focus(); return; }
-      if (!/^\d{10}$/.test(d.phone)) { showAlert("#par-alert", "Mobile Phone must be exactly 10 digits."); $("#par-phone").addClass("is-invalid").focus(); return; }
-      if (!d.password)  { showAlert("#par-alert", "Password is required."); $("#par-pass").addClass("is-invalid").focus(); return; }
+      if (d.phone && !/^\d{10}$/.test(d.phone)) { showAlert("#par-alert", "Mobile Phone must be exactly 10 digits."); $("#par-phone").addClass("is-invalid").focus(); return; }
+      if (!d.password) { showAlert("#par-alert", "Password is required."); $("#par-pass").addClass("is-invalid").focus(); return; }
       if (d.password.length < 8) { showAlert("#par-alert", "Password must be at least 8 characters."); $("#par-pass").addClass("is-invalid").focus(); return; }
       if (d.password !== $("#par-pass2").val()) { showAlert("#par-alert", "Passwords do not match."); $("#par-pass2").addClass("is-invalid").focus(); return; }
+
+      // Co-owner fields (only if toggle is on)
+      if ($("#par-coowner-toggle").is(":checked")) {
+        var coName  = $("#coowner-name").val().trim();
+        var coEmail = $("#coowner-email").val().trim();
+        if (!coName) { showAlert("#par-alert", "Co-owner full name is required."); $("#coowner-name").addClass("is-invalid").focus(); return; }
+        if (!isName(coName)) { showAlert("#par-alert", "Co-owner name must contain only letters."); $("#coowner-name").addClass("is-invalid").focus(); return; }
+        if (!coEmail || !isEmail(coEmail)) { showAlert("#par-alert", "Please enter a valid co-owner email."); $("#coowner-email").addClass("is-invalid").focus(); return; }
+        d.coowner_name  = coName;
+        d.coowner_email = coEmail;
+      }
+
       btnLoad($btn, true);
       ajax(
         "lhp_register",
         d,
         function (r) {
           toast("Account created.");
-          setTimeout(function () {
-            window.location.href = r.redirect;
-          }, 700);
+          setTimeout(function () { window.location.href = r.redirect; }, 700);
         },
         function (m) {
           btnLoad($btn, false);
@@ -717,7 +1050,7 @@
     // Pending review approve
     $(document).on("click", ".ep-approve-btn", function () {
       var $btn = $(this), id = $btn.data("id"), rid = parseInt($btn.data("rid")), name = $btn.data("name");
-      if (!confirm("Approve access for " + name + "? They will receive an email and can view the Lighthouse immediately.")) return;
+      if (!confirm("Approve access for " + name + "? They will receive an email and can view the Family Lighthouse immediately.")) return;
       $btn.prop("disabled", true);
       ajax("lhp_approve_access_person", { record_id: rid, entry_id: id },
         function () { toast(name + " approved — access granted.", "success"); loadEPPendingReviews(); },
@@ -750,6 +1083,11 @@
       }
     });
     $("#lhp-save-ep-profile").off("click").on("click", saveEPProfile);
+
+    // Logo bg toggle → update preview background live
+    $(document).off("change", 'input[name="ep-logo-bg"]').on("change", 'input[name="ep-logo-bg"]', function () {
+      applyLogoBgPreview($(this).val());
+    });
 
     // Logo upload
     $(document).off("click", "#ep-upload-logo").on("click", "#ep-upload-logo", function () {
@@ -841,6 +1179,9 @@
       $("#ep-phone").val(d.phone);
       $("#ep-bio").val(d.bio || "");
       epLogoId = d.logo_id || 0;
+      var bg = d.logo_bg || 'light';
+      $('input[name="ep-logo-bg"][value="' + bg + '"]').prop('checked', true);
+      applyLogoBgPreview(bg);
       if (d.logo_url) {
         $("#ep-logo-preview").html('<img src="' + esc(d.logo_url) + '" style="max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain">');
         var $av = $(".lhp-sidebar-user .lhp-avatar-lg");
@@ -851,17 +1192,33 @@
     });
   }
 
+  function applyLogoBgPreview(bg) {
+    var $prev = $("#ep-logo-preview");
+    if (bg === 'dark') {
+      $prev.css({ background: 'rgba(15,10,40,0.85)', border: '1px solid rgba(255,255,255,0.15)' });
+    } else {
+      $prev.css({ background: '#f8fafc', border: '2px dashed var(--lhp-border)' });
+    }
+  }
+
   function saveEPProfile() {
     var firm = $("#ep-firm").val().trim();
     if (!firm) { toast("Firm Name is required.", "error"); return; }
+    var epPhoneVal = $("#ep-phone").val().trim();
+    if (epPhoneVal && !isPhone(epPhoneVal)) {
+      toast("Please enter a valid phone number (10+ digits).", "error");
+      $("#ep-phone").addClass("is-invalid").trigger("focus");
+      return;
+    }
     var $btn = $("#lhp-save-ep-profile");
     btnLoad($btn, true);
     ajax("lhp_save_ep_profile", {
       name: $("#ep-name").val(),
       firm_name: firm,
-      phone: $("#ep-phone").val(),
+      phone: epPhoneVal,
       bio: $("#ep-bio").val(),
       logo_id: epLogoId,
+      logo_bg: $('input[name="ep-logo-bg"]:checked').val() || 'light',
     }, function () {
       btnLoad($btn, false);
       toast("Profile saved.");
@@ -874,6 +1231,14 @@
         if ($firm.length) { $firm.text(newFirm); }
         else { $(".lhp-sidebar-user .lhp-sidebar-user-info").append('<div class="lhp-sidebar-firm">' + esc(newFirm) + '</div>'); }
       } else { $firm.remove(); }
+      // Update large avatar initials from new name (BUG #5)
+      if (newName) {
+        var _epParts = newName.split(/\s+/);
+        var _epAv = _epParts.map(function(w){ return w.charAt(0).toUpperCase(); }).join('');
+        var $epAvLg = $(".lhp-sidebar-user .lhp-avatar-lg");
+        if (!$epAvLg.hasClass("lhp-avatar-logo")) $epAvLg.text(_epAv);
+        $(".lhp-avatar-sm").text(_epAv);
+      }
     }, function (m) {
       btnLoad($btn, false);
       toast(m, "error");
@@ -907,7 +1272,7 @@
           ? '<span class="lhp-badge-complete"><i class="bi bi-check-circle me-1"></i>Registered</span>'
           : '<span class="lhp-badge-draft"><i class="bi bi-clock me-1"></i>Pending</span>';
         var lhStatus = l.has_record
-          ? '<span class="text-success small"><i class="bi bi-folder2-open me-1"></i>Lighthouse Created</span>'
+          ? '<span class="text-success small"><i class="bi bi-folder2-open me-1"></i>Family Lighthouse Created</span>'
           : '<span class="text-muted small">—</span>';
         var resendBtn = l.client_id
           ? ''
@@ -997,7 +1362,7 @@
             '"><i class="bi bi-pencil-square me-1"></i>Edit</button>' +
             '<button class="btn btn-sm btn-outline-danger lhp-delete-btn" data-id="' +
             r.id +
-            '"><i class="bi bi-trash"></i></button>' +
+            '" data-name="' + esc(r.subject_name || '') + '" data-completion="' + (r.completion || 0) + '"><i class="bi bi-trash"></i></button>' +
             "</div></td></tr>"
           );
         })
@@ -1051,6 +1416,11 @@
     $(document)
       .off("click", ".lhp-remove-row")
       .on("click", ".lhp-remove-row", function () {
+        var $tbody = $(this).closest("tbody");
+        if ($tbody.attr("id") === "children-body" && $tbody.find("tr").length <= 1) {
+          toast("At least one row is required and cannot be removed.", "error");
+          return;
+        }
         $(this).closest("tr").remove();
       });
     $(document)
@@ -1161,7 +1531,7 @@
           '<div><div class="lhp-file-name">'+esc(d.name)+'</div>' +
           '<div class="lhp-file-meta">'+esc(d.size)+' &middot; '+esc(d.uploaded)+'</div></div>' +
           '<div class="lhp-file-actions ms-auto">' +
-          '<a href="'+d.url+'" download="'+esc(d.name)+'" target="_blank" class="btn btn-sm btn-outline-secondary" title="Download"><i class="bi bi-download"></i></a>' +
+          '<a href="'+cfg.ajax_url+'?action=lhp_download_file&attachment_id='+encodeURIComponent(d.id)+'&record_id='+encodeURIComponent(recordId)+'&filename='+encodeURIComponent(d.name)+'&nonce='+encodeURIComponent(cfg.nonce)+'" class="btn btn-sm btn-outline-secondary" title="Download"><i class="bi bi-download"></i></a>' +
           (recordId ? '<button class="btn btn-sm btn-outline-danger ms5-del-file" data-att="'+d.id+'" title="Delete"><i class="bi bi-trash"></i></button>' : '') +
           '</div></div>';
       }).join("");
@@ -1281,7 +1651,14 @@
         addRow(table, r || undefined);
       });
     }
-    currentBeneficiaries = data.children || [];
+    // Deduplicate on load to fix any previously double-saved entries
+    var _seenC = {};
+    currentBeneficiaries = (data.children || []).filter(function(b) {
+      var k = (b.full_name || '').trim().toLowerCase();
+      if (!k || _seenC[k]) return false;
+      _seenC[k] = true; return true;
+    });
+    data.children = currentBeneficiaries;
     fill("children-body", "children", data.children || []);
     fill("access-body", "access", data.access_people || []);
     fill("items-body", "items", data.personal_items || []);
@@ -1385,7 +1762,7 @@
       // Relationship required
       if (!$("#s-relationship-to-owner").val()) {
         $("#s-relationship-to-owner").addClass("is-invalid");
-        errs.push("Please select the relationship to the Lighthouse subject.");
+        errs.push("Please select the relationship to the Family Lighthouse subject.");
       } else {
         $("#s-relationship-to-owner").removeClass("is-invalid");
       }
@@ -1406,10 +1783,9 @@
         $("#s-dob").removeClass("is-invalid");
       }
 
-      // Email validation (only if provided, skip if optout checked)
+      // Email validation
       var sEmail = $("#s-email").val().trim();
-      var sEmailOo = $("#oo-s-email").is(":checked");
-      if (sEmail && !sEmailOo && !isEmail(sEmail)) {
+      if (sEmail && !isEmail(sEmail)) {
         $("#s-email").addClass("is-invalid");
         errs.push("Please enter a valid email address.");
       } else {
@@ -1444,13 +1820,23 @@
 
     // ── Step 2: Beneficiaries validation ──
     if (msStep === 2) {
+      var hasEmptyRows = false;
+      $("#children-body tr").each(function () {
+        var hasInput = $(this).find("[data-field]").filter(function () { return $(this).val().trim() !== ""; }).length > 0
+                    || $(this).find('[data-optout]').is(":checked");
+        if (!hasInput) hasEmptyRows = true;
+      });
+      if (hasEmptyRows) {
+        toast("Please fill in or remove the empty beneficiary row before saving.", "error");
+        return;
+      }
       var childValid = true;
+      var childErrMsgs = [];
       $("#children-body tr").each(function () {
         var $fn = $(this).find('[data-field="full_name"]');
         var $rel = $(this).find('[data-field="relationship"]');
         var $email = $(this).find('[data-field="email"]');
         var $phone = $(this).find('[data-field="phone"]');
-        var emailOo = $(this).find('[data-optout="email"]');
         var phoneOo = $(this).find('[data-optout="phone"]');
         var rowHasData = $(this).find("[data-field]").filter(function () {
           return $(this).val().trim() !== "";
@@ -1458,26 +1844,31 @@
         if (rowHasData) {
           if (!$fn.val().trim()) {
             $fn.addClass("is-invalid"); childValid = false;
+            childErrMsgs.push("Full Name is required for each beneficiary.");
           } else { $fn.removeClass("is-invalid"); }
           if (!$rel.val().trim()) {
             $rel.addClass("is-invalid"); childValid = false;
+            childErrMsgs.push("Relationship is required for each beneficiary.");
           } else { $rel.removeClass("is-invalid"); }
-          // email: must be filled OR optout checked
-          if (!emailOo.is(":checked") && !$email.val().trim()) {
+          if (!$email.val().trim()) {
             $email.addClass("is-invalid"); childValid = false;
-          } else if ($email.val().trim() && !emailOo.is(":checked") && !isEmail($email.val().trim())) {
+            childErrMsgs.push("Each beneficiary must have an email address.");
+          } else if (!isEmail($email.val().trim())) {
             $email.addClass("is-invalid"); childValid = false;
+            childErrMsgs.push("Invalid email address in Beneficiaries. Please enter a valid email.");
           } else { $email.removeClass("is-invalid"); }
-          // phone: must be filled OR optout checked
           if (!phoneOo.is(":checked") && !$phone.val().trim()) {
             $phone.addClass("is-invalid"); childValid = false;
+            childErrMsgs.push("Each beneficiary must have a phone number or select 'Prefer not to include'.");
           } else if ($phone.val().trim() && !phoneOo.is(":checked") && !isPhone($phone.val().trim())) {
             $phone.addClass("is-invalid"); childValid = false;
+            childErrMsgs.push("Invalid phone number in Beneficiaries. Please enter a valid 10-digit number.");
           } else { $phone.removeClass("is-invalid"); }
         }
       });
       if (!childValid) {
-        toast("Each beneficiary needs Full Name, Relationship, and either an Email/Phone or 'Prefer not to include' checked.", "error");
+        var uniqueChildErrs = childErrMsgs.filter(function(v, i, a) { return a.indexOf(v) === i; });
+        toast(uniqueChildErrs.length === 1 ? uniqueChildErrs[0] : "Some beneficiaries have missing or invalid fields. Please review the highlighted fields.", "error");
         return;
       }
     }
@@ -1486,34 +1877,148 @@
     if (msStep === 3) {
       var accessStepCheck = validateAccessRows("access-body");
       if (!accessStepCheck.valid) {
-        toast(accessStepCheck.messages[0] || "Please complete all required Access & Unlock fields.", "error");
+        toast(accessStepCheck.messages[0] || "Please complete all required Access fields.", "error");
         return;
       }
     }
 
-    // ── Step 5: Bank account last-4-digits validation ──────
+    // ── Step 4: Personal items — if any row has data, both description + recipient required ──
+    if (msStep === 4) {
+      var itemsStepValid = true;
+      $("#items-body tr").each(function () {
+        var $desc  = $(this).find('[data-field="description"]');
+        var $recip = $(this).find('[data-field="recipient"]');
+        var descVal  = $desc.length  ? $desc.val().trim()  : '';
+        var recipVal = $recip.length ? $recip.val().trim() : '';
+        if (descVal || (recipVal && recipVal !== 'Select')) {
+          if (!descVal)  { $desc.addClass("is-invalid");  itemsStepValid = false; }
+          else            $desc.removeClass("is-invalid");
+          if (!recipVal || recipVal === 'Select') { $recip.addClass("is-invalid"); itemsStepValid = false; }
+          else            $recip.removeClass("is-invalid");
+        }
+      });
+      if (!itemsStepValid) {
+        toast("Each Personal Item requires both a Description and a Recipient.", "error");
+        return;
+      }
+    }
+
+    // ── Step 5: Bank account validation ──────
     if (msStep === 5) {
       var bankValid = true;
+      var firstErr = "";
       $("#bank-body tr").each(function () {
+        var $inst = $(this).find('[data-field="institution"]');
+        var $type = $(this).find('[data-field="account_type"]');
+        var $otherType = $(this).find('[data-field="account_type_other"]');
         var $lf = $(this).find('[data-field="last_four"]');
-        var val = $lf.val().trim();
-        // Validate only if the row has any data
-        var rowHasData = $(this).find("[data-field]").filter(function () {
-          return $(this).val().trim() !== "";
-        }).length > 0;
-        if (rowHasData && val) {
-          if (!/^\d{4}$/.test(val)) {
-            $lf.addClass("is-invalid");
-            bankValid = false;
-          } else {
-            $lf.removeClass("is-invalid");
-          }
+        var $owner = $(this).find('[data-field="owner"]');
+        var instVal = $inst.val().trim();
+        var typeVal = $type.val();
+        var otherVal = $otherType.val().trim();
+        var lfVal = $lf.val().trim();
+        var ownerVal = $owner.val();
+        var rowHasAny = instVal !== "" || typeVal !== "" || lfVal !== "" || (ownerVal !== "" && ownerVal !== null);
+        if (!rowHasAny) { $inst.removeClass("is-invalid"); $type.removeClass("is-invalid"); $otherType.removeClass("is-invalid"); $lf.removeClass("is-invalid"); $owner.removeClass("is-invalid"); return; }
+        if (!instVal || !/^[A-Za-z]{3,}$/.test(instVal)) {
+          $inst.addClass("is-invalid"); bankValid = false;
+          if (!firstErr) firstErr = "Bank Name must contain only letters and be at least 3 characters.";
+        } else {
+          $inst.removeClass("is-invalid");
+        }
+        if (typeVal === "") {
+          $type.addClass("is-invalid"); bankValid = false;
+          if (!firstErr) firstErr = "Account Type is required.";
+        } else {
+          $type.removeClass("is-invalid");
+        }
+        if (typeVal === "Other" && otherVal === "") {
+          $otherType.addClass("is-invalid"); bankValid = false;
+          if (!firstErr) firstErr = "Please specify the account type.";
+        } else {
+          $otherType.removeClass("is-invalid");
+        }
+        if (!lfVal || !/^\d{4}$/.test(lfVal)) {
+          $lf.addClass("is-invalid"); bankValid = false;
+          if (!firstErr) firstErr = "Last 4 Digits must be exactly 4 numbers.";
         } else {
           $lf.removeClass("is-invalid");
         }
+        if (ownerVal === "" || ownerVal === null) {
+          $owner.addClass("is-invalid"); bankValid = false;
+          if (!firstErr) firstErr = "Owner is required.";
+        } else {
+          $owner.removeClass("is-invalid");
+        }
       });
       if (!bankValid) {
-        toast("Bank account 'Last 4 Digits' must be exactly 4 numbers (e.g. 5678).", "error");
+        toast(firstErr || "Please fix the highlighted bank account fields.", "error");
+        return;
+      }
+      var insValid = true;
+      var insErr = "";
+      $("#insurance-body tr").each(function () {
+        var $prov = $(this).find('[data-field="provider"]');
+        var $pol = $(this).find('[data-field="policy"]');
+        var $owner = $(this).find('[data-field="owner"]');
+        var provVal = $prov.val().trim();
+        var polVal = $pol.val().trim();
+        var ownerVal = $owner.val();
+        var rowHasAny = provVal !== "" || polVal !== "" || (ownerVal !== "" && ownerVal !== null);
+        if (!rowHasAny) { $prov.removeClass("is-invalid"); $pol.removeClass("is-invalid"); $owner.removeClass("is-invalid"); return; }
+        if (!provVal || provVal.length < 2 || !/[A-Za-z]/.test(provVal)) {
+          $prov.addClass("is-invalid"); insValid = false;
+          if (!insErr) insErr = "Provider must include at least 2 characters with at least one letter.";
+        } else {
+          $prov.removeClass("is-invalid");
+        }
+        if (!polVal || !/[A-Za-z0-9]/.test(polVal)) {
+          $pol.addClass("is-invalid"); insValid = false;
+          if (!insErr) insErr = "Policy # is required and must contain letters or numbers.";
+        } else {
+          $pol.removeClass("is-invalid");
+        }
+        if (ownerVal === "" || ownerVal === null) {
+          $owner.addClass("is-invalid"); insValid = false;
+          if (!insErr) insErr = "Owner is required.";
+        } else {
+          $owner.removeClass("is-invalid");
+        }
+      });
+      if (!insValid) {
+        toast(insErr, "error");
+        return;
+      }
+      var letterValid = true;
+      var letterErr = "";
+      $("#letters-body tr").each(function () {
+        var $recip = $(this).find('[data-field="recipient"]');
+        var $content = $(this).find('[data-field="content"]');
+        var recipVal = $recip.val();
+        var contentVal = $content.val().trim();
+        var rowHasAny = (recipVal !== "" && recipVal !== null) || contentVal !== "";
+        if (!rowHasAny) { $recip.removeClass("is-invalid"); $content.removeClass("is-invalid"); return; }
+        if (recipVal === "" || recipVal === null) {
+          $recip.addClass("is-invalid"); letterValid = false;
+          if (!letterErr) letterErr = "Please select a recipient for each message.";
+        } else {
+          $recip.removeClass("is-invalid");
+        }
+        if (/<[^>]*>|onerror\s*=|onclick\s*=/i.test(contentVal)) {
+          $content.addClass("is-invalid"); letterValid = false;
+          if (!letterErr) letterErr = "Message must not contain HTML or script tags.";
+        } else {
+          contentVal = contentVal.replace(/<[^>]*>/g, "");
+          if (!contentVal || contentVal.length < 3 || !/[A-Za-z]/.test(contentVal) || /(\bOR\b.+\b1=1\b|'--|'.*OR|DROP\b|UNION\b)/i.test(contentVal)) {
+            $content.addClass("is-invalid"); letterValid = false;
+            if (!letterErr) letterErr = "Message must be at least 3 characters, include at least one letter, and must not contain SQL injection patterns.";
+          } else {
+            $content.removeClass("is-invalid");
+          }
+        }
+      });
+      if (!letterValid) {
+        toast(letterErr, "error");
         return;
       }
     }
@@ -1536,7 +2041,8 @@
       $tr
         .find("[data-field]")
         .each(function () {
-          row[$(this).data("field")] = $(this).val();
+          var val = $(this).val();
+          row[$(this).data("field")] = Array.isArray(val) ? val.join(", ") : val;
         });
       $tr.find("[data-optout]:checked").each(function () {
         var target = $(this).data("optout");
@@ -1558,10 +2064,14 @@
     var $phone = $row.find('input[data-field="phone"]');
     for (var i = 0; i < currentBeneficiaries.length; i++) {
       if (currentBeneficiaries[i].full_name === nameVal) {
-        if ($email.length) $email.val(currentBeneficiaries[i].email || "");
-        if ($phone.length) $phone.val(currentBeneficiaries[i].phone || "");
-        $row.find('[data-optout="email"]').prop("checked", false);
-        $row.find('[data-optout="phone"]').prop("checked", false);
+        var emailVal = currentBeneficiaries[i].email || "";
+        var phoneVal = currentBeneficiaries[i].phone || "";
+        var emailOo = emailVal === '__optout__';
+        var phoneOo = phoneVal === '__optout__';
+        if ($email.length) $email.val(emailOo ? "" : emailVal);
+        if ($phone.length) $phone.val(phoneOo ? "" : phoneVal);
+        $row.find('[data-optout="email"]').prop("checked", emailOo).closest(".lhp-optout").toggleClass("is-checked", emailOo);
+        $row.find('[data-optout="phone"]').prop("checked", phoneOo).closest(".lhp-optout").toggleClass("is-checked", phoneOo);
         break;
       }
     }
@@ -1572,9 +2082,7 @@
     var messages = [];
     var fieldLabels = {
       full_name: "Name",
-      privilege: "Privilege",
-      email: "Email",
-      phone: "Phone",
+      privilege: "Access Privilege",
     };
     $("#" + bodyId + " tr").each(function(idx) {
       var $row = $(this);
@@ -1602,6 +2110,10 @@
           $field.addClass("is-invalid");
           messages.push("Row " + (idx + 1) + ": Invalid email format.");
           valid = false;
+        } else if (key === "phone" && !isPhone(rowData[key])) {
+          $field.addClass("is-invalid");
+          messages.push("Row " + (idx + 1) + ": Phone must be 10+ digits.");
+          valid = false;
         } else {
           $field.removeClass("is-invalid");
         }
@@ -1619,7 +2131,7 @@
         preferred_name: $("#s-pref-name").val(),
         dob: $("#s-dob").val(),
         address: $("#s-address").val(),
-        email: $("#oo-s-email").is(":checked") ? "" : $("#s-email").val(),
+        email: $("#s-email").val(),
         phone: $("#oo-s-phone").is(":checked") ? "" : $("#s-phone").val(),
         relationship_to_owner: $("#s-relationship-to-owner").val(),
       }),
@@ -1644,7 +2156,11 @@
           other: '',
         },
       }),
-      bank_accounts: JSON.stringify(getTableData("bank-body")),
+      bank_accounts: JSON.stringify(getTableData("bank-body").map(function (r) {
+        if (r.account_type === "Other" && r.account_type_other) r.account_type = r.account_type_other;
+        delete r.account_type_other;
+        return r;
+      })),
       life_insurance: JSON.stringify(getTableData("insurance-body")),
       letters: JSON.stringify(getTableData("letters-body")),
     };
@@ -1690,7 +2206,7 @@
       { icon: "bi-diagram-2", label: "Relationship to You", value: relLabel, highlight: true },
       { icon: "bi-person-vcard", label: "Subject Name", value: (s.full_name || "—") + (s.dob ? " · DOB: " + s.dob : "") },
       { icon: "bi-telephone", label: "Phone", value: $("#oo-s-phone").is(":checked") ? "Prefer not to include" : (s.phone || "—") },
-      { icon: "bi-envelope", label: "Email", value: $("#oo-s-email").is(":checked") ? "Prefer not to include" : (s.email || "—") },
+      { icon: "bi-envelope", label: "Email", value: s.email || "—" },
       { icon: "bi-geo-alt", label: "Address", value: s.address || "—" },
       { icon: "bi-people", label: "Children / Heirs", value: childRows.length ? childRows.length + (childRows.length === 1 ? " person: " : " people: ") + childRows.map(function(c){return c.full_name||"?";}).join(", ") : "None added" },
       { icon: "bi-shield-lock", label: "Access Contacts", value: accessRows.length ? accessRows.length + (accessRows.length === 1 ? " person: " : " people: ") + accessRows.map(function(a){return a.full_name||"?";}).join(", ") : "None added" },
@@ -1792,6 +2308,13 @@
     currentSection = "",
     currentBeneficiaries = [];
 
+  function lhTitleText(o1First, o2First) {
+    if (!o1First) return "My Family Lighthouse";
+    return o2First
+      ? "Welcome to " + o1First + " and " + o2First + "'s Family Lighthouse"
+      : "Welcome to " + o1First + "'s Family Lighthouse";
+  }
+
   function initWelcomeModal() {
     var cfg = window.lhpInviteConfig || {};
     if (!cfg.isNewInvite && !cfg.needsPassword) return;
@@ -1879,10 +2402,142 @@
     $(document).off("click", ".lhp-add-row").on("click", ".lhp-add-row", function () {
       addRow($(this).data("table"));
     });
+    $(document).off("change", ".lhp-acct-type-sel").on("change", ".lhp-acct-type-sel", function () {
+      var $otherInput = $(this).closest(".lhp-acct-type-wrap").find(".lhp-acct-type-other");
+      if ($(this).val() === "Other") {
+        $otherInput.show();
+      } else {
+        $otherInput.hide().val("");
+      }
+    });
     $(document).off("click", ".lhp-remove-row").on("click", ".lhp-remove-row", function () {
       var $tbody = $(this).closest("tbody");
-      if ($tbody.find("tr").length <= 1) return; // keep at least one row
-      $(this).closest("tr").remove();
+      if ($tbody.find("tr").length <= 1) { toast("At least one row is required and cannot be removed.", "error"); return; }
+      var $row = $(this).closest("tr");
+
+      // If removing a beneficiary, check if name is assigned to personal items, letters or docs
+      if ($tbody.attr("id") === "children-body") {
+        var bName = $row.find('[data-field="full_name"]').val().trim();
+        if (bName && myData) {
+          var assignedItems   = (myData.personal_items || []).filter(function(x) { return (x.recipient || '').trim() === bName; });
+          var assignedLetters = (myData.letters        || []).filter(function(x) { return (x.recipient || '').split(',').map(function(s){ return s.trim(); }).indexOf(bName) > -1; });
+          var assignedDocs    = (myData.docs            || []).filter(function(x) { return (x.recipient || '').split(',').map(function(s){ return s.trim(); }).indexOf(bName) > -1; });
+          var details = [];
+          if (assignedItems.length)   details.push(assignedItems.length   + ' Personal Item'   + (assignedItems.length   > 1 ? 's' : ''));
+          if (assignedLetters.length) details.push(assignedLetters.length + ' Letter'          + (assignedLetters.length > 1 ? 's' : ''));
+          if (assignedDocs.length)    details.push(assignedDocs.length    + ' Document'        + (assignedDocs.length    > 1 ? 's' : ''));
+          if (details.length > 0) {
+            var msg = '"' + bName + '" is currently assigned to ' + details.join(', ') + '. Removing this beneficiary will not automatically clear those assignments. Do you still want to remove them?';
+            // Remove any previous instance
+            var old = document.getElementById('lhp-benef-confirm-wrap');
+            if (old) old.parentNode.removeChild(old);
+
+            // Build wrapper via DOM — guarantees z-index is applied
+            var wrap = document.createElement('div');
+            wrap.id = 'lhp-benef-confirm-wrap';
+            wrap.style.position  = 'fixed';
+            wrap.style.top       = '0';
+            wrap.style.left      = '0';
+            wrap.style.width     = '100%';
+            wrap.style.height    = '100%';
+            wrap.style.zIndex    = '99999';
+            wrap.style.display   = 'flex';
+            wrap.style.alignItems    = 'center';
+            wrap.style.justifyContent = 'center';
+            wrap.style.background = 'rgba(0,0,0,0.5)';
+            wrap.innerHTML =
+              '<div id="lhp-benef-confirm-box" style="position:relative;width:90%;max-width:460px;border-radius:18px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,0.14);font-family:\'Inter Tight\',\'Inter\',system-ui,sans-serif">' +
+              '<div style="background:linear-gradient(135deg,#1e1b4b 0%,#4f46e5 100%);padding:22px 28px;display:flex;align-items:center;justify-content:space-between">' +
+              '<h5 style="margin:0;color:#fff;font-size:18px;font-weight:700;letter-spacing:-0.01em;display:flex;align-items:center;gap:8px"><i class="bi bi-exclamation-triangle-fill" style="color:#facc15"></i>Beneficiary In Use</h5>' +
+              '<button id="lhp-benef-confirm-close" type="button" style="background:rgba(255,255,255,0.15);border:none;width:32px;height:32px;padding:0;box-sizing:border-box;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff;font-size:16px;line-height:1;opacity:0.9"><i class="bi bi-x-lg"></i></button>' +
+              '</div>' +
+              '<div style="background:#fff;padding:28px 28px 22px;font-size:14.5px;line-height:1.7;color:#1e293b">' +
+              '<p id="lhp-benef-confirm-msg" style="margin:0"></p>' +
+              '</div>' +
+              '<div style="background:#fafafa;padding:16px 28px;display:flex;justify-content:flex-end;gap:10px;border-top:1px solid #e5e7eb">' +
+              '<button id="lhp-benef-confirm-cancel" style="padding:9px 22px;border:1px solid #e5e7eb;background:#fff;border-radius:8px;cursor:pointer;font-size:14px;font-weight:500;color:#374151;font-family:inherit">Cancel</button>' +
+              '<button id="lhp-benef-confirm-yes" style="padding:9px 22px;background:#dc2626;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;font-family:inherit;display:flex;align-items:center;gap:7px"><i class="bi bi-trash3"></i>Yes, Remove</button>' +
+              '</div></div>';
+
+            document.body.appendChild(wrap);
+            // Force z-index after append (belt + braces)
+            wrap.style.setProperty('z-index', '99999', 'important');
+            document.getElementById('lhp-benef-confirm-msg').textContent = msg;
+
+            function closeBenefConfirm() {
+              var w = document.getElementById('lhp-benef-confirm-wrap');
+              if (w) w.parentNode.removeChild(w);
+            }
+            wrap.addEventListener('click', function(e) {
+              if (e.target === wrap) closeBenefConfirm(); // click outside box
+            });
+            document.getElementById('lhp-benef-confirm-close').addEventListener('click', closeBenefConfirm);
+            document.getElementById('lhp-benef-confirm-cancel').addEventListener('click', closeBenefConfirm);
+            document.getElementById('lhp-benef-confirm-yes').addEventListener('click', function() {
+              closeBenefConfirm();
+              removeRecipPanels($row);
+              $row.remove();
+            });
+            (function() {
+              var btnC = document.getElementById('lhp-benef-confirm-cancel');
+              var btnY = document.getElementById('lhp-benef-confirm-yes');
+              btnC.addEventListener('mouseenter', function(){ this.style.background='#f5f3ff'; this.style.borderColor='#4f46e5'; this.style.color='#4f46e5'; });
+              btnC.addEventListener('mouseleave', function(){ this.style.background='#fff'; this.style.borderColor='#e5e7eb'; this.style.color='#374151'; });
+              btnY.addEventListener('mouseenter', function(){ this.style.background='#b91c1c'; });
+              btnY.addEventListener('mouseleave', function(){ this.style.background='#dc2626'; });
+            })();
+            return;
+          }
+          // Build full detail list including Unlock and Access sections.
+          var assignedUnlock = myData && myData.unlock_person && !Array.isArray(myData.unlock_person) &&
+            (myData.unlock_person.type === 'beneficiary') && (myData.unlock_person.name || '').trim() === bName;
+          var assignedAccess = myData ? (myData.access_people || []).filter(function(p){ return (p.full_name || '').trim() === bName; }) : [];
+          if (assignedUnlock) details.push('Unlock Person');
+          if (assignedAccess.length) details.push('Access & Unlock contact');
+          // Show confirmation with full detail summary.
+          var simpleName = bName || 'this beneficiary';
+          var simpleMsg = details.length
+            ? '"' + simpleName + '" is currently used as: ' + details.join(', ') + '. Removing this beneficiary will clear those references. This cannot be undone.'
+            : 'Remove "' + simpleName + '" from your beneficiaries? This cannot be undone.';
+          var oldSimple = document.getElementById('lhp-benef-confirm-wrap');
+          if (oldSimple) oldSimple.parentNode.removeChild(oldSimple);
+          var wrapSimple = document.createElement('div');
+          wrapSimple.id = 'lhp-benef-confirm-wrap';
+          wrapSimple.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;';
+          wrapSimple.style.setProperty('z-index','99999','important');
+          wrapSimple.innerHTML =
+            '<div style="background:#fff;border-radius:12px;padding:28px 32px;max-width:420px;width:90%;font-family:\'Inter Tight\',Inter,system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.18)">' +
+            '<h5 style="margin:0 0 10px;font-size:17px;font-weight:700;color:#1e1b4b"><i class="bi bi-exclamation-triangle-fill" style="color:#f59e0b;margin-right:8px"></i>Remove Beneficiary</h5>' +
+            '<p id="lhp-benef-confirm-msg" style="font-size:14px;color:#374151;margin-bottom:20px"></p>' +
+            '<div style="display:flex;justify-content:flex-end;gap:10px">' +
+            '<button id="lhp-benef-confirm-cancel" style="padding:8px 20px;border:1px solid #e5e7eb;background:#fff;color:#374151;border-radius:8px;cursor:pointer;font-size:14px;font-weight:500">Cancel</button>' +
+            '<button id="lhp-benef-confirm-yes" style="padding:8px 20px;background:#dc2626;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600"><i class="bi bi-trash3 me-1"></i>Remove</button>' +
+            '</div></div>';
+          document.body.appendChild(wrapSimple);
+          wrapSimple.addEventListener('focusin', function(e) { e.stopPropagation(); });
+          document.getElementById('lhp-benef-confirm-msg').textContent = simpleMsg;
+          function closeSimple() { var w = document.getElementById('lhp-benef-confirm-wrap'); if (w) w.parentNode.removeChild(w); }
+          wrapSimple.addEventListener('click', function(e) { if (e.target === wrapSimple) closeSimple(); });
+          document.getElementById('lhp-benef-confirm-cancel').addEventListener('click', closeSimple);
+          document.getElementById('lhp-benef-confirm-yes').addEventListener('click', function() {
+            closeSimple();
+            removeRecipPanels($row);
+            $row.remove();
+          });
+          (function() {
+            var btnC = document.getElementById('lhp-benef-confirm-cancel');
+            var btnY = document.getElementById('lhp-benef-confirm-yes');
+            btnC.addEventListener('mouseenter', function(){ this.style.background='#f5f3ff'; this.style.borderColor='#4f46e5'; this.style.color='#4f46e5'; });
+            btnC.addEventListener('mouseleave', function(){ this.style.background='#fff'; this.style.borderColor='#e5e7eb'; this.style.color='#374151'; });
+            btnY.addEventListener('mouseenter', function(){ this.style.background='#b91c1c'; });
+            btnY.addEventListener('mouseleave', function(){ this.style.background='#dc2626'; });
+          })();
+          return;
+        }
+      }
+
+      removeRecipPanels($row);
+      $row.remove();
     });
     $(document).on(
       "change",
@@ -1902,7 +2557,20 @@
       .off("click", "#lhp-save-section")
       .on("click", "#lhp-save-section", saveSection);
 
-    // ── NEW: "Review Full Lighthouse" button (parent) ──────
+    // Unlock radio toggle — one delegated handler, never re-registered
+    $(document)
+      .off("change.unlocktype")
+      .on("change.unlocktype", 'input[name="unlock-type"]', function() {
+        if ($(this).val() === 'custom') {
+          $('#unlock-benef-panel').hide();
+          $('#unlock-custom-panel').show();
+        } else {
+          $('#unlock-benef-panel').show();
+          $('#unlock-custom-panel').hide();
+        }
+      });
+
+    // ── NEW: "Review Full Family Lighthouse" button (parent) ──────
     $(document).on("click", "#lhp-parent-review-btn", function () {
       var recordId = parseInt($("#lhp-my-record-id").val()) || 0;
       if (!recordId) {
@@ -1923,7 +2591,14 @@
       function (data) {
         myData = data;
         if (data.updated_at) myData._updated_at = data.updated_at;
-        currentBeneficiaries = data.children || [];
+        // Deduplicate on load to fix any previously double-saved entries
+    var _seenC = {};
+    currentBeneficiaries = (data.children || []).filter(function(b) {
+      var k = (b.full_name || '').trim().toLowerCase();
+      if (!k || _seenC[k]) return false;
+      _seenC[k] = true; return true;
+    });
+    data.children = currentBeneficiaries;
         computeOwnerLabels(data);
         updateRings(data.completion);
         renderSectionCards(data);
@@ -1953,7 +2628,8 @@
 
   var sectionDefs = [
     { key: "children", icon: "bi-people", title: "Beneficiaries" },
-    { key: "access", icon: "bi-shield-lock", title: "Access & Unlock" },
+    { key: "access", icon: "bi-shield-lock", title: "Access Privileges" },
+    { key: "unlock", icon: "bi-key-fill", title: "Unlock" },
     { key: "personal_items", icon: "bi-gift", title: "Personal Items" },
     { key: "burial", icon: "bi-flower2", title: "End of Life Preferences" },
     { key: "bank_accounts", icon: "bi-bank", title: "Bank Accounts" },
@@ -1984,15 +2660,13 @@
     }
     if (key === "children") return lst(data.children, "full_name");
     if (key === "access") return lst(data.access_people, "full_name");
+    if (key === "unlock") return data.unlock_person && data.unlock_person.name ? data.unlock_person.name : null;
     if (key === "personal_items")
       return lst(data.personal_items, "description");
     if (key === "burial") {
       var b1 = d.owner1 || {};
       var b2 = d.owner2 || {};
-      var parts = [];
-      if (b1.preference) parts.push(esc((getOwnerLabels().o1 || 'Owner 1')) + ': ' + b1.preference);
-      if (b2.preference) parts.push(esc((getOwnerLabels().o2 || 'Owner 2')) + ': ' + b2.preference);
-      return parts.length ? parts.join(' | ') : null;
+      return (b1.preference || b2.preference) ? "Completed" : null;
     }
     if (key === "bank_accounts") return lst(data.bank_accounts, "institution");
     if (key === "life_insurance") return lst(data.life_insurance, "provider");
@@ -2016,11 +2690,46 @@
     return null;
   }
 
+  // Sections new owners are guided to fill in first
+  var startHereKeys = ["children", "personal_items", "letters"];
+
+  function renderStartHere(data) {
+    var items = sectionDefs.filter(function (def) { return startHereKeys.indexOf(def.key) > -1; });
+    var done = items.filter(function (def) { return !!secPreview(def.key, data); }).length;
+    if (done === items.length) return "";
+    var links = items.map(function (def) {
+      var filled = !!secPreview(def.key, data);
+      return '<button type="button" class="lhp-start-here-item lhp-open-section' + (filled ? ' is-done' : '') + '" data-section="' + def.key + '">' +
+        '<i class="bi ' + (filled ? 'bi-check-circle-fill' : 'bi-circle') + ' me-1"></i>' + def.title + '</button>';
+    }).join("");
+    return '<div class="lhp-start-here" role="note">' +
+      '<div class="lhp-start-here-text"><strong>Start here:</strong> complete these 3 first. The rest can wait.' +
+      '<span class="lhp-start-here-count">' + done + ' of ' + items.length + ' done</span></div>' +
+      '<div class="lhp-start-here-items">' + links + '</div></div>';
+  }
+
+  // Progress = share of sections that have at least one entry filled in
+  function renderProgress(data) {
+    var filled = sectionDefs.filter(function (def) { return !!secPreview(def.key, data); }).length;
+    var total = sectionDefs.length;
+    var pct = Math.round((filled / total) * 100);
+    var msg = pct >= 100 ? "Every section has something in it. Wonderful work!"
+      : pct === 0 ? "Let's get started. Each section you fill in moves this bar forward."
+      : "Keep going. You can add more to any section at any time.";
+    return '<div class="lhp-progress" role="group" aria-label="How much of your Family Lighthouse is filled in">' +
+      '<div class="lhp-progress-head"><span class="lhp-progress-title">Your progress</span>' +
+      '<span class="lhp-progress-pct">' + pct + '% filled</span></div>' +
+      '<div class="lhp-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '">' +
+      '<div class="lhp-progress-fill' + (pct >= 100 ? ' is-complete' : '') + '" style="width:' + pct + '%"></div></div>' +
+      '<div class="lhp-progress-foot"><span>' + filled + ' of ' + total + ' sections filled in</span><span>' + msg + '</span></div></div>';
+  }
+
   function renderSectionCards(data) {
     var html = sectionDefs
       .map(function (def) {
         var preview = secPreview(def.key, data);
         var filled = !!preview;
+        var startHere = !filled && startHereKeys.indexOf(def.key) > -1;
         var badge = filled
           ? '<span class="lhp-section-status-filled"><i class="bi bi-check-circle-fill me-1"></i>Filled</span>'
           : '<span class="lhp-section-status-empty"><i class="bi bi-exclamation-circle me-1"></i>Empty</span>';
@@ -2028,7 +2737,8 @@
         var btnIcon = filled ? "bi-pencil-square" : "bi-plus-circle-fill";
         var btnLbl = filled ? "Edit" : "Add Info";
         return (
-          '<div class="col-sm-6 col-xl-3"><div class="lhp-section-card h-100">' +
+          '<div class="col-sm-6 col-xl-3"><div class="lhp-section-card h-100' + (startHere ? ' lhp-section-card--start' : '') + '">' +
+          (startHere ? '<span class="lhp-start-here-tag">Start here</span>' : '') +
           '<div class="lhp-section-card-head">' +
           '<div class="lhp-section-icon-wrap"><i class="bi ' +
           def.icon +
@@ -2056,10 +2766,142 @@
         );
       })
       .join("");
-    $("#lhp-sections-grid").html('<div class="row g-3">' + html + "</div>");
+    $("#lhp-sections-grid").html(renderProgress(data) + renderStartHere(data) + '<div class="row g-3">' + html + "</div>");
   }
 
+  /* ── Step-by-step guidance shown at the top of each section ── */
+  var sectionGuides = {
+    children: {
+      what: "List the people you love and may want to leave things or messages to: children, grandchildren, other family, close friends.",
+      steps: ["Type the person's full name.", "Say how they are related to you (pick from the list or type your own).", "Add their email or phone if you know it. You can leave these blank."],
+      example: "Mary Smith &middot; Daughter &middot; mary@email.com",
+    },
+    access: {
+      what: "Choose which of your beneficiaries can open your Family Lighthouse, and when.",
+      steps: ["Pick a person from your Beneficiaries list.", "Choose when they can see it: at any time, or only after you have passed away.", "Not sure? Choose &ldquo;after I have passed away&rdquo;. You can change this later."],
+      example: "Mary Smith &middot; Can view after I have passed away",
+    },
+    unlock: {
+      what: "Name one trusted person who can open your Family Lighthouse for all your beneficiaries after you pass away.",
+      steps: ["Choose one of your beneficiaries, or pick &ldquo;someone else&rdquo; and type their details.", "Good choices are an adult child, a close friend or your estate attorney."],
+      example: "John Smith &middot; Son &middot; 555-123-4567",
+    },
+    personal_items: {
+      what: "Special belongings and who you would like to have them. Things with a story are just as important as things with value.",
+      steps: ["Describe the item so it is easy to recognise.", "Choose who should receive it.", "Add where it is kept, or why it matters to you."],
+      example: "Grandma's gold ring &middot; Mary Smith &middot; &ldquo;In the jewellery box, top drawer&rdquo;",
+    },
+    burial: {
+      what: "How you would like your life to be celebrated. Every detail you add here is one less decision for your family.",
+      steps: ["Choose burial or cremation.", "Add any music, readings, flowers or places that matter to you.", "Leave anything you are unsure about blank."],
+      example: "Cremation &middot; Ashes scattered at Lake Tahoe &middot; &ldquo;Play Moon River&rdquo;",
+    },
+    bank_accounts: {
+      what: "Where your accounts are, so your family knows where to look. Never type full account numbers or passwords.",
+      steps: ["Type the bank's name.", "Choose the type of account.", "Add only the last 4 digits, if you wish."],
+      example: "Chase Bank &middot; Savings &middot; 5678",
+    },
+    life_insurance: {
+      what: "Any life insurance policies, so your family knows to make a claim.",
+      steps: ["Type the insurance company's name.", "Add the policy number, or where the papers are kept."],
+      example: "MetLife &middot; Policy papers in the blue folder in the study",
+    },
+    letters: {
+      what: "Personal words for the people you love. Write a message here, or upload a letter, photo or video.",
+      steps: ["Choose who the message is for.", "Write as much or as little as you like. A few sentences is plenty.", "You can come back and add more at any time."],
+      example: "For Sam: &ldquo;I want you to know how proud I am of you&hellip;&rdquo;",
+    },
+    documents: {
+      what: "Copies of important papers and photos, such as your will, deeds or a list of contacts.",
+      steps: ["Click the upload box and choose a file from your computer.", "Say who each file is for, if it is meant for someone in particular."],
+      example: "Will.pdf &middot; House deed.pdf &middot; Family photo.jpg",
+    },
+    social_media: {
+      what: "What should happen to your Facebook, email and other online accounts.",
+      steps: ["List each account.", "Say whether it should be closed, kept as a memorial, or handed to someone."],
+      example: "Facebook: turn into a memorial page. Gmail: close the account.",
+    },
+    additional_wishes: {
+      what: "Anything else your family should know that does not fit anywhere else.",
+      steps: ["Write it in your own words. There is no wrong answer."],
+      example: "Please look after my dog, Max. He likes two walks a day.",
+    },
+  };
+
+  function sectionGuideHtml(section) {
+    var g = sectionGuides[section];
+    if (!g) return "";
+    return '<details class="lhp-guide" open>' +
+      '<summary><i class="bi bi-lightbulb me-2"></i>How to fill this in</summary>' +
+      '<div class="lhp-guide-body">' +
+      '<p class="lhp-guide-what">' + g.what + '</p>' +
+      '<ol class="lhp-guide-steps">' + g.steps.map(function (t) { return "<li>" + t + "</li>"; }).join("") + '</ol>' +
+      '<div class="lhp-guide-example"><span>Example</span>' + g.example + '</div>' +
+      '<p class="lhp-guide-save"><i class="bi bi-check2-circle me-1"></i>Nothing has to be perfect. Click <strong>Save Changes</strong> when you are done, and come back any time to add more.</p>' +
+      '</div></details>';
+  }
+
+  // Short explanations for column headings, shown with a (?) button
+  var fieldHelp = {
+    "Full Name": "Their full name, as it appears on official papers. For example: Mary Ann Smith.",
+    "Relationship": "How this person is related to you. For example: Son, Daughter, Grandchild, Brother, Niece or Friend.",
+    "Email": "Optional. Used only if you decide to give this person access.",
+    "Phone": "Optional. A number your family could use to reach them.",
+    "Access Privilege": "When this person may open your Family Lighthouse: at any time, or only after you have passed away.",
+    "Item Description": "What the item is, described so anyone could recognise it. For example: Grandpa's pocket watch.",
+    "Who Should Receive It": "The person you would like to have this item. Pick one or more of your beneficiaries.",
+    "Add any thoughts or wishes": "Where the item is kept, or why it matters. For example: It was a gift from my mother.",
+    "Institution": "The name of the bank or company. For example: Chase Bank.",
+    "Account Type": "What kind of account it is, such as Checking or Savings.",
+    "Last 4 Digits": "Optional. Only the last 4 digits, so your family can tell accounts apart. Never the full number.",
+    "Owner": "Whose name the account or policy is in.",
+    "Provider": "The insurance company's name. For example: MetLife.",
+    "Policy #": "The policy number, or where the policy papers are kept.",
+    "Notes": "Anything that would help your family. For example: Papers are in the blue folder.",
+    "Recipient": "Who this message is for.",
+    "Message": "Your message, in your own words. A few sentences is plenty.",
+  };
+  var relationshipOptions = ["Son", "Daughter", "Spouse", "Partner", "Grandson", "Granddaughter", "Brother", "Sister",
+    "Mother", "Father", "Nephew", "Niece", "Cousin", "Son-in-law", "Daughter-in-law", "Stepson", "Stepdaughter", "Friend", "Attorney", "Caregiver"];
+
+  function addFieldHelp($root) {
+    $root.find("th").each(function () {
+      var $th = $(this);
+      if ($th.find(".lhp-help").length) return;
+      var label = $.trim($th.clone().children().remove().end().text()).replace(/\s*\*$/, "");
+      var tip = fieldHelp[label];
+      if (!tip) return;
+      $th.append(' <button type="button" class="lhp-help" aria-label="What goes in ' + esc(label) + '?" aria-expanded="false" data-label="' + esc(label) + '" title="' + esc(tip) + '"><i class="bi bi-question-circle"></i></button>');
+    });
+    if (!document.getElementById("lhp-rel-list")) {
+      $("body").append('<datalist id="lhp-rel-list">' + relationshipOptions.map(function (o) { return '<option value="' + o + '">'; }).join("") + "</datalist>");
+    }
+    $root.find('input[data-field="relationship"]').attr("list", "lhp-rel-list");
+  }
+  // Clicking (?) shows the explanation in a box above that table (works on touch screens too)
+  $(document).on("click", "#section-modal-body .lhp-help", function (e) {
+    e.preventDefault();
+    var $btn = $(this);
+    var label = $btn.data("label");
+    var $wrap = $btn.closest(".lhp-repeater");
+    var $box = $wrap.prev(".lhp-field-help");
+    var isOpen = $btn.attr("aria-expanded") === "true";
+    $("#section-modal-body .lhp-help").attr("aria-expanded", "false");
+    $box.remove();
+    if (isOpen) return;
+    $btn.attr("aria-expanded", "true");
+    $('<div class="lhp-field-help" role="status"><i class="bi bi-info-circle-fill me-2"></i><strong>' + esc(label) + ':</strong> ' + esc(fieldHelp[label] || "") + '</div>').insertBefore($wrap);
+  });
+  // Rows added later get the relationship list too
+  $(document).on("focusin", '#section-modal-body input[data-field="relationship"]', function () {
+    if (!this.getAttribute("list")) this.setAttribute("list", "lhp-rel-list");
+  });
+
   function openSectionModal(section) {
+    // #lhp-section-modal is reused across sections — drop any leftover
+    // "Add New Beneficiary" popup from a previous section before reopening.
+    var stalePopup = document.getElementById('lhp-add-benef-popup-wrap');
+    if (stalePopup && stalePopup.parentNode) stalePopup.parentNode.removeChild(stalePopup);
     currentSection = section;
     computeOwnerLabels(myData);
     var def =
@@ -2072,7 +2914,8 @@
         ' me-2"></i>' +
         (def.title || section),
     );
-    $("#section-modal-body").html(buildSectionForm(section, myData));
+    $("#section-modal-body").html(sectionGuideHtml(section) + buildSectionForm(section, myData));
+    addFieldHelp($("#section-modal-body"));
     $("#section-save-error,#section-save-success").addClass("d-none").text("");
     if (section === "burial" && myData.burial) {
       ['owner1','owner2'].forEach(function(prefix) {
@@ -2081,9 +2924,29 @@
       });
     }
     var SEC_MAX = 10 * 1024 * 1024;
-    var SEC_TYPES = ["application/pdf","application/msword",
+    var SEC_TYPES = [
+      "application/pdf",
+      "application/msword",
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "image/jpeg","image/png"];
+      "application/vnd.ms-excel",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/vnd.ms-powerpoint",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "text/plain",
+      "application/zip",
+      "image/jpeg","image/png","image/gif","image/webp",
+      "video/mp4","video/quicktime","video/x-msvideo","video/webm",
+    ];
+    var SEC_ZONE_MAP = {
+      "pi-files-list":  "pi-upload-zone",
+      "sec-docs-list":  "sec-docs-upload-zone",
+      "let-docs-list":  "let-docs-upload-zone",
+    };
+    var SEC_SECTION_MAP = {
+      "sec-docs-list":  "documents",
+      "let-docs-list":  "letters",
+      "pi-files-list":  "personal_items",
+    };
 
     function bindFileUpload(uploadZoneId, inputId, listId) {
       var secRidU = parseInt($("#lhp-my-record-id").val()) || 0;
@@ -2108,8 +2971,8 @@
     }
 
     function uploadFiles(files, secRidU, listId) {
-      var section = listId === "sec-docs-list" ? "documents" : "letters";
-      var zoneId = listId.replace("-list", "-upload-zone");
+      var section = SEC_SECTION_MAP[listId] || "documents";
+      var zoneId = SEC_ZONE_MAP[listId] || listId.replace("-list", "-upload-zone");
       var $zone = $("#" + zoneId);
       var zoneOrigHtml = $zone.html();
       var pending = Array.from(files);
@@ -2153,7 +3016,7 @@
             if (r.success) {
               var curRecip = {};
               var curOwner = {};
-              $(".doc-recipient-sel").each(function() {
+              $(".lhp-recip-value[data-doc-id]").each(function() {
                 curRecip[$(this).data("doc-id")] = $(this).val();
               });
               $(".doc-owner-sel").each(function() {
@@ -2167,12 +3030,16 @@
               });
               myData.docs = merged;
               if ($("#sec-docs-list").length) {
-                var docDocs = merged.filter(function(d){ return d._section !== 'letters'; });
+                var docDocs = merged.filter(function(d){ return d._section !== 'letters' && d._section !== 'personal_items'; });
                 $("#sec-docs-list").html(renderDocsEditable(docDocs));
               }
               if ($("#let-docs-list").length) {
                 var letDocs = merged.filter(function(d){ return d._section === 'letters'; });
-                $("#let-docs-list").html(renderDocsEditable(letDocs));
+                $("#let-docs-list").html(renderDocsEditable(letDocs, true));
+              }
+              if ($("#pi-files-list").length) {
+                var piDocs = merged.filter(function(d){ return d._section === 'personal_items'; });
+                $("#pi-files-list").html(renderPiFiles(piDocs));
               }
               renderSectionCards(myData);
               if (!pending.length) toast("All files uploaded.");
@@ -2184,6 +3051,7 @@
               }
             }
           })
+          .fail(function() { toast(file.name + ': upload failed. Please try again.', 'error'); })
           .always(uploadNext);
       }
       uploadNext();
@@ -2194,7 +3062,7 @@
       ajax("lhp_delete_file", { record_id: delRid, attachment_id: $(this).data("att") }, function(docs){
         var curRecip = {};
         var curOwner = {};
-        $(".doc-recipient-sel").each(function() {
+        $(".lhp-recip-value[data-doc-id]").each(function() {
           curRecip[$(this).data("doc-id")] = $(this).val();
         });
         $(".doc-owner-sel").each(function() {
@@ -2208,12 +3076,16 @@
         });
         myData.docs = merged;
         if ($("#sec-docs-list").length) {
-          var docDocsDel = merged.filter(function(d){ return d._section !== 'letters'; });
+          var docDocsDel = merged.filter(function(d){ return d._section !== 'letters' && d._section !== 'personal_items'; });
           $("#sec-docs-list").html(renderDocsEditable(docDocsDel));
         }
         if ($("#let-docs-list").length) {
           var letDocsDel = merged.filter(function(d){ return d._section === 'letters'; });
-          $("#let-docs-list").html(renderDocsEditable(letDocsDel));
+          $("#let-docs-list").html(renderDocsEditable(letDocsDel, true));
+        }
+        if ($("#pi-files-list").length) {
+          var piDocsDel = merged.filter(function(d){ return d._section === 'personal_items'; });
+          $("#pi-files-list").html(renderPiFiles(piDocsDel));
         }
         renderSectionCards(myData);
         toast("File removed.", "info");
@@ -2226,6 +3098,9 @@
     } else if (section === "letters") {
       $("#lhp-save-section").html('<i class="bi bi-check-circle me-2"></i>Save Changes');
       bindFileUpload("let-docs-upload-zone", "let-docs-input", "let-docs-list");
+    } else if (section === "personal_items") {
+      $("#lhp-save-section").html('<i class="bi bi-check-circle me-2"></i>Save Changes');
+      bindFileUpload("pi-upload-zone", "pi-input", "pi-files-list");
     } else {
       $("#lhp-save-section").html('<i class="bi bi-check-circle me-2"></i>Save Changes');
     }
@@ -2266,7 +3141,7 @@
              return '<option value="' + val + '"' + ((s.relationship_to_owner||'') === val ? ' selected' : '') + '>' + lbl + '</option>';
            }).join('') +
           '</select>' +
-          '<div class="form-text text-muted"><i class="bi bi-info-circle me-1"></i>Who is this Lighthouse for?</div></div>' +
+          '<div class="form-text text-muted"><i class="bi bi-info-circle me-1"></i>Who is this Family Lighthouse for?</div></div>' +
           '<div class="col-md-6"><label class="form-label fw-semibold">Full Legal Name *</label>' +
           inp("sec-full-name", "text", s.full_name || "", "Full Legal Name") +
           "</div>" +
@@ -2277,12 +3152,12 @@
           inp("sec-dob", "date", s.dob || "", "") +
           "</div>" +
            '<div class="col-md-4"><label class="form-label fw-semibold">Phone</label>' +
-           '<input type="tel" class="form-control lhp-phone-field" id="sec-phone" value="' + esc(s.phone||'') + '" placeholder="+1 (555) 000-0000">' +
+           '<input type="tel" class="form-control lhp-phone-field" id="sec-phone" value="' + esc(s.phone||'') + '" placeholder="XXX XXX XXXX">' +
            '<label class="lhp-optout" for="oo-sec-phone"><input type="checkbox" class="lhp-optout-chk" data-optout="sec-phone" id="oo-sec-phone"><span>Prefer not to include</span></label>' +
            '<div class="invalid-feedback">Enter a valid phone number.</div></div>' +
            '<div class="col-md-4"><label class="form-label fw-semibold">Email</label>' +
            inp("sec-email", "email", s.email || "", "Optional") +
-           '<label class="lhp-optout" for="oo-sec-email"><input type="checkbox" class="lhp-optout-chk" data-optout="sec-email" id="oo-sec-email"><span>Prefer not to include</span></label></div>' +
+           '</div>' +
           '<div class="col-12"><label class="form-label fw-semibold">Primary Address</label>' +
           inp("sec-address", "text", s.address || "", "Street, City, State, ZIP") +
           "</div></div>"
@@ -2300,108 +3175,170 @@
             '<label class="lhp-choice-card"><input type="radio" name="burial_pref_' + prefix + '" value="cremation"' + (saved.preference === 'cremation' ? ' checked' : '') + '><div class="lhp-choice-inner"><i class="bi bi-wind"></i><span>Cremation</span></div></label></div>' +
             '<div class="mb-2 burial-ashes" data-owner="' + prefix + '"' + ashesHidden + '><label class="form-label fw-semibold">Ashes Management</label><input type="text" class="form-control burial-ashes-input" data-owner="' + prefix + '" value="' + esc(saved.ashes || '') + '" placeholder="e.g. Scatter at sea, kept in urn, etc."></div>' +
             '<div class="mb-2"><label class="form-label fw-semibold">Specific Requests</label><textarea class="form-control burial-req" data-owner="' + prefix + '" rows="3" placeholder="e.g. Music, flowers, dress code, readings…">' + esc(saved.requests || '') + '</textarea></div>' +
-            '<div class="mb-2"><label class="form-label fw-semibold">Preferred Funeral Home</label><input type="text" class="form-control burial-home" data-owner="' + prefix + '" value="' + esc(saved.funeral_home || '') + '" placeholder="e.g. Smith &amp; Sons Funeral Home"></div>' +
+            '<div class="mb-2"><label class="form-label fw-semibold">Preferred Funeral Home (if any)</label><input type="text" class="form-control burial-home" data-owner="' + prefix + '" value="' + esc(saved.funeral_home || '') + '" placeholder="e.g. Smith &amp; Sons Funeral Home"></div>' +
             '<div class="mb-2"><label class="form-label fw-semibold">Charitable Donations</label><input type="text" class="form-control burial-donation" data-owner="' + prefix + '" value="' + esc(saved.donation || '') + '" placeholder="e.g. Red Cross, local food bank"></div>' +
             '<div class="mb-2"><label class="form-label fw-semibold">Other Wishes</label><input type="text" class="form-control burial-other" data-owner="' + prefix + '" value="' + esc(saved.other || '') + '" placeholder="e.g. No black clothing, celebrate outdoors"></div>' +
             '</div>';
         }
-        return burialPanel('owner1', ol.o1, b1) + (_noOwner2 ? '' : burialPanel('owner2', ol.o2, b2));
+        return '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>This is a place where you can pass along your wishes and preferences for how you would like to have your life celebrated. Adding details here can remove a great source of stress for your loved ones.</p>' +
+          burialPanel('owner1', ol.o1, b1) + (_noOwner2 ? '' : burialPanel('owner2', ol.o2, b2));
       }
       case "children":
-        return repForm(
-          "children",
-          "children-body",
-          data.children || [],
-          ["full_name", "relationship", "email", "phone"],
-          ['Full Name <span class="text-danger">*</span>', 'Relationship <span class="text-danger">*</span>', "Email", "Phone"],
+        return (
+          '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>These are your loved ones and people you want to receive things or messages in the future.</p>' +
+          repForm(
+            "children",
+            "children-body",
+            data.children || [],
+            ["full_name", "relationship", "email", "phone"],
+            ['Full Name <span class="text-danger">*</span>', 'Relationship <span class="text-danger">*</span>', "Email", "Phone"],
+          )
         );
       case "access": {
         var accRows = (data.access_people && data.access_people.length ? data.access_people : [{}]).map(function(d) {
           return buildRowHtml("access", d);
         }).join("");
         return (
+          '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>Each of your <strong>BENEFICIARIES</strong> can be given access to enter the Family Lighthouse according to your wishes. Select the <strong>ACCESS PRIVILEGE</strong> you would like for each beneficiary.</p>' +
           '<div class="lhp-repeater"><table class="table lhp-repeater-table mb-0">' +
-          '<thead><tr><th>Full Name <span class="text-danger">*</span></th><th>Privilege <span class="text-danger">*</span></th><th>Email</th><th>Phone</th><th style="width:44px"></th></tr></thead>' +
+          '<thead><tr><th>Full Name <span class="text-danger">*</span></th><th>Access Privilege <span class="text-danger">*</span></th><th style="width:44px"></th></tr></thead>' +
           '<tbody id="access-body">' + accRows + '</tbody>' +
           '</table>' +
           '<button class="btn btn-sm btn-outline-primary mt-2 lhp-add-row" data-table="access">' +
-          '<i class="bi bi-plus-circle me-1"></i>Add Row</button></div>'
+          '<i class="bi bi-plus-circle me-1"></i>Add another person</button></div>'
         );
       }
-      case "personal_items":
-        return repForm(
-          "items",
-          "items-body",
-          data.personal_items || [],
-          ["description", "recipient", "notes"],
-          ["Item Description", "Who Should Receive It", "Notes"],
+      case "unlock": {
+        var up = (data.unlock_person && !Array.isArray(data.unlock_person)) ? data.unlock_person : {};
+        var unlockType = up.type || 'beneficiary';
+        var benefOpts = currentBeneficiaries.map(function(b) { return b.full_name || ''; }).filter(Boolean);
+        var benefSel = '<select class="form-select" id="unlock-beneficiary-name">' +
+          '<option value="">— Select a beneficiary —</option>' +
+          benefOpts.map(function(n) {
+            return '<option value="' + esc(n) + '"' + ((unlockType === 'beneficiary' && up.name === n) ? ' selected' : '') + '>' + esc(n) + '</option>';
+          }).join('') +
+          '</select>';
+        return (
+          '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>This is the person entrusted with the KEY to the Family Lighthouse.</p>' +
+          '<div class="alert alert-light border py-2 mb-4 small">' +
+          'We need to specify a trusted person who can unlock your Family Lighthouse for all of the listed beneficiaries after you pass away. ' +
+          'This can be one of your beneficiaries OR it might be your estate attorney OR anyone that you trust with this responsibility.' +
+          '</div>' +
+          '<div class="mb-3">' +
+          '<div class="d-flex gap-3 mb-3">' +
+          '<label class="d-flex align-items-center gap-2 cursor-pointer">' +
+          '<input type="radio" name="unlock-type" value="beneficiary" id="unlock-type-benef"' + (unlockType !== 'custom' ? ' checked' : '') + '> Choose from my beneficiaries</label>' +
+          '<label class="d-flex align-items-center gap-2 cursor-pointer">' +
+          '<input type="radio" name="unlock-type" value="custom" id="unlock-type-custom"' + (unlockType === 'custom' ? ' checked' : '') + '> Enter a different person</label>' +
+          '</div>' +
+          '<div id="unlock-benef-panel"' + (unlockType === 'custom' ? ' style="display:none"' : '') + '>' +
+          benefSel +
+          '</div>' +
+          '<div id="unlock-custom-panel"' + (unlockType !== 'custom' ? ' style="display:none"' : '') + '>' +
+          '<div class="row g-3">' +
+          '<div class="col-md-6"><label class="form-label fw-semibold">Full Name <span class="text-danger">*</span></label>' +
+          '<input type="text" class="form-control" id="unlock-custom-name" value="' + esc(up.name || '') + '" placeholder="Full name"></div>' +
+          '<div class="col-md-6"><label class="form-label fw-semibold">Email <span class="text-danger">*</span></label>' +
+          '<input type="email" class="form-control" id="unlock-custom-email" value="' + esc(up.email || '') + '" placeholder="email@example.com"></div>' +
+          '<div class="col-md-6"><label class="form-label fw-semibold">Role / Relationship</label>' +
+          '<input type="text" class="form-control" id="unlock-custom-role" value="' + esc(up.role || '') + '" placeholder="e.g. Estate Attorney, Sibling"></div>' +
+          '<div class="col-md-6"><label class="form-label fw-semibold">Phone</label>' +
+          '<input type="tel" class="form-control lhp-phone-field" id="unlock-custom-phone" value="' + esc(up.phone || '') + '" placeholder="XXX XXX XXXX"></div>' +
+          '</div></div></div>'
         );
+      }
+      case "personal_items": {
+        var piExistingDocs = (data.docs || []).filter(function(d){ return d._section === 'personal_items'; });
+        var piFilesHtml = piExistingDocs.length
+          ? renderPiFiles(piExistingDocs)
+          : '<p class="text-muted small text-center py-3">No files uploaded yet. Use the zone above to add files.</p>';
+        return (
+          '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>This is where you can specify items that you would like to pass along to your loved ones. You can add as many items as you would like.</p>' +
+          '<p class="text-muted small mb-2">Upload photos, videos, documents, or any files related to your items.</p>' +
+          '<input type="file" id="pi-input" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.jpg,.jpeg,.png,.gif,.webp,.mp4,.mov,.avi,.webm" style="display:none">' +
+          '<div class="lhp-upload-zone" id="pi-upload-zone">' +
+          '<i class="bi bi-cloud-arrow-up-fill"></i>' +
+          '<div class="fw-semibold">Drag &amp; drop or click to upload files</div>' +
+          '<small class="text-muted">Images, PDF, Word, Excel, PowerPoint, Video (MP4/MOV), ZIP — max 10 MB each</small>' +
+          '</div>' +
+          '<div id="pi-files-list" class="mt-3 mb-4">' + piFilesHtml + '</div>' +
+          '<h6 class="fw-semibold mb-2">Item List</h6>' +
+          repForm(
+            "items",
+            "items-body",
+            data.personal_items || [],
+            ["description", "recipient", "notes"],
+            ["Item Description", "Who Should Receive It", "Add any thoughts or wishes"],
+          )
+        );
+      }
       case "bank_accounts": {
-        return repForm(
-          "bank",
-          "bank-body",
-          data.bank_accounts || [],
-          ["institution", "account_type", "last_four", "owner"],
-          ["Institution", "Account Type", "Last 4 Digits", "Owner"],
+        return (
+          '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>Adding information about your bank accounts can make life easier for your beneficiaries. It is important, however, to note that you should <strong>NOT</strong> include full bank account numbers here. Only the last four digits are needed to direct your beneficiaries to work with the banks and ensure that none of your assets are lost.</p>' +
+          repForm(
+            "bank",
+            "bank-body",
+            data.bank_accounts || [],
+            ["institution", "account_type", "last_four", "owner"],
+            ["Institution", "Account Type", "Last 4 Digits", "Owner"],
+          )
         );
       }
       case "life_insurance": {
-        var o2li = data.owner2 || {};
-        var o1Name = data.owner_name || (data.subject && data.subject.full_name) || '';
-        var o1First = o1Name.split(' ')[0] || 'Owner 1';
-        var ownerRef =
-          '<div class="alert alert-light py-2 mb-3 small border">' +
-          '<i class="bi bi-info-circle me-1"></i>' +
-          '<strong>' + esc(o1First) + ':</strong> ' + esc(o1Name || 'Not set') +
-          (o2li.full_name ? '&nbsp;&nbsp;<strong>Owner 2:</strong> ' + esc(o2li.full_name) : ' &nbsp;&nbsp;<strong>Owner 2:</strong> Not set') +
-          ' &nbsp;<span class="text-muted">(edit in Bank Accounts section)</span>' +
-          '</div>';
-        return ownerRef + repForm(
-          "insurance",
-          "insurance-body",
-          data.life_insurance || [],
-          ["provider", "policy", "notes", "owner"],
-          ["Provider", "Policy #", "Notes", "Owner"],
+        return (
+          '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>This information ensures that your beneficiaries are aware of any life insurance policies you may own.</p>' +
+          repForm(
+            "insurance",
+            "insurance-body",
+            data.life_insurance || [],
+            ["provider", "policy", "notes", "owner"],
+            ["Provider", "Policy #", "Notes", "Owner"],
+          )
         );
       }
       case "letters": {
         var letterDocs = (data.docs||[]).filter(function(d){ return d._section === 'letters'; });
         var letExistingDocs = letterDocs.length
-          ? renderDocsEditable(letterDocs)
-          : '<p class="text-muted small text-center py-2">No documents uploaded yet.</p>';
+          ? renderDocsEditable(letterDocs, true)
+          : '<p class="text-muted small text-center py-2">No files uploaded yet.</p>';
         var letRows = (data.letters && data.letters.length ? data.letters : [{}]).map(function(d) {
           return buildRowHtml("letters", d);
         }).join("");
         return (
+          '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>This is where you can store letters and messages to your loved ones.</p>' +
+          '<p class="text-muted small mb-2">You can upload files or write messages</p>' +
+          '<input type="file" id="let-docs-input" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.jpg,.jpeg,.png,.gif,.webp,.mp4,.mov,.avi,.webm" style="display:none">' +
+          '<div class="lhp-upload-zone" id="let-docs-upload-zone">' +
+          '<i class="bi bi-cloud-arrow-up-fill"></i>' +
+          '<div class="fw-semibold">Drag &amp; drop or click to upload files</div>' +
+          '<small class="text-muted">Images, PDF, Word, Excel, PowerPoint, Video, ZIP — max 10 MB each</small>' +
+          '</div>' +
+          '<div id="let-docs-list" class="mt-3 mb-4">' + letExistingDocs + '</div>' +
+          '<h6 class="fw-semibold mb-2">Written Messages</h6>' +
           '<div class="lhp-repeater"><table class="table lhp-repeater-table mb-0">' +
-          '<thead><tr><th>Recipient</th><th>Owner</th><th>Letter</th><th style="width:44px"></th></tr></thead>' +
+          '<thead><tr><th>Recipient</th><th>Message</th><th style="width:44px"></th></tr></thead>' +
           '<tbody id="letters-body">' + letRows + '</tbody>' +
           '</table>' +
           '<button class="btn btn-sm btn-outline-primary mt-2 lhp-add-row" data-table="letters">' +
-          '<i class="bi bi-plus-circle me-1"></i>Add Row</button></div>'
-        ) +
-        '<h6 class="fw-semibold mt-4 mb-2">Letters and messages for your loved ones</h6>' +
-        '<p class="text-muted small mb-2">Attach documents, photos or any files. Assign recipients below. PDF, DOC, DOCX, JPG, PNG — max 10 MB each.</p>' +
-        '<input type="file" id="let-docs-input" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" style="display:none">' +
-        '<div class="lhp-upload-zone" id="let-docs-upload-zone">' +
-        '<i class="bi bi-cloud-arrow-up-fill"></i>' +
-        '<div class="fw-semibold">Drag &amp; drop or click to select files</div>' +
-        '<small class="text-muted">Multiple files allowed</small>' +
-        '</div>' +
-        '<div id="let-docs-list" class="mt-3">' + letExistingDocs + '</div>';
+          '<i class="bi bi-plus-circle me-1"></i>Add another message</button></div>'
+        );
       }
       case "documents": {
-        var docDocs = (data.docs||[]).filter(function(d){ return d._section !== 'letters'; });
-        var existingDocsHtml = renderDocsEditable(docDocs);
-        return '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>Assign a recipient and owner to each document or photo. Use <strong>Everyone</strong> to share with all beneficiaries.</p>' +
-          '<div id="sec-docs-list" class="mb-3">' + existingDocsHtml + '</div>' +
-          '<p class="text-muted mb-2 small fw-semibold">Add More Files</p>' +
-          '<input type="file" id="sec-docs-input" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" style="display:none">' +
+        var docDocs = (data.docs||[]).filter(function(d){ return d._section !== 'letters' && d._section !== 'personal_items'; });
+        var existingDocsHtml = docDocs.length
+          ? renderDocsEditable(docDocs)
+          : '<p class="text-muted small text-center py-3" id="doc-empty-msg">No documents uploaded yet. Use the zone above to add files.</p>';
+        return (
+          '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>Add any documents or photos that you would like to share.</p>' +
+          '<p class="text-muted small mb-2">Assign a recipient to each uploaded file. Use <strong>Everyone</strong> to share with all beneficiaries.</p>' +
+          '<input type="file" id="sec-docs-input" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.jpg,.jpeg,.png,.gif,.webp,.mp4,.mov,.avi,.webm" style="display:none">' +
           '<div class="lhp-upload-zone" id="sec-docs-upload-zone">' +
           '<i class="bi bi-cloud-arrow-up-fill"></i>' +
-          '<div class="fw-semibold">Drag &amp; drop or click to select files</div>' +
-          '<small class="text-muted">PDF, DOC, DOCX, JPG, PNG — max 10 MB each</small>' +
-          '</div>';
+          '<div class="fw-semibold">Drag &amp; drop or click to upload files</div>' +
+          '<small class="text-muted">Images, PDF, Word, Excel, PowerPoint, Video, ZIP — max 10 MB each</small>' +
+          '</div>' +
+          '<div id="sec-docs-list" class="mt-3">' + existingDocsHtml + '</div>'
+        );
       }
       case "social_media":
         return (
@@ -2516,7 +3453,11 @@
       return '<select class="' + fs + '" data-field="' + field + '">' + os + '</select>';
     }
     function selBeneficiary(field, extraOpts) {
-      var bNames = currentBeneficiaries.map(function(b) { return b.full_name || ''; }).filter(Boolean);
+      var seen = {};
+      var bNames = currentBeneficiaries.map(function(b) { return b.full_name || ''; }).filter(function(n) {
+        if (!n || seen[n.toLowerCase()]) return false;
+        seen[n.toLowerCase()] = true; return true;
+      });
       var opts = [['', 'Select']].concat(bNames.map(function(n) { return [n, n]; }));
       if (extraOpts) extraOpts.forEach(function(o) { opts.push(o); });
       opts.push(['Other', 'Other']);
@@ -2527,15 +3468,41 @@
       }
       return selPairs(field, opts);
     }
+    function multiRecipientPicker(field) {
+      var seen = {};
+      var bNames = currentBeneficiaries.map(function(b) { return b.full_name || ''; }).filter(function(n) {
+        if (!n || seen[n.toLowerCase()]) return false;
+        seen[n.toLowerCase()] = true; return true;
+      });
+      var saved = (d[field] || '').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+      saved.forEach(function(n) {
+        if (n !== 'Other' && bNames.indexOf(n) === -1) bNames.push(n);
+      });
+      var names = ['Everyone'].concat(bNames).concat(['Other']);
+      var uid = 'recip-' + Math.random().toString(36).slice(2, 8);
+      var checks = buildRecipChecksHtml(names, saved);
+      var label = esc(recipLabel(saved));
+      return (
+        '<div class="lhp-recip-picker" data-recip-id="' + uid + '" style="position:relative">' +
+        '<button type="button" class="' + fs + ' text-start lhp-recip-btn" data-recip-id="' + uid + '" style="width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
+        '<span class="lhp-recip-btn-label">' + label + '</span>' +
+        '</button>' +
+        '<div class="lhp-recip-panel" data-recip-id="' + uid + '" style="display:none;position:fixed;z-index:10050;background:#fff;border:1px solid var(--lhp-primary);border-top:none;border-radius:0 0 8px 8px;box-shadow:0 6px 16px rgba(0,0,0,.18);max-height:240px;overflow-y:auto;">' +
+        checks +
+        '</div>' +
+        '<input type="hidden" class="lhp-recip-value" data-field="' + field + '" value="' + esc(saved.join(', ')) + '">' +
+        '</div>'
+      );
+    }
     switch (table) {
       case "children":
         return (
           "<tr><td>" +
-          inp("full_name", "text", "Full Name") +
+          inp("full_name", "text", "e.g. Mary Smith") +
           "</td><td>" +
-          inp("relationship", "text", "Relationship") +
+          inp("relationship", "text", "e.g. Daughter") +
           "</td><td>" +
-          inpOptout("email", "email", "Email") +
+          inp("email", "email", "e.g. mary@email.com") +
           "</td><td>" +
           inpOptout("phone", "tel", "Phone") +
           "</td>" +
@@ -2547,24 +3514,22 @@
           "<tr>" +
           "<td>" + selBeneficiary("full_name") + "</td>" +
           "<td>" + selPairs("privilege", [
-            ['', 'Select Privilege'],
-            ['unlock_all', 'May unlock Lighthouse for all beneficiaries'],
-            ['view_anytime', 'May view interior at any time'],
-            ['view_after_death', 'May view interior after I (we) pass away'],
+            ['', 'Select Access Privilege'],
+            ['view_anytime', 'Can view the Family Lighthouse at any time'],
+            ['view_after_death', 'Can view the Family Lighthouse after I (or we) have passed away'],
+            ['no_access', 'Do Not Grant Access'],
           ]) + "</td>" +
-          "<td>" + inpOptout("email", "email", "Email address") + "</td>" +
-          "<td>" + inpOptout("phone", "tel", "Phone number") + "</td>" +
           rm +
           "</tr>"
         );
       case "items":
         return (
           "<tr><td>" +
-          inp("description", "text", "Description") +
+          inp("description", "text", "e.g. Grandma's gold ring") +
           "</td><td>" +
-          selBeneficiary("recipient") +
+          multiRecipientPicker("recipient") +
           "</td><td>" +
-          inp("notes", "text", "Notes") +
+          inp("notes", "text", "e.g. In the jewellery box, top drawer") +
           "</td>" +
           rm +
           "</tr>"
@@ -2588,11 +3553,24 @@
             return '<option value="' + esc(p[0]) + '"' + (ownerKey === p[0] ? ' selected' : '') + '>' + esc(p[1]) + '</option>';
           }).join('') + '</select>';
         if (table === "bank") {
+          var stdTypes = ["", "Checking", "Savings", "Investment", "Retirement", "Other"];
+          var rawType = (d.account_type || "").trim();
+          var isCustom = rawType !== "" && stdTypes.indexOf(rawType) === -1;
+          var selType = isCustom ? "Other" : rawType;
           return (
             "<tr><td>" +
-            inp("institution", "text", "Bank Name") +
+            inp("institution", "text", "e.g. Chase Bank") +
             "</td><td>" +
-            sel("account_type", ["", "Checking", "Savings", "Investment", "Retirement", "Other"]) +
+            '<div class="lhp-acct-type-wrap">' +
+            '<select class="' + fs + ' lhp-acct-type-sel" data-field="account_type">' +
+            stdTypes.map(function (o) {
+              return '<option value="' + esc(o) + '"' + (selType === o ? " selected" : "") + ">" + (o || "Select Type") + "</option>";
+            }).join("") +
+            '</select>' +
+            '<input type="text" class="' + fc + ' lhp-acct-type-other mt-1" data-field="account_type_other" value="' +
+            esc(isCustom ? rawType : "") +
+            '" placeholder="Specify account type" style="display:' + (isCustom ? "block" : "none") + '">' +
+            "</div>" +
             "</td><td>" +
             '<input type="text" class="' + fc + ' lhp-last-four" data-field="last_four" value="' +
             v("last_four") + '" placeholder="e.g. 5678" maxlength="4" pattern="\\d{4}" ' +
@@ -2602,24 +3580,19 @@
         }
         return (
           "<tr><td>" +
-          inp("provider", "text", "Provider") +
+          inp("provider", "text", "e.g. MetLife") +
           "</td><td>" +
-          inp("policy", "text", "Policy #") +
+          inp("policy", "text", "Policy number, or where to find it") +
           "</td><td>" +
-          inp("notes", "text", "Notes") +
+          inp("notes", "text", "e.g. Papers are in the blue folder") +
           "</td><td>" + ownerSelBI + "</td>" + rm + "</tr>"
         );
       }
       case "letters":
-        var olL = getOwnerLabels();
-        var ownerOptsL = [['', 'Select Owner']];
-        ownerOptsL.push(['o1', olL.o1]);
-        if (!_noOwner2) ownerOptsL.push(['o2', olL.o2], ['both', olL.both]);
         return (
           '<tr>' +
-          '<td style="vertical-align:top">' + selBeneficiary("recipient") + '</td>' +
-          '<td style="vertical-align:top">' + selPairs("owner", ownerOptsL) + '</td>' +
-          '<td style="vertical-align:top">' + ta("content", "Write your letter…", 2) + '</td>' +
+          '<td style="vertical-align:top">' + multiRecipientPicker("recipient") + '</td>' +
+          '<td style="vertical-align:top">' + ta("content", "e.g. Dear Sam, I want you to know how proud I am of you…", 3) + '</td>' +
           rm +
           '</tr>'
         );
@@ -2630,7 +3603,11 @@
   function rebuildBeneficiarySelects() {
     var fs = "form-select form-select-sm";
     function makeSel(field, currentVal) {
-      var bNames = currentBeneficiaries.map(function(b) { return b.full_name || ''; }).filter(Boolean);
+      var seen = {};
+      var bNames = currentBeneficiaries.map(function(b) { return b.full_name || ''; }).filter(function(n) {
+        if (!n || seen[n.toLowerCase()]) return false;
+        seen[n.toLowerCase()] = true; return true;
+      });
       var opts = [['', 'Select']].concat(bNames.map(function(n) { return [n, n]; }));
       opts.push(['Other', 'Other']);
       var os = opts.map(function(p) {
@@ -2638,15 +3615,32 @@
       }).join('');
       return '<select class="' + fs + '" data-field="' + field + '">' + os + '</select>';
     }
-    [['access-body','full_name'],['items-body','recipient'],['letters-body','recipient']].forEach(function(pair) {
+    [['access-body','full_name'],['letters-body','recipient']].forEach(function(pair) {
       $('#' + pair[0] + ' tr').each(function() {
         var $sel = $(this).find('select[data-field="' + pair[1] + '"]');
         if ($sel.length) $sel.replaceWith(makeSel(pair[1], $sel.val() || ''));
       });
     });
+    // Documents & Photos, Personal Items, and Written Messages use multi-select pickers —
+    // rebuild checkboxes when beneficiaries change so newly-added names appear immediately.
+    var seenDoc = {};
+    var docBenefNames = currentBeneficiaries.map(function(b){ return b.full_name||''; }).filter(function(n){
+      if (!n || seenDoc[n.toLowerCase()]) return false; seenDoc[n.toLowerCase()] = true; return true;
+    });
+    $('.doc-recip-picker, #items-body .lhp-recip-picker, #letters-body .lhp-recip-picker').each(function() {
+      var uid = $(this).data('recip-id');
+      var $panel = $('.lhp-recip-panel[data-recip-id="' + uid + '"]');
+      var $valInp = $(this).find('.lhp-recip-value');
+      var saved = ($valInp.val() || '').split(',').map(function(s){ return s.trim(); }).filter(Boolean);
+      var names = ['Everyone'].concat(docBenefNames).concat(['Other']);
+      saved.forEach(function(n){ if (n !== 'Other' && n !== 'Everyone' && names.indexOf(n) === -1) names.push(n); });
+      $panel.html(buildRecipChecksHtml(names, saved));
+    });
   }
 
   function repForm(table, bodyId, arr, fields, labels) {
+    var addLabels = { children: "Add another beneficiary", items: "Add another item", bank: "Add another account", insurance: "Add another policy" };
+    var addLabel = addLabels[table] || "Add another row";
     var ths =
       fields
         .map(function (f, i) {
@@ -2673,7 +3667,7 @@
       '<button class="btn btn-sm btn-outline-primary mt-2 lhp-add-row" data-table="' +
       table +
       '">' +
-      '<i class="bi bi-plus-circle me-1"></i>Add Row</button></div>'
+      '<i class="bi bi-plus-circle me-1"></i>' + addLabel + '</button></div>'
     );
   }
 
@@ -2702,8 +3696,7 @@
         }
         // Email validation
         var secEmail = $("#sec-email").val().trim();
-        var secEmailOo = $("#oo-sec-email").is(":checked");
-        if (secEmail && !secEmailOo && !isEmail(secEmail)) {
+        if (secEmail && !isEmail(secEmail)) {
           $("#sec-email").addClass("is-invalid");
           toast("Please enter a valid email address.", "error");
           return;
@@ -2722,7 +3715,7 @@
           preferred_name: $("#sec-pref-name").val(),
           dob: $("#sec-dob").val(),
           address: $("#sec-address").val(),
-          email: secEmailOo ? "" : secEmail,
+          email: secEmail,
           phone: secPhoneOo ? "" : secPhone,
           relationship_to_owner: $("#sec-relationship-to-owner").val(),
         });
@@ -2739,38 +3732,55 @@
           toast("Please add at least one beneficiary before saving.", "error");
           return;
         }
+        var hasEmptyRows = false;
+        $("#children-body tr").each(function () {
+          var hasInput = $(this).find("[data-field]").filter(function () { return $(this).val().trim() !== ""; }).length > 0
+                      || $(this).find('[data-optout]').is(":checked");
+          if (!hasInput) hasEmptyRows = true;
+        });
+        if (hasEmptyRows) {
+          toast("Please fill in or remove the empty beneficiary row before saving.", "error");
+          return;
+        }
         var childValid = true;
+        var childErrMsgs = [];
         $("#children-body tr").each(function () {
           var $fn = $(this).find('[data-field="full_name"]');
           var $rel = $(this).find('[data-field="relationship"]');
           var $email = $(this).find('[data-field="email"]');
           var $phone = $(this).find('[data-field="phone"]');
-          var emailOo = $(this).find('[data-optout="email"]');
           var phoneOo = $(this).find('[data-optout="phone"]');
           var rowHasData = $(this).find("[data-field]").filter(function () {
             return $(this).val().trim() !== "";
-          }).length > 0 || emailOo.is(":checked") || phoneOo.is(":checked");
+          }).length > 0 || phoneOo.is(":checked");
           if (rowHasData) {
             if (!$fn.val().trim()) {
               $fn.addClass("is-invalid"); childValid = false;
+              childErrMsgs.push("Full Name is required for each beneficiary.");
             } else { $fn.removeClass("is-invalid"); }
             if (!$rel.val().trim()) {
               $rel.addClass("is-invalid"); childValid = false;
+              childErrMsgs.push("Relationship is required for each beneficiary.");
             } else { $rel.removeClass("is-invalid"); }
-            if (!emailOo.is(":checked") && !$email.val().trim()) {
+            if (!$email.val().trim()) {
               $email.addClass("is-invalid"); childValid = false;
-            } else if ($email.val().trim() && !emailOo.is(":checked") && !isEmail($email.val().trim())) {
+              childErrMsgs.push("Each beneficiary must have an email address.");
+            } else if (!isEmail($email.val().trim())) {
               $email.addClass("is-invalid"); childValid = false;
+              childErrMsgs.push("Invalid email address in Beneficiaries. Please enter a valid email.");
             } else { $email.removeClass("is-invalid"); }
             if (!phoneOo.is(":checked") && !$phone.val().trim()) {
               $phone.addClass("is-invalid"); childValid = false;
+              childErrMsgs.push("Each beneficiary must have a phone number or select 'Prefer not to include'.");
             } else if ($phone.val().trim() && !phoneOo.is(":checked") && !isPhone($phone.val().trim())) {
               $phone.addClass("is-invalid"); childValid = false;
+              childErrMsgs.push("Invalid phone number in Beneficiaries. Please enter a valid 10-digit number.");
             } else { $phone.removeClass("is-invalid"); }
           }
         });
         if (!childValid) {
-          toast("Each beneficiary needs Full Name, Relationship, and either an Email/Phone or 'Prefer not to include' checked.", "error");
+          var uniqueChildErrs = childErrMsgs.filter(function(v, i, a) { return a.indexOf(v) === i; });
+          toast(uniqueChildErrs.length === 1 ? uniqueChildErrs[0] : "Some beneficiaries have missing or invalid fields. Please review the highlighted fields.", "error");
           return;
         }
         var savedChildren = getTableData("children-body").filter(function(r) { return r.full_name; });
@@ -2791,31 +3801,57 @@
         });
         if (dupMsg) { toast(dupMsg, "error"); return; }
         p.children = JSON.stringify(savedChildren);
-        // Sync matching names in Access & Unlock (email + phone only)
+        // Sync Access & Unlock: remove entries for deleted beneficiaries, update email/phone for kept ones
         if (myData.access_people && myData.access_people.length) {
-          var syncedAccess = myData.access_people.map(function(ap) {
-            var match = savedChildren.filter(function(c) { return c.full_name && c.full_name === ap.full_name; })[0];
-            return match ? Object.assign({}, ap, { email: match.email || ap.email, phone: match.phone || ap.phone }) : ap;
-          });
+          var savedNames = savedChildren.map(function(c) { return c.full_name; });
+          var syncedAccess = myData.access_people
+            .filter(function(ap) { return savedNames.indexOf(ap.full_name) !== -1; })
+            .map(function(ap) {
+              var match = savedChildren.filter(function(c) { return c.full_name === ap.full_name; })[0];
+              return match ? Object.assign({}, ap, { email: match.email || ap.email, phone: match.phone || ap.phone }) : ap;
+            });
           p.access_people = JSON.stringify(syncedAccess);
+        }
+        // Sync Personal Items: clear recipient when their beneficiary is removed (#19)
+        if (myData.personal_items && myData.personal_items.length) {
+          var keptNames = savedChildren.map(function(c) { return c.full_name; });
+          var syncedItems = myData.personal_items.map(function(item) {
+            if (item.recipient && keptNames.indexOf(item.recipient) === -1) {
+              return Object.assign({}, item, { recipient: '' });
+            }
+            return item;
+          });
+          var itemsChanged = syncedItems.some(function(it, i) { return it.recipient !== myData.personal_items[i].recipient; });
+          if (itemsChanged) {
+            p.personal_items = JSON.stringify(syncedItems);
+            toast("Some personal item recipients were cleared because a beneficiary was removed.", "warning");
+          }
         }
         break;
       case "access":
         var accessCheck = validateAccessRows("access-body");
         if (!accessCheck.valid) {
-          toast(accessCheck.messages[0] || "Please complete all required Access & Unlock fields.", "error");
+          toast(accessCheck.messages[0] || "Please complete all required Access fields.", "error");
           return;
         }
-        var savedAccess = getTableData("access-body");
-        // Deduplicate by full_name + email combo (#15)
+        var savedAccess = getTableData("access-body").filter(function(r) { return r.full_name && r.full_name.trim(); });
+        // Block duplicate full_name + privilege + email + phone combo (#15)
         var seenAccess = {};
-        var dupAccess = false;
-        savedAccess = savedAccess.filter(function(row) {
-          var key = (row.full_name || '').toLowerCase() + '|' + (row.email || '').toLowerCase();
-          if (seenAccess[key]) { dupAccess = true; return false; }
-          seenAccess[key] = true; return true;
+        var dupAccessFound = false;
+        savedAccess.forEach(function(row) {
+          var key = [
+            (row.full_name   || '').trim().toLowerCase(),
+            (row.privilege   || '').trim().toLowerCase(),
+            (row.email       || '').trim().toLowerCase(),
+            (row.phone       || '').trim().toLowerCase()
+          ].join('|');
+          if (seenAccess[key]) { dupAccessFound = true; }
+          seenAccess[key] = true;
         });
-        if (dupAccess) toast("Duplicate Access & Unlock entry removed.", "info");
+        if (dupAccessFound) {
+          toast("Duplicate Access entry found. Please remove or update the duplicate before saving.", "error");
+          return;
+        }
         p.access_people = JSON.stringify(savedAccess);
         // Sync matching names in Beneficiaries (email + phone only)
         if (myData.children && myData.children.length) {
@@ -2826,6 +3862,41 @@
           p.children = JSON.stringify(syncedChildren);
         }
         break;
+      case "unlock": {
+        var unlockType = $('input[name="unlock-type"]:checked').val() || 'beneficiary';
+        var unlockPerson = { type: unlockType };
+        if (unlockType === 'beneficiary') {
+          unlockPerson.name = $('#unlock-beneficiary-name').val() || '';
+        } else {
+          unlockPerson.name  = $('#unlock-custom-name').val().trim();
+          unlockPerson.role  = $('#unlock-custom-role').val().trim();
+          unlockPerson.phone = $('#unlock-custom-phone').val().trim();
+          unlockPerson.email = $('#unlock-custom-email').val().trim();
+        }
+        if (!unlockPerson.name) {
+          if (unlockType === 'beneficiary') {
+            toast("Please select a beneficiary as the unlock person.", "error");
+            $('#unlock-beneficiary-name').addClass('is-invalid').focus();
+          } else {
+            toast("Please enter the full name of the unlock person.", "error");
+            $('#unlock-custom-name').addClass('is-invalid').focus();
+          }
+          return;
+        }
+        if (unlockType === 'custom' && !unlockPerson.email) {
+          toast("Please enter an email address for the unlock person.", "error");
+          $('#unlock-custom-email').addClass('is-invalid').focus();
+          return;
+        }
+        if (unlockType === 'custom' && unlockPerson.email && !isEmail(unlockPerson.email)) {
+          toast("Please enter a valid email address for the unlock person.", "error");
+          $('#unlock-custom-email').addClass('is-invalid').focus();
+          return;
+        }
+        $('#unlock-beneficiary-name, #unlock-custom-name, #unlock-custom-email').removeClass('is-invalid');
+        p.unlock_person = JSON.stringify(unlockPerson);
+        break;
+      }
       case "personal_items": {
         var itemsValid = true;
         $("#items-body tr").each(function () {
@@ -2865,38 +3936,145 @@
         break;
       }
       case "bank_accounts":
-        // Validate last_four
         var bankValid = true;
+        var firstErrorMsg = "";
         $("#bank-body tr").each(function () {
+          var $inst = $(this).find('[data-field="institution"]');
+          var $type = $(this).find('[data-field="account_type"]');
+          var $otherType = $(this).find('[data-field="account_type_other"]');
           var $lf = $(this).find('[data-field="last_four"]');
-          var lv = $lf.val().replace(/\D/g,"");
-          $lf.val(lv); // strip non-numeric
-          var rowHasData = $(this).find("[data-field]").filter(function () {
-            return $(this).val().trim() !== "";
-          }).length > 0;
-          if (rowHasData && lv && !/^\d{4}$/.test(lv)) {
-            $lf.addClass("is-invalid");
-            bankValid = false;
+          var $owner = $(this).find('[data-field="owner"]');
+          var instVal = $inst.val().trim();
+          var typeVal = $type.val();
+          var otherVal = $otherType.val().trim();
+          var lv = $lf.val().replace(/\D/g, "");
+          $lf.val(lv);
+          var ownerVal = $owner.val();
+          var rowHasAny = instVal !== "" || typeVal !== "" || lv !== "" || (ownerVal !== "" && ownerVal !== null);
+          if (!rowHasAny) { $inst.removeClass("is-invalid"); $type.removeClass("is-invalid"); $otherType.removeClass("is-invalid"); $lf.removeClass("is-invalid"); $owner.removeClass("is-invalid"); return; }
+          if (!instVal || !/^[A-Za-z]{3,}$/.test(instVal)) {
+            $inst.addClass("is-invalid"); bankValid = false;
+            if (!firstErrorMsg) firstErrorMsg = "Bank Name must contain only letters and be at least 3 characters.";
+          } else {
+            $inst.removeClass("is-invalid");
+          }
+          if (typeVal === "") {
+            $type.addClass("is-invalid"); bankValid = false;
+            if (!firstErrorMsg) firstErrorMsg = "Account Type is required.";
+          } else {
+            $type.removeClass("is-invalid");
+          }
+          if (typeVal === "Other" && otherVal === "") {
+            $otherType.addClass("is-invalid"); bankValid = false;
+            if (!firstErrorMsg) firstErrorMsg = "Please specify the account type.";
+          } else {
+            $otherType.removeClass("is-invalid");
+          }
+          if (!lv || !/^\d{4}$/.test(lv)) {
+            $lf.addClass("is-invalid"); bankValid = false;
+            if (!firstErrorMsg) firstErrorMsg = "Last 4 Digits must be exactly 4 numbers.";
           } else {
             $lf.removeClass("is-invalid");
           }
+          if (ownerVal === "" || ownerVal === null) {
+            $owner.addClass("is-invalid"); bankValid = false;
+            if (!firstErrorMsg) firstErrorMsg = "Owner is required.";
+          } else {
+            $owner.removeClass("is-invalid");
+          }
         });
         if (!bankValid) {
-          toast("Last 4 digits must be exactly 4 numbers.", "error");
+          toast(firstErrorMsg || "Please fix the highlighted bank account fields.", "error");
           return;
         }
-        p.bank_accounts = JSON.stringify(getTableData("bank-body"));
+        p.bank_accounts = JSON.stringify(getTableData("bank-body").filter(function (r) {
+          if (r.account_type === "Other" && r.account_type_other) r.account_type = r.account_type_other;
+          delete r.account_type_other;
+          return r.institution && r.institution.trim();
+        }));
         break;
       case "life_insurance":
-        p.life_insurance = JSON.stringify(getTableData("insurance-body"));
+        var insValid = true;
+        var insErr = "";
+        $("#insurance-body tr").each(function () {
+          var $prov = $(this).find('[data-field="provider"]');
+          var $pol = $(this).find('[data-field="policy"]');
+          var $owner = $(this).find('[data-field="owner"]');
+          var provVal = $prov.val().trim();
+          var polVal = $pol.val().trim();
+          var ownerVal = $owner.val();
+          var rowHasAny = provVal !== "" || polVal !== "" || (ownerVal !== "" && ownerVal !== null);
+          if (!rowHasAny) { $prov.removeClass("is-invalid"); $pol.removeClass("is-invalid"); $owner.removeClass("is-invalid"); return; }
+          if (!provVal || provVal.length < 2 || !/[A-Za-z]/.test(provVal)) {
+            $prov.addClass("is-invalid"); insValid = false;
+            if (!insErr) insErr = "Provider must include at least 2 characters with at least one letter.";
+          } else {
+            $prov.removeClass("is-invalid");
+          }
+          if (!polVal || !/[A-Za-z0-9]/.test(polVal)) {
+            $pol.addClass("is-invalid"); insValid = false;
+            if (!insErr) insErr = "Policy # is required and must contain letters or numbers.";
+          } else {
+            $pol.removeClass("is-invalid");
+          }
+          if (ownerVal === "" || ownerVal === null) {
+            $owner.addClass("is-invalid"); insValid = false;
+            if (!insErr) insErr = "Owner is required.";
+          } else {
+            $owner.removeClass("is-invalid");
+          }
+        });
+        if (!insValid) {
+          toast(insErr, "error");
+          return;
+        }
+        p.life_insurance = JSON.stringify(getTableData("insurance-body").filter(function (r) {
+          return r.provider && r.provider.trim();
+        }));
         break;
       case "letters":
-        p.letters = JSON.stringify(getTableData("letters-body"));
+        var letterValid = true;
+        var letterErr = "";
+        $("#letters-body tr").each(function () {
+          var $recip = $(this).find('[data-field="recipient"]');
+          var $content = $(this).find('[data-field="content"]');
+          var $recipBtn = $(this).find(".lhp-recip-btn");
+          var recipVal = ($recip.val() || "").trim();
+          var contentVal = $content.val().trim();
+          var rowHasAny = recipVal !== "" || contentVal !== "";
+          if (!rowHasAny) { $recip.removeClass("is-invalid"); $recipBtn.removeClass("is-invalid"); $content.removeClass("is-invalid"); return; }
+          if (recipVal === "") {
+            $recip.addClass("is-invalid"); $recipBtn.addClass("is-invalid"); letterValid = false;
+            if (!letterErr) letterErr = "Please select at least one recipient for each message.";
+          } else {
+            $recip.removeClass("is-invalid"); $recipBtn.removeClass("is-invalid");
+          }
+          if (/<[^>]*>|onerror\s*=|onclick\s*=/i.test(contentVal)) {
+            $content.addClass("is-invalid"); letterValid = false;
+            if (!letterErr) letterErr = "Message must not contain HTML or script tags.";
+          } else {
+            contentVal = contentVal.replace(/<[^>]*>/g, "");
+            if (!contentVal || contentVal.length < 3 || !/[A-Za-z]/.test(contentVal) || /(\bOR\b.+\b1=1\b|'--|'.*OR|DROP\b|UNION\b)/i.test(contentVal)) {
+              $content.addClass("is-invalid"); letterValid = false;
+              if (!letterErr) letterErr = "Message must be at least 3 characters, include at least one letter, and must not contain SQL injection patterns.";
+            } else {
+              $content.removeClass("is-invalid");
+            }
+          }
+        });
+        if (!letterValid) {
+          toast(letterErr, "error");
+          return;
+        }
+        p.letters = JSON.stringify(getTableData("letters-body").map(function (r) {
+          if (r.content) r.content = r.content.replace(/<[^>]*>/g, "").trim();
+          return r;
+        }));
         var updatedDocs = (myData.docs || []).map(function(doc) {
-          var recipSel = $(".doc-recipient-sel[data-doc-id='" + doc.id + "']");
+          var $recipInp = $(".lhp-recip-value[data-doc-id='" + doc.id + "']");
           var ownerSel = $(".doc-owner-sel[data-doc-id='" + doc.id + "']");
           return Object.assign({}, doc, {
-            recipient: recipSel.length ? recipSel.val() : (doc.recipient || ''),
+            recipient: $recipInp.length ? $recipInp.val() : (doc.recipient || ''),
             owner: ownerSel.length ? ownerSel.val() : (doc.owner || ''),
           });
         });
@@ -2904,10 +4082,10 @@
         break;
       case "documents": {
         var updatedDocs = (myData.docs || []).map(function(doc) {
-          var recipSel = $(".doc-recipient-sel[data-doc-id='" + doc.id + "']");
+          var $recipInp = $(".lhp-recip-value[data-doc-id='" + doc.id + "']");
           var ownerSel = $(".doc-owner-sel[data-doc-id='" + doc.id + "']");
           return Object.assign({}, doc, {
-            recipient: recipSel.length ? recipSel.val() : (doc.recipient || ''),
+            recipient: $recipInp.length ? $recipInp.val() : (doc.recipient || ''),
             owner: ownerSel.length ? ownerSel.val() : (doc.owner || ''),
           });
         });
@@ -2948,8 +4126,10 @@
     if (!rid) { toast("No record found.", "error"); return; }
     var name = $("#ppar-o2-name").val().trim();
     var email = $("#ppar-o2-email").val().trim();
-    if (!name || !email) { toast("Name and email are both required.", "error"); return; }
-    if (!isEmail(email)) { toast("Valid email required.", "error"); return; }
+    if (!name && !email) { toast("Please enter the co-owner's full name and email address.", "error"); return; }
+    if (!name || name.length < 2 || !/^[A-Za-z\s]+$/.test(name)) { toast("Full Name must contain only letters and spaces, at least 2 characters.", "error"); return; }
+    if (!email) { toast("Please add an email address — we need this to make sure the co-owner is kept updated regarding any changes to your Family Lighthouse.", "error"); return; }
+    if (!isEmail(email)) { toast("That doesn't look like a valid email address. Please double-check and try again.", "error"); return; }
     ajax("lhp_save_owner2", {
       record_id: rid, name: name, email: email, phone: $("#ppar-o2-phone").val().trim(),
     }, function () {
@@ -2984,6 +4164,7 @@
       $("#ppar-name").val(d.name);
       $("#ppar-email").val(d.email);
       $("#ppar-phone").val(d.phone);
+      $("#ppar-reminders").prop("checked", d.reminders_on !== false);
       window._lhpIsPrimaryOwner = d.is_primary_owner !== false;
 
       if (!window._lhpIsPrimaryOwner) {
@@ -2999,7 +4180,7 @@
           $("#ppar-o2-name").val(d.owner1.name);
           $("#ppar-o2-email").val(d.owner1.email);
           $("#ppar-o2-phone").val(d.owner1.phone);
-          $("#ppar-owner2-status").html('<div class="alert alert-info py-2 small"><i class="bi bi-info-circle me-1"></i>You are a co-owner of this Lighthouse.</div>');
+          $("#ppar-owner2-status").html('<div class="alert alert-info py-2 small"><i class="bi bi-info-circle me-1"></i>You are a co-owner of this Family Lighthouse.</div>');
         } else {
           $("#ppar-o2-fields").hide();
           $("#ppar-o2-empty").hide();
@@ -3013,38 +4194,39 @@
         $("#ppar-o2-name,#ppar-o2-email,#ppar-o2-phone").prop("readonly", false);
         $("#lhp-save-o2-profile").show();
 
-        // Now load owner2 data (only makes sense for primary owner)
-        if (rid) {
-          ajax("lhp_get_owner2", { record_id: rid }, function (o2) {
-            if (o2 && o2.owner2_id) {
-              $("#ppar-o2-name").val(o2.full_name || '');
-              $("#ppar-o2-email").val(o2.email || '');
-              $("#ppar-o2-phone").val(o2.phone || '');
-              $("#ppar-owner2-status").html('<div class="alert alert-info py-2 small"><i class="bi bi-check-circle me-1"></i>Co-owner has login access. They can sign in with their own credentials.</div>');
-              $("#ppar-o2-fields").show();
-              $("#ppar-o2-empty").hide();
-              $("#lhp-delete-o2").removeClass("d-none").data("o2id", o2.owner2_id);
-            } else {
-              $("#ppar-o2-name,#ppar-o2-email,#ppar-o2-phone").val('');
-              $("#ppar-owner2-status").html('');
-              $("#lhp-delete-o2").addClass("d-none").removeData("o2id");
-              $("#ppar-o2-fields").hide();
-              $("#ppar-o2-empty").show();
-            }
-          });
-        } else {
-          $("#ppar-o2-fields").hide();
+        // Owner2 data is now bundled in lhp_get_profile response — no extra AJAX call needed
+        var o2 = d.owner2 || null;
+        if (o2 && o2.owner2_id) {
+          $("#ppar-o2-name").val(o2.full_name || '');
+          $("#ppar-o2-email").val(o2.email || '');
+          $("#ppar-o2-phone").val(o2.phone || '');
+          $("#ppar-owner2-status").html('<div class="alert alert-info py-2 small"><i class="bi bi-check-circle me-1"></i>Co-owner has login access. They can sign in with their own credentials.</div>');
+          $("#ppar-o2-fields").show();
           $("#ppar-o2-empty").hide();
+          $("#lhp-delete-o2").removeClass("d-none").data("o2id", o2.owner2_id);
+        } else {
+          $("#ppar-o2-name,#ppar-o2-email,#ppar-o2-phone").val('');
+          $("#ppar-owner2-status").html('');
+          $("#lhp-delete-o2").addClass("d-none").removeData("o2id");
+          $("#ppar-o2-fields").hide();
+          $("#ppar-o2-empty").show();
         }
       }
     });
   }
   function saveParentProfile() {
+    var phoneVal = $("#ppar-phone").val().trim();
+    if (phoneVal && !isPhone(phoneVal)) {
+      toast("Please enter a valid phone number (10+ digits).", "error");
+      $("#ppar-phone").addClass("is-invalid").trigger("focus");
+      return;
+    }
     ajax(
       "lhp_save_profile",
       {
         name: $("#ppar-name").val(),
-        phone: $("#ppar-phone").val(),
+        phone: phoneVal,
+        reminders_on: $("#ppar-reminders").is(":checked") ? "1" : "0",
       },
       function () {
         toast("Profile saved.");
@@ -3052,8 +4234,9 @@
         if (newName) {
           var _parts = newName.trim().split(/\s+/);
           var _av = _parts.map(function(w){ return w.charAt(0).toUpperCase(); }).join('');
-          $(".lhp-sidebar-user-info .fw-bold, .lhp-sidebar-user-info .fw-semibold").text(newName);
-          $("#active-record-title").text(newName + "'s Lighthouse");
+          $(".lhp-sidebar-user-name").text(newName);
+          var _o2Name = (myData && (myData.owner2_name || (myData.owner2 && myData.owner2.full_name))) || '';
+          $("#active-record-title").text(lhTitleText(newName.trim().split(/\s+/)[0], _o2Name.trim().split(/\s+/)[0]));
           var $avLg = $(".lhp-sidebar-user .lhp-avatar-lg");
           if (!$avLg.hasClass("lhp-avatar-logo")) $avLg.text(_av);
           $(".lhp-avatar-sm").text(_av);
@@ -3440,80 +4623,6 @@
             },
           );
         });
-      // File upload — delegated users cannot upload or delete
-      if (cfg.role === 'lighthouse_delegated') return;
-      $(document)
-        .off("change", "#rd-file-input")
-        .on("change", "#rd-file-input", function () {
-          var file = this.files[0];
-          if (!file) return;
-          var $zone = $("#rd-upload-zone");
-          var zoneOrig = $zone.html();
-          $zone.html(
-            '<div class="lhp-upload-progress-wrap">' +
-            '<i class="bi bi-cloud-arrow-up-fill"></i>' +
-            '<div class="fw-semibold mb-2">' + esc(file.name) + '</div>' +
-            '<div class="lhp-upload-progress-track"><div class="lhp-upload-progress-bar" id="rd-prog-bar" style="width:0%"></div></div>' +
-            '<small class="text-muted mt-1 d-block" id="rd-prog-pct">0%</small>' +
-            '</div>'
-          );
-          var fd = new FormData();
-          fd.append("action", "lhp_upload_file");
-          fd.append("nonce", cfg.nonce);
-          fd.append("record_id", recordId);
-          fd.append("file", file);
-          $.ajax({
-            url: cfg.ajax_url,
-            type: "POST",
-            data: fd,
-            processData: false,
-            contentType: false,
-            xhr: function() {
-              var xhrObj = $.ajaxSettings.xhr();
-              if (xhrObj.upload) {
-                xhrObj.upload.addEventListener("progress", function(e) {
-                  if (e.lengthComputable) {
-                    var pct = Math.round(e.loaded / e.total * 100);
-                    $("#rd-prog-bar").css("width", pct + "%");
-                    $("#rd-prog-pct").text(pct + "%");
-                  }
-                });
-              }
-              return xhrObj;
-            }
-          })
-            .done(function (r) {
-              if (r.success) {
-                $("#rd-docs-list").html(renderDocs(r.data.docs, recordId));
-                toast("File uploaded.");
-              } else {
-                if (r.data === "Security check failed.") {
-                  refreshNonce(function() { toast("Session refreshed — please try uploading again.", "info"); });
-                } else {
-                  toast(r.data, "error");
-                }
-              }
-            })
-            .always(function () {
-              $zone.html(zoneOrig);
-            });
-        });
-      $(document).off("click", "#rd-upload-zone").on("click", "#rd-upload-zone", function () {
-        $("#rd-file-input").trigger("click");
-      });
-      // Delete file
-      $(document)
-        .off("click", ".rd-del-file")
-        .on("click", ".rd-del-file", function () {
-          ajax(
-            "lhp_delete_file",
-            { record_id: recordId, attachment_id: $(this).data("att") },
-            function (docs) {
-              $("#rd-docs-list").html(renderDocs(docs, recordId));
-              toast("File removed.", "info");
-            },
-          );
-        });
     });
   }
   function buildRDInfo(d) {
@@ -3628,7 +4737,7 @@
       "</div>";
 
     /* ── 2. Children & Heirs ── */
-    var children = d.children || [];
+    var children = (d.children || []).filter(function(c) { return c.full_name && c.full_name.trim(); });
     var childrenBlock = table(
       ["Full Name", "Relationship", "Email", "Phone"],
       children.map(function (c) {
@@ -3638,13 +4747,13 @@
 
     /* ── 3. Access Contacts ── */
     var privilegeLabels = {
-      unlock_all: 'May unlock Lighthouse for all beneficiaries',
-      view_anytime: 'May view interior at any time',
-      view_after_death: 'May view interior after I (we) pass away',
+      unlock_all: 'May unlock Family Lighthouse for all beneficiaries',
+      view_anytime: 'Can view the Family Lighthouse at any time',
+      view_after_death: 'Can view the Family Lighthouse after I (or we) have passed away',
     };
     var accessBlock = table(
         ["Name", "Privilege", "Status", "Email", "Phone"],
-        (d.access_people || []).map(function (a) {
+        (d.access_people || []).filter(function(a) { return a.full_name && a.full_name.trim(); }).map(function (a) {
           var statusBadge = a.status === 'active'
             ? '<span class="badge bg-success">Active</span>'
             : '<span class="badge bg-warning text-dark">Pending</span>';
@@ -3655,7 +4764,7 @@
     /* ── 4. Personal Items ── */
     var personalBlock = table(
       ["Item", "Who Should Receive It", "Notes"],
-      (d.personal_items || []).map(function (p) {
+      (d.personal_items || []).filter(function(p) { return p.description && p.description.trim(); }).map(function (p) {
         return [p.description, p.recipient, p.notes];
       }),
     );
@@ -3708,7 +4817,7 @@
       '</div>';
     var bankBlock = ownerSummary + table(
       ["Institution", "Account Type", "Last 4 Digits", "Owner"],
-      (d.bank_accounts || []).map(function (b) {
+      (d.bank_accounts || []).filter(function(b) { return b.institution && b.institution.trim(); }).map(function (b) {
         return [b.institution, b.account_type, b.last_four, resolveOwner(b.owner)];
       }),
     );
@@ -3716,7 +4825,7 @@
     /* ── 7. Life Insurance ── */
     var insuranceBlock = table(
       ["Provider", "Policy #", "Notes", "Owner"],
-      (d.life_insurance || []).map(function (i) {
+      (d.life_insurance || []).filter(function(i) { return i.provider && i.provider.trim(); }).map(function (i) {
         return [i.provider, i.policy, i.notes, resolveOwner(i.owner)];
       }),
     );
@@ -3791,9 +4900,21 @@
         '</div>'
       : '<p class="text-muted small mb-0">Not filled in yet.</p>';
 
+    /* ── Unlock Person ── */
+    var up = (d.unlock_person && !Array.isArray(d.unlock_person)) ? d.unlock_person : {};
+    var unlockBlock = up.name
+      ? '<div class="row g-2">' +
+        '<div class="col-sm-4">' + field("bi-person-fill", "Name", up.name) + '</div>' +
+        (up.role ? '<div class="col-sm-4">' + field("bi-briefcase", "Role", up.role) + '</div>' : '') +
+        (up.email ? '<div class="col-sm-4">' + field("bi-envelope", "Email", up.email) + '</div>' : '') +
+        (up.phone ? '<div class="col-sm-4">' + field("bi-telephone", "Phone", up.phone) + '</div>' : '') +
+        '</div>'
+      : '<p class="text-muted small mb-0">Not specified yet.</p>';
+
     return (
       section("bi-people", "Beneficiaries", "#0891b2", childrenBlock) +
-      section("bi-shield-lock", "Access & Unlock", "#7c3aed", accessBlock) +
+      section("bi-shield-lock", "Access Privileges", "#7c3aed", accessBlock) +
+      section("bi-key-fill", "Unlock", "#6d28d9", unlockBlock) +
       section("bi-gift", "Personal Items", "#db2777", personalBlock) +
       section("bi-flower2", "Burial & Funeral Wishes", "#059669", burialBlock) +
       section("bi-bank", "Bank Accounts", "#d97706", bankBlock) +
@@ -3822,19 +4943,10 @@
     );
   }
   function buildRDDocs(data, recordId) {
-    var isDelegated = cfg.role === 'lighthouse_delegated';
-    var uploadZone = isDelegated ? '' :
-      '<div class="lhp-upload-zone" id="rd-upload-zone">' +
-      '<i class="bi bi-cloud-arrow-up-fill"></i>' +
-      '<div class="mt-2 fw-semibold">Drag &amp; drop or click to select files</div>' +
-      '<small class="text-muted">JPG, PNG, PDF, DOC — Max 10MB</small>' +
-      '<input type="file" id="rd-file-input" class="d-none" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx">' +
-      '</div>';
     return (
-      '<div id="rd-docs-list" class="mb-3">' +
+      '<div id="rd-docs-list">' +
       renderDocs(data.docs || [], recordId) +
-      "</div>" +
-      uploadZone
+      '</div>'
     );
   }
   function renderNotes(notes) {
@@ -3860,7 +4972,6 @@
   function renderDocs(docs, recordId) {
     if (!docs || !docs.length)
       return '<p class="text-muted small text-center py-2">No documents uploaded yet.</p>';
-    var isDelegated = cfg.role === 'lighthouse_delegated';
     return docs
       .map(function (d) {
         var icon =
@@ -3883,23 +4994,74 @@
           esc(d.uploader) +
           "</div></div>" +
           '<div class="lhp-file-actions ms-auto">' +
-          '<a href="' +
-          d.url +
-          '" download="' + esc(d.name) + '" target="_blank" class="btn btn-sm btn-outline-secondary" title="Download"><i class="bi bi-download"></i></a>' +
-          (isDelegated ? '' : '<button class="btn btn-sm btn-outline-danger rd-del-file" data-att="' + d.id + '" title="Delete"><i class="bi bi-trash"></i></button>') +
+          '<a href="' + cfg.ajax_url + '?action=lhp_download_file&attachment_id=' + encodeURIComponent(d.id) + '&record_id=' + encodeURIComponent(recordId) + '&filename=' + encodeURIComponent(d.name) + '&nonce=' + encodeURIComponent(cfg.nonce) + '" class="btn btn-sm btn-outline-secondary" title="Download"><i class="bi bi-download"></i></a>' +
           "</div></div>"
         );
       })
       .join("");
   }
 
-  function renderDocsEditable(docs) {
+  function renderPiFiles(docs) {
     if (!docs || !docs.length)
-      return '<p class="text-muted small text-center py-3" id="doc-empty-msg">No documents uploaded yet. Use the zone below to add files.</p>';
-    var benefNames = currentBeneficiaries.map(function(b){ return b.full_name||''; }).filter(Boolean);
-    var recipOpts = ['', 'Everyone'].concat(benefNames).concat(['Other']);
+      return '<p class="text-muted small text-center py-3">No files uploaded yet. Use the zone above to add files.</p>';
+    var seen = {};
+    var benefNames = currentBeneficiaries.map(function(b){ return b.full_name||''; }).filter(function(n){
+      if (!n || seen[n.toLowerCase()]) return false; seen[n.toLowerCase()] = true; return true;
+    });
+    var rid = parseInt($('#lhp-my-record-id').val()) || 0;
     var ol = getOwnerLabels();
-    var ownerOpts = [["", "Select Owner"], ["owner1", ol.o1]];
+    var ownerOpts = [["", "This is from..."], ["owner1", ol.o1]];
+    if (!_noOwner2) ownerOpts.push(["owner2", ol.o2], ["both", ol.both]);
+    return docs.map(function(d) {
+      var icon = d.type && d.type.startsWith('image')
+        ? 'bi-file-image-fill text-success'
+        : d.type && d.type.startsWith('video')
+          ? 'bi-camera-video-fill text-info'
+          : d.type && d.type.includes('pdf')
+            ? 'bi-file-earmark-pdf-fill text-danger'
+            : 'bi-file-earmark-text-fill text-primary';
+      var dlUrl = cfg.ajax_url + '?action=lhp_download_file&attachment_id=' + encodeURIComponent(d.id) + '&record_id=' + encodeURIComponent(rid) + '&filename=' + encodeURIComponent(d.name) + '&nonce=' + encodeURIComponent(cfg.nonce);
+      var saved = (d.recipient || '').split(',').map(function(s){ return s.trim(); }).filter(Boolean);
+      var names = ['Everyone'].concat(benefNames).concat(['Other']);
+      saved.forEach(function(n){ if (n !== 'Other' && n !== 'Everyone' && names.indexOf(n) === -1) names.push(n); });
+      var uid = 'pirecip-' + Math.random().toString(36).slice(2, 8);
+      var label = esc(recipLabel(saved) || 'Select Recipient');
+      var recipSel =
+        '<div class="lhp-recip-picker doc-recip-picker" data-recip-id="' + uid + '" data-doc-id="' + esc(String(d.id)) + '" style="position:relative;min-width:180px">' +
+        '<button type="button" class="form-select form-select-sm text-start lhp-recip-btn" data-recip-id="' + uid + '" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
+        '<span class="lhp-recip-btn-label">' + label + '</span></button>' +
+        '<div class="lhp-recip-panel" data-recip-id="' + uid + '" style="display:none;position:fixed;z-index:10050;background:#fff;border:1px solid var(--lhp-primary);border-top:none;border-radius:0 0 8px 8px;box-shadow:0 6px 16px rgba(0,0,0,.18);max-height:240px;overflow-y:auto;">' +
+        buildRecipChecksHtml(names, saved) + '</div>' +
+        '<input type="hidden" class="lhp-recip-value" data-field="recipient" data-doc-id="' + esc(String(d.id)) + '" value="' + esc(saved.join(', ')) + '">' +
+        '</div>';
+      var ownerSel = '<select class="form-select form-select-sm doc-owner-sel" data-doc-id="' + esc(String(d.id)) + '" style="max-width:200px">' +
+        ownerOpts.map(function(o){
+          return '<option value="' + esc(o[0]) + '"' + ((d.owner || '') === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+        }).join('') + '</select>';
+      return '<div class="lhp-file-item">' +
+        '<i class="bi ' + icon + ' lhp-file-icon"></i>' +
+        '<div class="flex-grow-1 min-w-0">' +
+        '<div class="lhp-file-name">' + esc(d.name) + '</div>' +
+        '<div class="lhp-file-meta">' + esc(d.size) + ' &middot; ' + esc(d.uploaded) + '</div>' +
+        '</div>' +
+        '<div class="lhp-file-actions ms-auto d-flex align-items-center gap-2">' +
+        recipSel +
+        ownerSel +
+        '<a href="' + dlUrl + '" class="btn btn-sm btn-outline-secondary" title="Download"><i class="bi bi-download"></i></a>' +
+        '<button class="btn btn-sm btn-outline-danger rd-del-file" data-att="' + esc(String(d.id)) + '" title="Remove"><i class="bi bi-trash"></i></button>' +
+        '</div></div>';
+    }).join('');
+  }
+
+  function renderDocsEditable(docs, hideOwner) {
+    if (!docs || !docs.length)
+      return '<p class="text-muted small text-center py-3" id="doc-empty-msg">No documents uploaded yet. Use the zone above to add files.</p>';
+    var seen = {};
+    var benefNames = currentBeneficiaries.map(function(b){ return b.full_name||''; }).filter(function(n){
+      if (!n || seen[n.toLowerCase()]) return false; seen[n.toLowerCase()] = true; return true;
+    });
+    var ol = getOwnerLabels();
+    var ownerOpts = [["", "This is from..."], ["owner1", ol.o1]];
     if (!_noOwner2) ownerOpts.push(["owner2", ol.o2], ["both", ol.both]);
     return docs.map(function(d) {
       var icon = d.type && d.type.includes('pdf')
@@ -3907,11 +5069,22 @@
         : d.type && d.type.includes('image')
           ? 'bi-file-image-fill text-success'
           : 'bi-file-earmark-text-fill text-primary';
-      var recipSel = '<select class="form-select form-select-sm doc-recipient-sel" data-doc-id="' + esc(String(d.id)) + '" style="max-width:180px">' +
-        recipOpts.map(function(o){
-          return '<option value="' + esc(o) + '"' + ((d.recipient||'') === o ? ' selected' : '') + '>' + (o || 'Select Recipient') + '</option>';
-        }).join('') + '</select>';
-      var ownerSel = '<select class="form-select form-select-sm doc-owner-sel" data-doc-id="' + esc(String(d.id)) + '" style="max-width:200px">' +
+      // Multi-select recipient picker — same pattern as Letters & Messages.
+      var saved = (d.recipient || '').split(',').map(function(s){ return s.trim(); }).filter(Boolean);
+      var names = ['Everyone'].concat(benefNames).concat(['Other']);
+      saved.forEach(function(n){ if (n !== 'Other' && n !== 'Everyone' && names.indexOf(n) === -1) names.push(n); });
+      var uid = 'docrecip-' + Math.random().toString(36).slice(2, 8);
+      var checks = buildRecipChecksHtml(names, saved);
+      var label = esc(recipLabel(saved) || 'Select Recipient');
+      var recipSel =
+        '<div class="lhp-recip-picker doc-recip-picker" data-recip-id="' + uid + '" data-doc-id="' + esc(String(d.id)) + '" style="position:relative;min-width:220px">' +
+        '<button type="button" class="form-select form-select-sm text-start lhp-recip-btn" data-recip-id="' + uid + '" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
+        '<span class="lhp-recip-btn-label">' + label + '</span></button>' +
+        '<div class="lhp-recip-panel" data-recip-id="' + uid + '" style="display:none;position:fixed;z-index:10050;background:#fff;border:1px solid var(--lhp-primary);border-top:none;border-radius:0 0 8px 8px;box-shadow:0 6px 16px rgba(0,0,0,.18);max-height:240px;overflow-y:auto;">' +
+        checks + '</div>' +
+        '<input type="hidden" class="lhp-recip-value" data-field="recipient" data-doc-id="' + esc(String(d.id)) + '" value="' + esc(saved.join(', ')) + '">' +
+        '</div>';
+      var ownerSel = hideOwner ? '' : '<select class="form-select form-select-sm doc-owner-sel" data-doc-id="' + esc(String(d.id)) + '" style="max-width:200px">' +
         ownerOpts.map(function(o){
           return '<option value="' + esc(o[0]) + '"' + ((d.owner||'') === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
         }).join('') + '</select>';
@@ -3924,7 +5097,7 @@
         '<div class="lhp-file-actions ms-auto d-flex align-items-center gap-2">' +
         recipSel +
         ownerSel +
-        '<a href="' + d.url + '" download="' + esc(d.name) + '" target="_blank" class="btn btn-sm btn-outline-secondary" title="Download"><i class="bi bi-download"></i></a>' +
+        '<a href="' + cfg.ajax_url + '?action=lhp_download_file&attachment_id=' + encodeURIComponent(d.id) + '&record_id=' + encodeURIComponent(parseInt($('#lhp-my-record-id').val()) || 0) + '&filename=' + encodeURIComponent(d.name) + '&nonce=' + encodeURIComponent(cfg.nonce) + '" class="btn btn-sm btn-outline-secondary" title="Download"><i class="bi bi-download"></i></a>' +
         '<button class="btn btn-sm btn-outline-danger rd-del-file" data-att="' + esc(String(d.id)) + '" title="Delete"><i class="bi bi-trash"></i></button>' +
         '</div></div>';
     }).join('');
@@ -4007,7 +5180,7 @@
               '<div class="lhp-tab-empty" style="display:block;padding:40px 20px">' +
               '<i class="bi bi-people fs-1 text-primary opacity-25 d-block mb-3"></i>' +
               "<h5>No Clients Yet</h5>" +
-              '<p class="text-muted mb-3">Add your first client to start managing Lighthouse records.</p>' +
+              '<p class="text-muted mb-3">Add your first client to start managing Family Lighthouse records.</p>' +
               '<button class="btn lhp-btn-primary-solid" id="lhp-add-client-inline">' +
               '<i class="bi bi-person-plus-fill me-2"></i>Add First Client</button>' +
               "</div></td></tr>",
@@ -4131,7 +5304,7 @@
       function (records) {
         if (!records.length) {
           $body.html(
-            '<tr><td colspan="6" class="text-center py-5 text-muted">No records yet. <button class="btn btn-link p-0 lhp-add-record-for-client-inline">Add the first Lighthouse.</button></td></tr>',
+            '<tr><td colspan="6" class="text-center py-5 text-muted">No records yet. <button class="btn btn-link p-0 lhp-add-record-for-client-inline">Add the first Family Lighthouse.</button></td></tr>',
           );
           return;
         }
@@ -4350,10 +5523,10 @@
       var id   = $(this).data("id");
       var rid  = parseInt($(this).data("rid")) || 0;
       var name = $(this).data("name") || "this person";
-      if (!confirm("Approve access for " + name + "? They will be able to view the Lighthouse immediately.")) return;
+      if (!confirm("Approve access for " + name + "? They will be able to view the Family Lighthouse immediately.")) return;
       ajax("lhp_approve_access_person", { record_id: rid, entry_id: id },
         function () {
-          toast(name + "'s access approved. They can now view the Lighthouse.", "success");
+          toast(name + "'s access approved. They can now view the Family Lighthouse.", "success");
           ajax("lhp_get_record", { record_id: rid }, function(data) {
             renderPendingAccessPanel(data.access_people || [], rid);
           });
@@ -4558,55 +5731,68 @@
   /* ═══════════════════════════════════════════════════════
      PARENT: MULTIPLE RECORDS
   ═══════════════════════════════════════════════════════ */
+  var _singleRecord = null; // cached after first load
+
   function initParentMultiRecords() {
+    // Override "My Family Lighthouses" sidebar nav for single-record parents:
+    // instead of switching to the empty list view, re-open the cached record.
+    $(document).on("click", ".lhp-nav-item[data-view='my-records']", function (e) {
+      if (_singleRecord) {
+        e.stopImmediatePropagation();
+        openMyRecord(_singleRecord.id, _singleRecord.title, _singleRecord.created);
+        $(".lhp-nav-item").removeClass("active");
+        $(this).addClass("active");
+      }
+      // If _singleRecord is null (multiple records), let the default handler run
+    });
+
+    // Immediately show record view with loading skeleton
+    switchView("my-record");
+    $("#lhp-sections-grid").html(
+      '<div class="col-12 text-center py-5 text-muted"><span class="spinner-border spinner-border-sm text-primary me-2"></span>Loading…</div>'
+    );
     loadMyRecords();
   }
 
   function loadMyRecords() {
-    var $grid = $("#my-records-grid");
-    $grid.html(
-      '<div class="col-12 text-center py-5 text-muted"><span class="spinner-border spinner-border-sm text-primary me-2"></span>Loading…</div>',
-    );
     ajax(
       "lhp_get_my_records",
       {},
       function (records) {
         if (!records.length) {
-          $grid.html(
-            '<div class="col-12"><div class="lhp-empty-state"><i class="bi bi-house-heart"></i><h3>No Family Lighthouse Yet</h3><p class="text-muted">Your Family Lighthouse record will be created when your estate planner or family member sets it up.</p></div></div>',
+          _singleRecord = null;
+          switchView("my-records");
+          $("#my-records-grid").html(
+            '<div class="col-12"><div class="lhp-empty-state"><i class="bi bi-house-heart"></i><h3>No Family Lighthouse Yet</h3><p class="text-muted">Your Family Lighthouse record will be created when your estate planner or family member sets it up.</p></div></div>'
           );
           return;
         }
+        if (records.length === 1) {
+          var r = records[0];
+          _singleRecord = { id: r.id, title: r.title, created: r.created };
+          openMyRecord(r.id, r.title, r.created);
+          return;
+        }
+        // Multiple records — show the list grid
+        _singleRecord = null;
+        switchView("my-records");
+        var $grid = $("#my-records-grid");
         var html = records
           .map(function (r) {
             return (
               '<div class="col-sm-6 col-lg-4">' +
               '<div class="lhp-record-card h-100">' +
-              '<div class="lhp-record-card-head">' +
-              '<div class="flex-grow-1">' +
-              '<div class="fw-bold">' +
-              esc(r.title || "My Lighthouse") +
-              "</div>" +
-              (r.subject_name
-                ? '<div class="text-muted small">' +
-                  esc(r.subject_name) +
-                  "</div>"
-                : "") +
+              '<div class="lhp-record-card-head"><div class="flex-grow-1">' +
+              '<div class="fw-bold">' + esc(r.title || "My Family Lighthouse") + "</div>" +
+              (r.subject_name ? '<div class="text-muted small">' + esc(r.subject_name) + "</div>" : "") +
               '<div class="mt-1">' +
               (r.status === "complete"
                 ? '<span class="lhp-badge-complete"><i class="bi bi-check-circle me-1"></i>Complete</span>'
                 : '<span class="lhp-badge-draft"><i class="bi bi-clock me-1"></i>In Progress</span>') +
-              "</div>" +
-              "</div>" +
-              "</div>" +
-              '<div class="text-muted small mb-3"><i class="bi bi-calendar me-1"></i>Created ' +
-              esc(r.created) +
-              "</div>" +
-              '<button class="btn w-100 lhp-btn-primary-solid lhp-open-my-record" data-id="' +
-              r.id +
-              '" data-title="' +
-              esc(r.title) +
-              '"><i class="bi bi-pencil-fill me-2"></i>Edit This Lighthouse</button>' +
+              "</div></div></div>" +
+              '<div class="text-muted small mb-3"><i class="bi bi-calendar2-check-fill me-1" style="color:var(--lhp-primary)"></i>Created ' + esc(r.created) + "</div>" +
+              '<button class="btn w-100 lhp-btn-primary-solid lhp-open-my-record" data-id="' + r.id + '" data-title="' + esc(r.title) + '" data-created="' + esc(r.created) + '">' +
+              '<i class="bi bi-pencil-fill me-2"></i>Open My Family Lighthouse</button>' +
               "</div></div>"
             );
           })
@@ -4617,6 +5803,27 @@
         toast(m, "error");
       },
     );
+  }
+
+  function openMyRecord(id, title, created) {
+    $("#lhp-my-record-id").val(id);
+    $("#active-record-title").text(title || "My Family Lighthouse");
+    if (created) {
+      $("#active-record-created span").text("Created " + created);
+      $("#active-record-created").css("display", "flex");
+    } else {
+      $("#active-record-created").hide();
+    }
+    switchView("my-record");
+    loadMyRecord(id, function () {
+      if (myData) {
+        var o1First = (myData.owner_name || '').split(' ')[0];
+        var o2Name  = myData.owner2_name || (myData.owner2 && myData.owner2.full_name) || '';
+        var o2First = o2Name.split(' ')[0];
+        var displayTitle = o1First ? lhTitleText(o1First, o2First) : (title || 'My Family Lighthouse');
+        $("#active-record-title").text(displayTitle);
+      }
+    });
   }
 
   /* ═══════════════════════════════════════════════════════
@@ -4636,6 +5843,57 @@
         function (m) { toast(m, "error"); },
       );
     });
+
+    // Change password — toggle form (same pattern as parent dashboard)
+    $("#lhp-show-del-pass-form").on("click", function () {
+      $("#del-pass-form").slideDown(180);
+      $("#lhp-show-del-pass-form").hide();
+      $("#del-pass-error,#del-pass-success").addClass("d-none");
+    });
+    $("#lhp-del-cancel-pass").on("click", function () {
+      $("#del-pass-form").slideUp(180);
+      $("#lhp-show-del-pass-form").show();
+      $("#del-new-pass,#del-confirm-pass").val("");
+      $("#del-pass-error,#del-pass-success").addClass("d-none");
+    });
+    $("#lhp-del-change-pass").on("click", function () {
+      var $btn    = $(this);
+      var pass    = $("#del-new-pass").val();
+      var confirm = $("#del-confirm-pass").val();
+      $("#del-pass-error").addClass("d-none");
+      $("#del-pass-success").addClass("d-none");
+      if (!pass) { $("#del-pass-error").text("Enter a new password.").removeClass("d-none"); return; }
+      if (pass.length < 8) { $("#del-pass-error").text("Password must be at least 8 characters.").removeClass("d-none"); return; }
+      if (pass !== confirm) { $("#del-pass-error").text("Passwords do not match.").removeClass("d-none"); return; }
+      btnLoad($btn, true);
+      ajax("lhp_set_password", { password: pass }, function () {
+        btnLoad($btn, false);
+        $("#del-pass-success").text("Password updated successfully.").removeClass("d-none");
+        $("#del-new-pass,#del-confirm-pass").val("");
+      }, function (m) {
+        btnLoad($btn, false);
+        $("#del-pass-error").text(m).removeClass("d-none");
+      });
+    });
+
+    // Delete account
+    $("#lhp-del-account-btn").on("click", function () {
+      $("#del-account-error").addClass("d-none");
+      showModal("lhp-del-account-modal");
+    });
+    $("#lhp-confirm-del-account").on("click", function () {
+      var $btn = $(this);
+      btnLoad($btn, true);
+      ajax("lhp_delegated_delete_account", {}, function () {
+        btnLoad($btn, false);
+        hideModal("lhp-del-account-modal");
+        toast("Your account has been deleted. Redirecting…");
+        setTimeout(function () { window.location.href = cfg.login_url || "/login"; }, 2000);
+      }, function (m) {
+        btnLoad($btn, false);
+        $("#del-account-error").text(m).removeClass("d-none");
+      });
+    });
     $(document).on("click", ".lhp-view-delegated-record", function () {
       openRecordDetail(parseInt($(this).data("id")));
     });
@@ -4644,11 +5902,11 @@
     $(document).on("click", ".lhp-unlock-all-btn", function () {
       var $btn = $(this);
       var rid  = parseInt($btn.data("id")) || 0;
-      if (!confirm("This will send email notifications to all listed beneficiaries informing them the Lighthouse has been unlocked. Are you sure?")) return;
+      if (!confirm("This will send email notifications to all listed beneficiaries informing them the Family Lighthouse has been unlocked. Are you sure?")) return;
       $btn.prop("disabled", true).html('<span class="spinner-border spinner-border-sm me-2"></span>Unlocking…');
       ajax("lhp_unlock_all_beneficiaries", { record_id: rid },
         function (d) {
-          toast("Lighthouse unlocked. " + (d.notified || 0) + " beneficiar" + (d.notified === 1 ? "y" : "ies") + " notified by email.");
+          toast("Family Lighthouse unlocked. " + (d.notified || 0) + " beneficiar" + (d.notified === 1 ? "y" : "ies") + " notified by email.");
           loadDelegatedRecords();
         },
         function (m) {
@@ -4785,7 +6043,7 @@
         function () {
           hideModal("lhp-self-activate-modal");
           btnLoad($btn, false);
-          toast("Access activated! You can now view the Lighthouse.", "success");
+          toast("Access activated! You can now view the Family Lighthouse.", "success");
           loadDelegatedRecords();
         },
         function (m) { btnLoad($btn, false); $("#sa-step2-error").text(m).removeClass("d-none"); }
@@ -4814,7 +6072,7 @@
       function (records) {
         if (!records.length) {
           $grid.html(
-            '<div class="col-12"><div class="lhp-empty-state"><i class="bi bi-folder-symlink"></i><h3>No Shared Records</h3><p class="text-muted">You have not been granted access to any Lighthouse records yet.</p></div></div>',
+            '<div class="col-12"><div class="lhp-empty-state"><i class="bi bi-folder-symlink"></i><h3>No Shared Records</h3><p class="text-muted">You have not been granted access to any Family Lighthouse records yet.</p></div></div>',
           );
           return;
         }
@@ -4848,14 +6106,14 @@
               : isPendingReview
                 ? '<div class="alert alert-info py-2 px-3 small mb-0"><i class="bi bi-shield-check me-1"></i><strong>Document submitted.</strong> Awaiting estate planner review. You will be notified when access is approved.</div>'
                 : '<button class="btn w-100 btn-outline-primary lhp-view-delegated-record mb-2" data-id="' + r.id + '">' +
-                  '<i class="bi bi-eye me-2"></i>View Lighthouse</button>' +
+                  '<i class="bi bi-eye me-2"></i>View Family Lighthouse</button>' +
                   (isUnlockAll
                     ? isUnlocked
-                      ? '<div class="alert alert-success py-2 px-3 small mt-2 mb-0"><i class="bi bi-check-circle-fill me-1"></i><strong>Lighthouse unlocked.</strong> All beneficiaries have been notified by email.</div>'
+                      ? '<div class="alert alert-success py-2 px-3 small mt-2 mb-0"><i class="bi bi-check-circle-fill me-1"></i><strong>Family Lighthouse unlocked.</strong> All beneficiaries have been notified by email.</div>'
                       : '<button class="btn w-100 btn-danger lhp-unlock-all-btn fw-semibold mt-2" data-id="' + r.id + '">' +
                         '<i class="bi bi-unlock-fill me-2"></i>Unlock for All Beneficiaries</button>'
                     : isViewAnytime
-                      ? '<div class="alert alert-primary py-2 px-3 small mt-2 mb-0"><i class="bi bi-eye-fill me-1"></i>You have permanent view access to this Lighthouse.</div>'
+                      ? '<div class="alert alert-primary py-2 px-3 small mt-2 mb-0"><i class="bi bi-eye-fill me-1"></i>You have permanent view access to this  Family Lighthouse.</div>'
                       : '');
             return (
               '<div class="col-sm-6 col-lg-4">' +
@@ -5030,10 +6288,14 @@
         });
       });
       $(document).on("click", ".lhp-delete-btn", function () {
+        var recName = $(this).data("name");
+        var recPct  = parseInt($(this).data("completion")) || 0;
+        var recLabel = recName ? '"' + recName + '"' : 'this record';
+        var pctNote = recPct > 0 ? ' The record is ' + recPct + '% complete and contains personal data.' : '';
         $("#confirm-delete-id").val($(this).data("id"));
         $("#confirm-delete-type").val("record");
         $("#confirm-modal-msg").text(
-          "Delete this Lighthouse record? This cannot be undone.",
+          "Delete the Family Lighthouse for " + recLabel + "?" + pctNote + " All beneficiaries, documents, personal items, and messages will be permanently deleted. This cannot be undone."
         );
         showModal("lhp-confirm-modal");
       });
@@ -5057,7 +6319,12 @@
             btnLoad($btn, false);
             hideModal("lhp-confirm-modal");
             toast("Record deleted.");
-            loadRecords();
+            if ($("#view-my-record").hasClass("active")) {
+              switchView("my-records");
+              loadMyRecords();
+            } else {
+              loadRecords();
+            }
           }, function (m) { btnLoad($btn, false); toast(m, "error"); });
         }
       });
@@ -5113,12 +6380,11 @@
         switchView("my-records");
       });
       $(document).on("click", ".lhp-open-my-record", function () {
-        var id = parseInt($(this).data("id"));
-        var title = $(this).data("title");
-        $("#lhp-my-record-id").val(id);
-        $("#active-record-title").text(title || "My Lighthouse");
-        switchView("my-record");
-        loadMyRecord(id);
+        openMyRecord(
+          parseInt($(this).data("id")),
+          $(this).data("title"),
+          $(this).data("created") || ""
+        );
       });
 
       // ── Delegated dashboard ─────────────────────────────
@@ -5128,132 +6394,29 @@
 
       // rd-upload-zone click is bound with .off().on() inside openRecordDetail().
 
-      /* ── Demo data — delegated so they work whenever rendered ── */
-      /* Demo seed — no confirm() (blocked in sandboxed/hosted envs) */
-      $(document).on("click", "#lhp-seed-demo", function () {
-        var $btn = $(this);
-        $("#seed-success,#seed-error").addClass("d-none");
-        // Show inline confirm inside the card instead of browser dialog
-        var $card = $btn.closest(".lhp-card, #demo-controls-card");
-        var $existing = $card.find(".lhp-inline-confirm");
-        if ($existing.length) {
-          $existing.remove();
-          return;
-        }
-
-        var $confirm = $(
-          '<div class="lhp-inline-confirm alert alert-warning d-flex align-items-center justify-content-between gap-3 mt-3 mb-0">' +
-            '<span><i class="bi bi-exclamation-triangle-fill me-2"></i>This will add <strong>4 demo clients</strong> with full Lighthouse records. Proceed?</span>' +
-            '<div class="d-flex gap-2 flex-shrink-0">' +
-            '<button class="btn btn-sm btn-warning lhp-confirm-yes fw-bold">Yes, Load Data</button>' +
-            '<button class="btn btn-sm btn-outline-secondary lhp-confirm-no">Cancel</button>' +
-            "</div></div>",
-        );
-        $card.append($confirm);
-
-        $confirm.find(".lhp-confirm-no").on("click", function () {
-          $confirm.remove();
-        });
-        $confirm.find(".lhp-confirm-yes").on("click", function () {
-          $confirm.remove();
-          btnLoad($btn, true);
-          ajax(
-            "lhp_seed_demo_data",
-            {},
-            function (data) {
-              btnLoad($btn, false);
-              $("#seed-success")
-                .text("\u2713 " + data.message)
-                .removeClass("d-none");
-              toast("Demo data loaded. Refresh to see clients.", "success");
-              setTimeout(function () {
-                loadAdminStats();
-              }, 500);
-            },
-            function (m) {
-              btnLoad($btn, false);
-              $("#seed-error").text(m).removeClass("d-none");
-              toast(m, "error");
-            },
-          );
-        });
-      });
-
-      $(document).on("click", "#lhp-clear-demo", function () {
-        var $btn = $(this);
-        $("#seed-success,#seed-error").addClass("d-none");
-        var $card = $btn.closest(".lhp-card, #demo-controls-card");
-        var $existing = $card.find(".lhp-inline-confirm");
-        if ($existing.length) {
-          $existing.remove();
-          return;
-        }
-
-        var $confirm = $(
-          '<div class="lhp-inline-confirm alert alert-danger d-flex align-items-center justify-content-between gap-3 mt-3 mb-0">' +
-            '<span><i class="bi bi-exclamation-triangle-fill me-2"></i><strong>Delete ALL records, clients and demo account?</strong> This cannot be undone.</span>' +
-            '<div class="d-flex gap-2 flex-shrink-0">' +
-            '<button class="btn btn-sm btn-danger lhp-confirm-yes fw-bold">Yes, Delete All</button>' +
-            '<button class="btn btn-sm btn-outline-secondary lhp-confirm-no">Cancel</button>' +
-            "</div></div>",
-        );
-        $card.append($confirm);
-
-        $confirm.find(".lhp-confirm-no").on("click", function () {
-          $confirm.remove();
-        });
-        $confirm.find(".lhp-confirm-yes").on("click", function () {
-          $confirm.remove();
-          btnLoad($btn, true);
-          ajax(
-            "lhp_clear_demo_data",
-            {},
-            function (data) {
-              btnLoad($btn, false);
-              $("#seed-success")
-                .text("\u2713 " + data)
-                .removeClass("d-none");
-              toast("All demo data cleared.", "info");
-              setTimeout(function () {
-                loadAdminStats();
-              }, 500);
-            },
-            function (m) {
-              btnLoad($btn, false);
-              $("#seed-error").text(m).removeClass("d-none");
-              toast(m, "error");
-            },
-          );
-        });
-      });
       // ── "Other" dropdown → input+▼, ▼ restores select (global) ──
       $(document).on("mousedown", ".lhp-revert-sel", function(e) { e.preventDefault(); otherRestoreSelect($(this)); });
       $(document).on("change", "#items-body select[data-field='recipient']", function() {
-        if ($(this).val() === 'Other') { otherMakeInput($(this), 'Enter name'); }
+        if ($(this).val() !== 'Other') return;
+        $(this).val(''); // reset to blank while popup is open
+        // rebuildBeneficiarySelects inside popup handles the refresh — no onSave needed
+        showAddBeneficiaryPopup(null);
       });
       $(document).on("change", "#letters-body select[data-field='recipient']", function() {
         if ($(this).val() === 'Other') { otherMakeInput($(this), 'Enter name'); }
       });
-      $(document).on("change", ".doc-recipient-sel", function() {
-        if ($(this).val() === 'Other') {
-          var $sel = $(this);
-          var docId = $sel.data('doc-id');
-          var names = [];
-          $sel.find('option').each(function() {
-            var v = $(this).val();
-            if (v && v !== 'Other') names.push(v);
-          });
-          var $wrap = $('<div class="input-group input-group-sm lhp-other-wrap"></div>');
-          var $inp = $('<input type="text" class="form-control form-control-sm doc-recipient-sel lhp-other-input" data-doc-id="' + esc(String(docId)) + '" placeholder="Enter name">');
-          var $btn = $('<button type="button" class="btn btn-outline-secondary btn-sm lhp-revert-sel" tabindex="-1" data-doc-id="' + esc(String(docId)) + '" data-names=\'' + JSON.stringify(names) + '\'>▼</button>');
-          $wrap.append($inp).append($btn);
-          $sel.replaceWith($wrap);
-          $inp.focus();
-        }
-      });
+      // doc-recipient-sel replaced by multi-select picker — "Other" is now a checkbox option.
       $(document).on("change", "#access-body select[data-field='full_name']", function() {
         var val = $(this).val();
-        if (val === "Other") { otherMakeInput($(this), 'Full Name'); return; }
+        if (val === "Other") {
+          var $row = $(this).closest("tr");
+          $(this).val('');
+          showAddBeneficiaryPopup(function(name) {
+            $row.find('select[data-field="full_name"]').val(name);
+            applyAccessBeneficiaryDetails($row, name);
+          });
+          return;
+        }
         applyAccessBeneficiaryDetails($(this).closest("tr"), val);
       });
       // privilege change no longer disables name dropdown
@@ -5262,6 +6425,10 @@
         var name = $("#ppar-name").val() || "your account";
         $("#lhp-del-profile-name").text(name);
         $("#lhp-del-profile-id").val("0");
+        $("#lhp-del-profile-detail").text(
+          "If you share your Family Lighthouse with a co-owner, it stays with them and only your End of Life Preferences are removed. " +
+          "Otherwise your Family Lighthouse and every file uploaded to it are permanently deleted."
+        );
         showModal("lhp-confirm-del-profile-modal");
       });
       $(document).on("click", "#lhp-delete-o2", function() {
@@ -5269,6 +6436,7 @@
         $("#lhp-del-profile-name").text(name);
         var o2Id = $(this).data("o2id") || 0;
         $("#lhp-del-profile-id").val(o2Id);
+        $("#lhp-del-profile-detail").text("Their login and their End of Life Preferences will be removed. Your Family Lighthouse stays with you.");
         showModal("lhp-confirm-del-profile-modal");
       });
       $(document).on("click", "#lhp-confirm-del-profile", function() {
@@ -5349,7 +6517,7 @@
       if (!document.querySelector('.lhp-root')) return;
       var footer = document.createElement('div');
       footer.className = 'lhp-portal-footer';
-      footer.innerHTML = 'Questions or support: <a href="tel:8323175533" class="lhp-footer-link">832-317-5533</a>';
+      footer.innerHTML = 'Questions or support: <a class="lhp-footer-link" href="tel:8323175533">832-317-5533</a>';
       document.body.appendChild(footer);
     }
     if (document.readyState === 'loading') {

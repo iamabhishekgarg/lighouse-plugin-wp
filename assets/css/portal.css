@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-   Lighthouse Portal — portal.css  v1.2
+   Family Lighthouse Portal — portal.css  v1.2
    Bootstrap 5 · Single source of truth
 ═══════════════════════════════════════════════════════════ */
 
@@ -84,7 +84,7 @@
 /* ── BUTTONS ─────────────────────────────────────────────── */
 /* Scoped under .lhp-root to beat Elementor Kit specificity (0,2,0 vs 0,1,1) */
 .lhp-root .lhp-btn-primary-solid {
-  background: #161C52 !important;
+  background: #161c52;
   color: #fff !important;
   border-radius: 8px !important;
   padding: 15px 30px 15px 30px !important;
@@ -118,7 +118,7 @@
 }
 /* Keep bare class for any use outside .lhp-root */
 .lhp-btn-primary-solid {
-  background: #161C52;
+  background: var(--lhp-primary);
   color: #fff !important;
   border-radius: 8px;
   font-weight: 600;
@@ -129,6 +129,11 @@
   letter-spacing: 0.01em;
   cursor: pointer;
   display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn .btn-loading {
+  display: none;
   align-items: center;
   gap: 6px;
 }
@@ -415,9 +420,9 @@
 .lhp-auth-brand-panel {
   background: linear-gradient(150deg, #1e1b4b 0%, #312e81 40%, #4338ca 100%);
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 60px 48px;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 52px 48px;
   position: relative;
   overflow: hidden;
 }
@@ -445,12 +450,71 @@
 
 .lhp-brand-logo {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 36px;
+}
+.lhp-brand-logo-img-wrap {
+  border-radius: 12px;
+  padding: clamp(8px, 1.5vw, 14px) clamp(12px, 2vw, 20px);
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  width: fit-content;
+  max-width: min(260px, 75%);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  background: #ffffff;
+}
+/* Light logo (white/pale elements) — dark container */
+.lhp-brand-logo-img-wrap.lhp-logo-bg-dark {
+  background: rgba(15,10,40,0.6);
+  border: 1px solid rgba(255,255,255,0.18);
+  box-shadow: none;
+}
+/* Dark logo (navy/dark elements) — white container */
+.lhp-brand-logo-img-wrap.lhp-logo-bg-light {
+  background: #ffffff;
+  border: none;
+}
+/* Logo style toggle — fix OceanWP override of btn-check :checked state */
+.lhp-root #ep-logo-bg-group .btn-check:checked + .btn,
+.lhp-root #ep-logo-bg-group .btn-check:checked + label {
+  background-color: var(--lhp-primary) !important;
+  border-color: var(--lhp-primary) !important;
+  color: #fff !important;
+}
+.lhp-root #ep-logo-bg-group .btn {
+  border-color: var(--lhp-primary);
+  color: var(--lhp-primary);
+}
+.lhp-brand-logo-img-wrap img {
+  width: auto;
+  height: auto;
+  max-width: clamp(100px, 22vw, 220px);
+  max-height: clamp(44px, 9vw, 80px);
+  object-fit: contain;
+  display: block;
+}
+.lhp-brand-logo-initials {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  background: rgba(255,255,255,.15);
+  border: 1px solid rgba(255,255,255,.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 800;
   color: #fff;
-  font-size: 19px;
+}
+.lhp-brand-logo-name {
+  color: #fff;
+  font-size: 17px;
   font-weight: 700;
-  margin-bottom: 52px;
+  letter-spacing: -0.01em;
+  margin: 0;
 }
 .lhp-brand-logo .bi,
 .lhp-brand-icon-sm {
@@ -490,9 +554,19 @@
   line-height: 1.4;
 }
 .lhp-brand-features li .bi {
+  font-family: "bootstrap-icons" !important;
+  font-style: normal !important;
+  font-weight: normal !important;
   font-size: 18px;
   color: #a5b4fc;
   flex-shrink: 0;
+  line-height: 1;
+  speak: never;
+  -webkit-font-smoothing: antialiased;
+}
+.lhp-brand-features li .bi::before {
+  font-family: "bootstrap-icons" !important;
+  font-style: normal !important;
 }
 
 /* Form panel */
@@ -540,6 +614,11 @@
   padding: 40px 20px;
   padding-top: calc(var(--lhp-site-offset) + 40px);
   padding-bottom: calc(var(--lhp-footer-offset) + 40px);
+}
+.lhp-invite-page .lhp-auth-center-wrap {
+  min-height: 100vh;
+  padding-top: 40px;
+  padding-bottom: 40px;
 }
 .lhp-auth-center-card {
   background: var(--lhp-white);
@@ -611,6 +690,35 @@
     background 0.3s;
 }
 
+/* ── Co-owner inline toggle ──────────────────────────────── */
+.lhp-coowner-toggle-row {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 12px 16px;
+  background: #f8f9fb;
+}
+.lhp-coowner-toggle-row .form-check-input:checked {
+  background-color: var(--lhp-primary);
+  border-color: var(--lhp-primary);
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fff'/%3e%3c/svg%3e");
+}
+.lhp-coowner-toggle-row .form-check-input::before,
+.lhp-coowner-toggle-row .form-check-input:checked::before {
+  content: "" !important;
+  display: none !important;
+}
+.lhp-coowner-fields-wrap {
+  border: 1px solid #e0e7ff;
+  border-radius: 10px;
+  padding: 16px;
+  background: #f5f7ff;
+  animation: lhp-fadein 0.2s ease;
+}
+@keyframes lhp-fadein {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
 /* ═══════════════════════════════════════════════════════
    PORTAL LAYOUT
 ═══════════════════════════════════════════════════════ */
@@ -680,17 +788,23 @@
  * Use drop-shadow to add subtle outline visibility boost.
  */
 .lhp-sidebar-planner-logo {
-  width: 100%;
-  max-width: fit-content;
-  height: 80px;
-  flex-shrink: 0;
-  border-radius: 6px;
-  padding: 10px;
-  object-fit: contain;
   display: block;
-  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.55));
-  background: rgba(255,255,255,1);
-    backdrop-filter: blur(10px);
+  width: auto;
+  height: auto;
+  max-width: clamp(120px, 80%, 200px);
+  max-height: clamp(48px, 10vw, 80px);
+  object-fit: contain;
+  border-radius: 8px;
+  padding: clamp(6px, 1vw, 10px) clamp(10px, 1.5vw, 16px);
+  background: #ffffff;
+  box-sizing: content-box;
+}
+.lhp-sidebar-planner-logo.lhp-logo-bg-dark {
+  background: rgba(15,10,40,0.55);
+  border: 1px solid rgba(255,255,255,0.15);
+}
+.lhp-sidebar-planner-logo.lhp-logo-bg-light {
+  background: #ffffff;
 }
 
 /*
@@ -738,11 +852,18 @@
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
-/* Fix #3: white bg prevents gradient bleed around transparent logo */
+/* Fix #3: sidebar planner logo avatar — background driven by logo-bg class */
 .lhp-avatar-logo {
-  background: #fff !important;
+  background: #fff;
   padding: 6px !important;
   border-radius: 10px !important;
+}
+.lhp-avatar-logo.lhp-logo-bg-dark {
+  background: rgba(15,10,40,0.55) !important;
+  border: 1px solid rgba(255,255,255,0.15) !important;
+}
+.lhp-avatar-logo.lhp-logo-bg-light {
+  background: #ffffff !important;
 }
 .lhp-sidebar-avatar-img {
   max-width: 100%;
@@ -777,8 +898,19 @@
   font-weight: 700;
   color: #fff;
 }
+.lhp-sidebar-user-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .lhp-sidebar-user-info {
   min-width: 0;
+  flex: 1;
+}
+.lhp-sidebar-user-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
 }
 .lhp-text-truncate {
   overflow: hidden;
@@ -814,7 +946,7 @@
   margin-top: 2px;
 }
 
-/* ── Nav item — Image 1 pill style (pink for My Lighthouse) ── */
+/* ── Nav item — Image 1 pill style (pink for My Family Lighthouse) ── */
 .lhp-nav-item {
   display: flex;
   align-items: center;
@@ -1008,9 +1140,11 @@
   letter-spacing: -0.02em;
 }
 .lhp-page-sub {
-  color: var(--lhp-mid);
+  color: #000;
   font-size: 14px;
-  margin: 0;
+  font-weight: 600;
+  margin-top: 10px;
+  margin-bottom: 0;
 }
 
 /* ── STAT CARDS ──────────────────────────────────────────── */
@@ -1927,23 +2061,25 @@
   line-height: 1.4;
 }
 .lhp-toast-container .lhp-toast-close {
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
+  box-sizing: border-box;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
   border-radius: 50%;
+  border: none;
   background-color: var(--lhp-primary);
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3e%3cpath d='M.293.293a1 1 0 0 1 1.414 0L8 6.586 14.293.293a1 1 0 1 1 1.414 1.414L9.414 8l6.293 6.293a1 1 0 0 1-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 0 1-1.414-1.414L6.586 8 .293 1.707a1 1 0 0 1 0-1.414z'/%3e%3c/svg%3e");
-  background-size: 11px;
+  background-size: 10px;
   background-position: center;
   background-repeat: no-repeat;
   filter: none;
   opacity: 1;
-  margin-top: 10px !important;
-  margin-right: 10px !important;
-  margin-left: 0 !important;
+  margin: 0 12px 0 10px !important;
   flex-shrink: 0;
 }
 .lhp-toast-container .lhp-toast-close:hover {
+  opacity: 0.85;
   background-color: var(--lhp-primary-d);
 }
 
@@ -2569,9 +2705,23 @@
   border-radius: 2px;
 }
 
+/* Confirm-remove modal must sit above any open section modal */
+#lhp-confirm-remove-modal {
+  z-index: 1500 !important;
+}
+
 /* Toast z-index above modals */
 .lhp-toast-container {
   z-index: 11000 !important;
+}
+/* When a modal is open, push toasts below the modal header so they don't cover the close (X) button */
+.modal-open .lhp-toast-container {
+  top: 100px !important;
+  right: 16px !important;
+}
+/* Empty container must never block anything visually */
+.lhp-toast-container:empty {
+  display: none !important;
 }
 
 /* Client notes preview in table */
@@ -2691,9 +2841,10 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background-color: rgba(255, 255, 255, 0.15);
+  background-color: rgba(255, 255, 255, 0.15) !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23ffffff'%3e%3cpath d='M.293.293a1 1 0 0 1 1.414 0L8 6.586 14.293.293a1 1 0 1 1 1.414 1.414L9.414 8l6.293 6.293a1 1 0 0 1-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 0 1-1.414-1.414L6.586 8 .293 1.707a1 1 0 0 1 0-1.414z'/%3e%3c/svg%3e");
+  filter: none;
   opacity: 1;
-  filter: invert(1) grayscale(100%) brightness(200%);
   transition: background-color 0.15s;
   flex-shrink: 0;
 }
@@ -2855,6 +3006,72 @@
   padding: 0 !important;
 }
 
+/* ── Recipient multi-select picker (Letters & Messages) ── */
+/* Pin the column width — otherwise the table's auto layout keeps
+   resizing it as the selected-recipients label text grows/shrinks,
+   which left the floating panel's width out of sync with the button. */
+.lhp-repeater-table td:has(.lhp-recip-picker) {
+  width: 28em;
+  max-width: 28em;
+}
+.lhp-recip-btn {
+  font-size: 1rem;
+}
+.lhp-recip-btn.lhp-recip-open {
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  border-color: var(--lhp-primary) !important;
+}
+.lhp-recip-panel label.lhp-recip-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--lhp-dark);
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.lhp-recip-panel label.lhp-recip-check:hover {
+  background: var(--lhp-light);
+}
+.lhp-recip-panel .lhp-recip-chk {
+  position: absolute;
+  opacity: 0;
+  width: 0 !important;
+  height: 0 !important;
+  pointer-events: none;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.lhp-recip-panel .lhp-recip-box {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--lhp-border);
+  border-radius: 4px;
+  background: var(--lhp-white);
+  position: relative;
+}
+.lhp-recip-check:has(.lhp-recip-chk:checked) .lhp-recip-box {
+  background: var(--lhp-primary);
+  border-color: var(--lhp-primary);
+}
+.lhp-recip-check:has(.lhp-recip-chk:checked) .lhp-recip-box::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
 /* ── Table ───────────────────────────────────────────── */
 .lhp-root .table {
   color: var(--lhp-dark) !important;
@@ -2941,6 +3158,9 @@
 }
 .lhp-root .lhp-page-sub {
   font-size: 14px !important;
+  font-weight: 600 !important;
+  color: #000 !important;
+  margin-top: 10px !important;
 }
 .lhp-root .form-label {
   font-size: 13px !important;
@@ -3046,7 +3266,8 @@
   color: var(--lhp-dark) !important;
 }
 .lhp-root .lhp-page-sub {
-  color: var(--lhp-mid) !important;
+  color: #000 !important;
+  font-weight: 600 !important;
 }
 
 /* ── Card text ── */
@@ -3368,3 +3589,66 @@
 .lhp-main-content {
   padding-bottom: 50px !important;
 }
+
+/* ── Start here guide (parent dashboard) ── */
+.lhp-start-here {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  background: #F3F6FF; border: 1px solid #D6DFFF; border-left: 4px solid var(--lhp-primary, #3A7DFF);
+  border-radius: 12px; padding: 14px 18px; margin-bottom: 16px; color: #161C52;
+}
+.lhp-start-here-count {
+  display: inline-block; margin-left: 10px; font-size: 12px; font-weight: 600; color: #3A7DFF;
+  background: #fff; border: 1px solid #D6DFFF; border-radius: 999px; padding: 2px 10px;
+}
+.lhp-start-here-items { display: flex; flex-wrap: wrap; gap: 8px; }
+.lhp-start-here .lhp-start-here-item {
+  border: 1px solid #D6DFFF !important; background: #fff !important; color: #161C52 !important; box-shadow: none !important; border-radius: 999px;
+  padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s;
+}
+.lhp-start-here .lhp-start-here-item:hover { border-color: #3A7DFF !important; background: #EEF3FF !important; }
+.lhp-start-here .lhp-start-here-item i { color: #3A7DFF !important; }
+.lhp-start-here .lhp-start-here-item.is-done { color: #6B7280 !important; text-decoration: line-through; }
+.lhp-start-here .lhp-start-here-item.is-done i { color: #16A34A !important; }
+.lhp-section-card--start { position: relative; border-color: #3A7DFF !important; box-shadow: 0 0 0 3px rgba(58,125,255,.12); }
+.lhp-start-here-tag {
+  position: absolute; top: -10px; left: 16px; background: #3A7DFF; color: #fff;
+  font-size: 11px; font-weight: 700; letter-spacing: .3px; border-radius: 999px; padding: 2px 10px;
+}
+
+/* ── Section guidance (help for first-time and older users) ── */
+.lhp-guide { background: #F3F6FF; border: 1px solid #D6DFFF; border-radius: 12px; margin-bottom: 18px; }
+.lhp-guide summary { cursor: pointer; padding: 12px 16px; font-weight: 700; font-size: 16px; color: #161C52; list-style: none; }
+.lhp-guide summary::-webkit-details-marker { display: none; }
+.lhp-guide summary::after { content: "Hide"; float: right; font-size: 13px; font-weight: 600; color: #3A7DFF; }
+.lhp-guide:not([open]) summary::after { content: "Show"; }
+.lhp-guide summary i { color: #3A7DFF; }
+.lhp-guide-body { padding: 0 16px 14px; font-size: 15px; line-height: 1.6; color: #2B2F4A; }
+.lhp-guide-what { margin-bottom: 8px; }
+.lhp-guide .lhp-guide-steps { margin: 0 0 10px !important; padding-left: 22px !important; list-style: decimal !important; }
+.lhp-guide .lhp-guide-steps li { margin-bottom: 4px; display: list-item !important; }
+.lhp-guide-example { background: #fff; border: 1px dashed #B9C7F5; border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; }
+.lhp-guide-example span { display: inline-block; margin-right: 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: #3A7DFF; }
+.lhp-guide-save { margin: 0; font-size: 14px; color: #484A61; }
+#section-modal-body .lhp-help, .lhp-help {
+  display: inline-flex !important; align-items: center; justify-content: center; width: 22px !important; height: 22px !important;
+  min-width: 0 !important; min-height: 0 !important; margin: 0 0 0 4px !important; padding: 0 !important;
+  border: 0 !important; border-radius: 50% !important; background: transparent !important; box-shadow: none !important;
+  color: #3A7DFF !important; font-size: 16px !important; line-height: 1 !important; vertical-align: middle; cursor: help;
+}
+#section-modal-body .lhp-help:hover { background: #EEF3FF !important; }
+.lhp-help:focus-visible { outline: 2px solid #3A7DFF; border-radius: 50%; }
+#section-modal-body .lhp-help[aria-expanded="true"] { background: #3A7DFF !important; color: #fff !important; }
+.lhp-field-help { background: #FFF8E6; border: 1px solid #F5D98B; border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; font-size: 15px; line-height: 1.5; color: #3D3215; }
+.lhp-field-help i { color: #C58A00; }
+
+/* ── Dashboard progress bar ── */
+.lhp-progress { background: #fff; border: 1px solid #E3E8F5; border-radius: 14px; padding: 16px 20px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(22,28,82,.05); }
+.lhp-progress-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.lhp-progress-title { font-weight: 700; font-size: 16px; color: #161C52; }
+.lhp-progress-pct { font-weight: 800; font-size: 22px; color: #3A7DFF; }
+.lhp-progress-track { height: 14px; background: #EEF2FB; border-radius: 999px; overflow: hidden; }
+.lhp-progress-fill { height: 100%; background: linear-gradient(90deg, #3A7DFF, #6528F7); border-radius: 999px; transition: width .6s ease; }
+.lhp-progress-fill.is-complete { background: linear-gradient(90deg, #16A34A, #36D462); }
+.lhp-progress-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin-top: 8px; font-size: 14px; color: #484A61; }
+.lhp-progress-foot span:first-child { font-weight: 600; color: #161C52; }
+#lhp-who-can-see-modal .table { font-size: 16px; }

@@ -8,7 +8,7 @@ class LH_Setup {
         flush_rewrite_rules();
         self::create_pages();
     }
-    static function deactivate() { flush_rewrite_rules(); }
+    static function deactivate() { LH_Reminders::unschedule(); flush_rewrite_rules(); }
 
     static function migrate_attorney_to_planner() {
         // Migrate role slug
@@ -44,7 +44,7 @@ class LH_Setup {
             'login'      => [ 'title' => 'Login',              'content' => '[lhp_login]'              ],
             'register'       => [ 'title' => 'Create Account',     'content' => '[lhp_register]'           ],
             'planner-dashboard'            => [ 'title' => 'Estate Planner Dashboard', 'content' => '[lhp_planner_dashboard]' ],
-            'dashboard'         => [ 'title' => 'My Lighthouse',      'content' => '[lhp_parent_dashboard]'   ],
+            'dashboard'         => [ 'title' => 'My Family Lighthouse',      'content' => '[lhp_parent_dashboard]'   ],
             'fml-admin'      => [ 'title' => 'Admin Panel',        'content' => '[lhp_admin_dashboard]'    ],
             'delegated-dashboard'  => [ 'title' => 'Shared Access',      'content' => '[lhp_delegated_dashboard]'],
         ];

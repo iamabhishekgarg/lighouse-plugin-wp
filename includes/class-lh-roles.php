@@ -6,7 +6,7 @@ class LH_Roles {
             'lighthouse_parent'    => 'Parent / Family Member',
             'lighthouse_law_firm'  => 'Law Firm',
             'lighthouse_delegated' => 'Delegated User',
-            'lhp_super_admin'      => 'Lighthouse Super Admin',
+            'lhp_super_admin'      => 'Family Lighthouse Super Admin',
         ];
         foreach ( $defs as $key => $label ) {
             if ( ! get_role( $key ) ) {

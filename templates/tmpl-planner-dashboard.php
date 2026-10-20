@@ -6,6 +6,7 @@ $initials    = strtoupper(implode('', array_map(function($w){ return substr($w,0
 $first_name  = get_user_meta($user->ID,'first_name',true) ?: explode(' ',trim($user->display_name))[0];
 $logo_id     = (int) get_user_meta($user->ID,'_flp_logo_id',true);
 $logo_url    = $logo_id ? wp_get_attachment_url($logo_id) : '';
+$logo_bg     = get_user_meta($user->ID,'_flp_logo_bg',true) ?: 'light';
 ?>
 <div class="lhp-root">
 <div class="lhp-toast-container position-fixed top-0 end-0 p-3" style="z-index:11000"></div>
@@ -24,9 +25,9 @@ $logo_url    = $logo_id ? wp_get_attachment_url($logo_id) : '';
 
     <div class="lhp-sidebar-user">
       <?php if ($logo_url): ?>
-        <div class="lhp-avatar-lg lhp-avatar-logo"><img src="<?php echo esc_url($logo_url); ?>" alt="Logo" class="lhp-sidebar-avatar-img"></div>
+        <div class="lhp-avatar-lg lhp-avatar-logo lhp-logo-bg-<?php echo esc_attr($logo_bg); ?>"><img src="<?php echo esc_url($logo_url); ?>" alt="Logo" class="lhp-sidebar-avatar-img"></div>
       <?php else: ?>
-        <div class="lhp-avatar-lg"><?php echo esc_html($first_name); ?></div>
+        <div class="lhp-avatar-lg"><?php echo esc_html($initials); ?></div>
       <?php endif; ?>
       <div class="lhp-sidebar-user-info">
         <div class="fw-semibold text-white lhp-text-truncate"><?php echo esc_html($user->display_name); ?></div>
@@ -79,6 +80,15 @@ $logo_url    = $logo_id ? wp_get_attachment_url($logo_id) : '';
                 <button class="btn btn-sm btn-outline-primary" id="ep-upload-logo"><i class="bi bi-upload me-1"></i>Upload Logo</button>
                 <input type="file" id="ep-logo-input" accept="image/png,image/jpeg,image/svg+xml,image/webp" style="display:none">
                 <p class="text-muted small mt-1 mb-0">JPG, PNG, SVG or WEBP. Square recommended.</p>
+                <div class="mt-2 d-flex align-items-center gap-2">
+                  <label class="form-label fw-semibold mb-0 small">Logo style:</label>
+                  <div class="btn-group btn-group-sm" id="ep-logo-bg-group" role="group">
+                    <input type="radio" class="btn-check" name="ep-logo-bg" id="ep-logo-bg-light" value="light" autocomplete="off">
+                    <label class="btn btn-outline-secondary" for="ep-logo-bg-light"><i class="bi bi-sun me-1"></i>Light bg</label>
+                    <input type="radio" class="btn-check" name="ep-logo-bg" id="ep-logo-bg-dark" value="dark" autocomplete="off">
+                    <label class="btn btn-outline-secondary" for="ep-logo-bg-dark"><i class="bi bi-moon me-1"></i>Dark bg</label>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -206,7 +216,7 @@ $logo_url    = $logo_id ? wp_get_attachment_url($logo_id) : '';
         <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
         <button class="btn lhp-btn-primary-solid" id="ep-do-generate-link">
           <span class="btn-label"><i class="bi bi-send me-2"></i>Send Invitation</span>
-          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Sending…</span>
+          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span>
         </button>
       </div>
     </div>
@@ -224,7 +234,7 @@ $logo_url    = $logo_id ? wp_get_attachment_url($logo_id) : '';
       <div class="modal-body lhp-modal-body">
         <div class="alert alert-warning d-flex gap-2 align-items-start mb-3">
           <i class="bi bi-exclamation-triangle-fill flex-shrink-0 mt-1"></i>
-          <span>Activating access transfers this Lighthouse to the designated person. Upload a verification document (death certificate, obituary, or legal notice) to confirm the owner has passed.</span>
+          <span>Activating access transfers this Family Lighthouse to the designated person. Upload a verification document (death certificate, obituary, or legal notice) to confirm the owner has passed.</span>
         </div>
         <input type="hidden" id="dv-entry-id">
         <input type="hidden" id="dv-entry-type" value="delegated">
@@ -255,7 +265,7 @@ $logo_url    = $logo_id ? wp_get_attachment_url($logo_id) : '';
         <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
         <button class="btn lhp-btn-primary-solid" id="dv-confirm-btn" type="button">
           <span class="btn-label"><i class="bi bi-check-circle me-1"></i>Confirm &amp; Activate</span>
-          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-1"></span>Activating…</span>
+          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span>
         </button>
       </div>
     </div>
@@ -325,7 +335,7 @@ $logo_url    = $logo_id ? wp_get_attachment_url($logo_id) : '';
         <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
         <button class="btn btn-danger" id="lhp-confirm-ok">
           <span class="btn-label"><i class="bi bi-trash me-1"></i>Delete</span>
-          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-1"></span>Deleting…</span>
+          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span>
         </button>
       </div>
     </div>

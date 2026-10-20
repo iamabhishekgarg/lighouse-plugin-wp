@@ -75,27 +75,6 @@ $is_super  = in_array( $role, [ 'lhp_super_admin', 'administrator' ] );
       </div>
 
 
-      <!-- Demo data controls -->
-      <div class="lhp-card mb-4" id="demo-controls-card">
-        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-          <div>
-            <div class="fw-bold mb-1"><i class="bi bi-database-fill me-2 text-primary"></i>Demo Data</div>
-            <div class="text-muted small">Load sample clients &amp; records to test the platform. Clear anytime.</div>
-          </div>
-          <div class="d-flex gap-2">
-            <button class="btn lhp-btn-primary-solid" id="lhp-seed-demo">
-              <span class="btn-label"><i class="bi bi-database-fill-add me-2"></i>Load Demo Data</span>
-              <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Creating…</span>
-            </button>
-            <button class="btn btn-outline-danger" id="lhp-clear-demo">
-              <span class="btn-label"><i class="bi bi-trash me-2"></i>Clear All Demo Data</span>
-              <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Clearing…</span>
-            </button>
-          </div>
-        </div>
-        <div class="alert alert-success d-none mt-3 mb-0" id="seed-success"></div>
-        <div class="alert alert-danger d-none mt-3 mb-0" id="seed-error"></div>
-      </div>
       <!-- Stat cards -->
       <div class="row g-3 mb-4" id="admin-stats-row">
         <div class="col-6 col-lg-3">
@@ -161,7 +140,7 @@ $is_super  = in_array( $role, [ 'lhp_super_admin', 'administrator' ] );
     <!-- ─── ALL RECORDS ─────────────────────────────────── -->
     <div class="lhp-view" id="view-records">
       <div class="lhp-page-header">
-        <div><h1 class="lhp-page-title">All Records</h1><p class="lhp-page-sub">View and manage every Lighthouse record in the system</p></div>
+        <div><h1 class="lhp-page-title">All Records</h1><p class="lhp-page-sub">View and manage every Family Lighthouse record in the system</p></div>
       </div>
       <div class="lhp-card">
         <div class="lhp-card-toolbar">
@@ -300,7 +279,7 @@ $is_super  = in_array( $role, [ 'lhp_super_admin', 'administrator' ] );
         <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
         <button class="btn lhp-btn-primary-solid" id="dv-confirm-btn" type="button">
           <span class="btn-label"><i class="bi bi-check-circle me-1"></i>Confirm &amp; Activate</span>
-          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-1"></span>Activating…</span>
+          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span>
         </button>
       </div>
     </div>
@@ -363,7 +342,7 @@ $is_super  = in_array( $role, [ 'lhp_super_admin', 'administrator' ] );
         </div>
         <div class="mb-0">
           <label class="form-label fw-semibold" for="cu-phone">Phone</label>
-          <input type="tel" class="form-control" id="cu-phone" placeholder="+1 (555) 000-0000">
+          <input type="tel" class="form-control" id="cu-phone" placeholder="XXX XXX XXXX">
         </div>
       </div>
       <div class="modal-footer">
@@ -371,7 +350,7 @@ $is_super  = in_array( $role, [ 'lhp_super_admin', 'administrator' ] );
         <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
         <button class="btn lhp-btn-primary-solid" id="lhp-do-create-user">
           <span class="btn-label"><i class="bi bi-check-circle me-2"></i>Create User</span>
-          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Creating…</span>
+          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span>
         </button>
       </div>
     </div>

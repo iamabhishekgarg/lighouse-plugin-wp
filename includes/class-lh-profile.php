@@ -1,0 +1,523 @@
+<?php
+class LH_Profile
+{
+    const PARENT_RELATIONSHIPS = ['Parent', 'Spouse', 'Adult Child', 'Other'];
+
+    /* ── GET PROFILE ───────────────────────────────────── */
+    static function lhp_get_profile()
+    {
+    LH_Ajax::verify();
+    $uid = get_current_user_id();
+    $user = get_userdata($uid);
+    $record_id = intval($_POST['record_id'] ?? 0);
+    $is_primary = $record_id ? ((int) get_post_meta($record_id, '_flp_owner_id', true) === $uid) : true;
+
+    // When owner2 is logged in, also return owner1's details for display
+    $owner1_data = null;
+    if (!$is_primary && $record_id) {
+        $owner1_id = (int) get_post_meta($record_id, '_flp_owner_id', true);
+        if ($owner1_id) {
+            $o1 = get_userdata($owner1_id);
+            if ($o1) {
+                $owner1_data = [
+                    'name'  => $o1->display_name,
+                    'email' => $o1->user_email,
+                    'phone' => get_user_meta($owner1_id, '_flp_phone', true) ?: '',
+                ];
+            }
+        }
+    }
+
+    // For primary owners, include owner2 data to avoid a second AJAX round-trip
+    $owner2_data = null;
+    if ($is_primary && $record_id) {
+        $owner2_id = (int) get_post_meta($record_id, '_flp_owner2_id', true);
+        if ($owner2_id) {
+            $o2 = get_userdata($owner2_id);
+            $owner2_data = [
+                'owner2_id' => $owner2_id,
+                'full_name' => $o2 ? $o2->display_name : '',
+                'email'     => $o2 ? $o2->user_email : '',
+                'phone'     => get_user_meta($owner2_id, '_flp_phone', true) ?: '',
+            ];
+        } else {
+            $legacy = get_post_meta($record_id, '_flp_owner2', true);
+            if ($legacy && !empty($legacy['full_name'])) {
+                $owner2_data = [
+                    'owner2_id' => 0,
+                    'full_name' => $legacy['full_name'],
+                    'email'     => $legacy['email'] ?? '',
+                    'phone'     => $legacy['phone'] ?? '',
+                    'legacy'    => true,
+                ];
+            }
+        }
+    }
+
+    wp_send_json_success([
+    'name' => $user->display_name,
+    'email' => $user->user_email,
+    'phone' => get_user_meta($uid, '_flp_phone', true),
+    'firm_name' => get_user_meta($uid, '_flp_firm_name', true),
+    'internal_ref' => get_user_meta($uid, '_flp_internal_ref', true),
+    'relationship' => get_user_meta($uid, '_flp_relationship', true),
+    'reminders_on' => !LH_Reminders::is_opted_out($uid),
+    'role' => LH_Auth::current_role(),
+    'is_primary_owner' => $is_primary,
+    'owner1' => $owner1_data,
+    'owner2' => $owner2_data,
+    ]);
+    }
+
+    /* ── SAVE PROFILE ──────────────────────────────────── */
+    static function lhp_save_profile()
+    {
+    LH_Ajax::verify();
+    $uid = get_current_user_id();
+    $new_name = sanitize_text_field($_POST['name'] ?? '');
+    wp_update_user(['ID' => $uid, 'display_name' => $new_name]);
+    $fields = [
+    'phone' => '_flp_phone',
+    'firm_name' => '_flp_firm_name',
+    'internal_ref' => '_flp_internal_ref'
+    ];
+    foreach ($fields as $post_key => $meta_key) {
+    if (isset($_POST[$post_key]))
+      update_user_meta($uid, $meta_key, sanitize_text_field($_POST[$post_key]));
+    }
+    // Reminder emails toggle (My Profile)
+    if (isset($_POST['reminders_on']))
+      LH_Reminders::set_opt_out($uid, $_POST['reminders_on'] !== '1');
+    // Update lighthouse title on any record this user owns as primary owner
+    if ($new_name) {
+      $records = get_posts([
+        'post_type'      => 'lh_record',
+        'posts_per_page' => -1,
+        'meta_key'       => '_flp_owner_id',
+        'meta_value'     => $uid,
+      ]);
+      foreach ($records as $r) {
+        $subject = get_post_meta($r->ID, '_flp_subject', true);
+        $subject_name = is_array($subject) ? ($subject['full_name'] ?? '') : '';
+        // Only update title when subject is the owner themselves (relationship = self)
+        $relationship = is_array($subject) ? ($subject['relationship_to_owner'] ?? '') : '';
+        if ($relationship === 'self' && $subject_name) {
+          // Update subject name too so it stays in sync
+          $subject['full_name'] = $new_name;
+          update_post_meta($r->ID, '_flp_subject', $subject);
+          wp_update_post(['ID' => $r->ID, 'post_title' => $new_name . "'s Family Lighthouse"]);
+        } elseif (!$subject_name) {
+          // No subject yet — update title based on owner name
+          wp_update_post(['ID' => $r->ID, 'post_title' => $new_name . "'s Family Lighthouse"]);
+        }
+      }
+    }
+    wp_send_json_success('Profile saved.');
+    }
+
+    /* ── INVITE PARENT ─────────────────────────────────── */
+    static function lhp_invite_parent()
+    {
+    LH_Ajax::verify();
+    $role = LH_Auth::current_role();
+    if (in_array($role, ['lighthouse_planner']))
+    wp_send_json_error('Send an invite link from the Clients tab instead.');
+    if (!in_array($role, ['administrator', 'lhp_super_admin']))
+    wp_send_json_error('Access denied.');
+
+    $post_id = intval($_POST['record_id'] ?? 0);
+    $email = sanitize_email($_POST['email'] ?? '');
+    $name = sanitize_text_field($_POST['name'] ?? '');
+    $uid = get_current_user_id();
+
+    if (!$post_id || !LH_Auth::verify_record_access($post_id))
+    wp_send_json_error('Access denied.');
+    if (!is_email($email))
+    wp_send_json_error('Invalid email address.');
+
+    $existing = get_user_by('email', $email);
+    if ($existing) {
+    update_post_meta($post_id, '_flp_owner_id', $existing->ID);
+    update_user_meta($existing->ID, '_flp_record_id', $post_id);
+    wp_send_json_success('Linked to existing account. No email sent.');
+    return;
+    }
+
+    $temp_pass = wp_generate_password(12, false);
+    $parent_id = wp_insert_user([
+    'user_login' => $email,
+    'user_email' => $email,
+    'user_pass' => $temp_pass,
+    'display_name' => $name,
+    'role' => 'lighthouse_parent',
+    ]);
+    if (is_wp_error($parent_id))
+    wp_send_json_error('Could not create parent account.');
+
+    update_post_meta($post_id, '_flp_owner_id', $parent_id);
+    update_user_meta($parent_id, '_flp_record_id', $post_id);
+
+    $login_url = lhp_page_url('login');
+    $planner = get_userdata($uid);
+    $subject = 'Your Family Lighthouse Invitation';
+    $message = "Hello {$name},\n\nYour planner, {$planner->display_name}, has set up a Family Lighthouse record for you.\n\nLogin here: {$login_url}\n\nEmail: {$email}\nTemporary Password: {$temp_pass}\n\nPlease log in and change your password as soon as possible.\n\nThis is not a will or legal document. — Family Lighthouse";
+    wp_mail($email, $subject, $message);
+
+    wp_send_json_success("Invitation sent to {$email}.");
+    }
+
+    /* ── CREATE PARENT RECORD ──────────────────────────── */
+    static function lhp_create_parent_record()
+    {
+    LH_Ajax::verify();
+    $role = LH_Auth::current_role();
+    $uid = get_current_user_id();
+    if (!in_array($role, ['lighthouse_parent', 'lighthouse_planner', 'administrator', 'lhp_super_admin']))
+    wp_send_json_error('Access denied.');
+
+    // One Family Lighthouse per user — transient lock prevents concurrent duplicate creation
+    if (in_array($role, ['lighthouse_parent'])) {
+    $lock_key = 'flp_create_lock_' . $uid;
+    if (get_transient($lock_key))
+      wp_send_json_error('A record is already being created. Please wait a moment and try again.');
+    set_transient($lock_key, 1, 10);
+    $existing = get_user_meta($uid, '_flp_record_id', true);
+    if ($existing) {
+      $check = get_post($existing);
+      if ($check && $check->post_status === 'publish') {
+        delete_transient($lock_key);
+        wp_send_json_error('You already have a Family Lighthouse record. Only one per user is allowed.');
+      }
+    }
+    $existing_records = get_posts(['post_type' => 'lh_record', 'posts_per_page' => 1, 'meta_query' => [['key' => '_flp_owner_id', 'value' => $uid]]]);
+    if (!empty($existing_records)) {
+      delete_transient($lock_key);
+      wp_send_json_error('You already have a Family Lighthouse record. Only one per user is allowed.');
+    }
+    }
+
+    $title = sanitize_text_field($_POST['title'] ?? '');
+    if (!$title)
+    wp_send_json_error('Title is required.');
+
+    $record_id = wp_insert_post([
+    'post_type' => 'lh_record',
+    'post_title' => $title,
+    'post_status' => 'publish',
+    'post_author' => $uid,
+    ]);
+    if (is_wp_error($record_id))
+    wp_send_json_error('Failed to create record.');
+
+    update_post_meta($record_id, '_flp_owner_id', $role === 'lighthouse_parent' ? $uid : 0);
+    update_post_meta($record_id, '_flp_planner_id', $role === 'lighthouse_planner' ? $uid : 0);
+    update_post_meta($record_id, '_flp_status', 'draft');
+    update_post_meta($record_id, '_flp_completion', 0);
+
+    // Update user's primary record if first one
+    if ($role === 'lighthouse_parent') {
+    $existing_rid = get_user_meta($uid, '_flp_record_id', true);
+    if (!$existing_rid)
+      update_user_meta($uid, '_flp_record_id', $record_id);
+    delete_transient('flp_create_lock_' . $uid);
+    }
+    LH_Admin::log_activity('record_created', "Record '{$title}' created.", $record_id);
+    wp_send_json_success(['record_id' => $record_id, 'title' => $title]);
+    }
+
+    /* ── OWNER2 MANAGEMENT ─────────────────────────────── */
+    static function lhp_save_owner2()
+    {
+    LH_Ajax::verify();
+    $record_id = intval($_POST['record_id'] ?? 0);
+    $uid = get_current_user_id();
+    $role = LH_Auth::current_role();
+    if (!in_array($role, ['lighthouse_parent', 'administrator', 'lhp_super_admin']))
+    wp_send_json_error('Access denied.');
+    if (!LH_Auth::verify_record_access($record_id))
+    wp_send_json_error('Access denied.');
+
+    $email = sanitize_email($_POST['email'] ?? '');
+    $name  = sanitize_text_field($_POST['name'] ?? '');
+    $phone = sanitize_text_field($_POST['phone'] ?? '');
+
+    if (!$email || !is_email($email)) wp_send_json_error('Invalid email address.');
+    if (!$name || strlen($name) < 2 || !preg_match('/^[A-Za-z\s]+$/', $name))
+      wp_send_json_error('Full Name must contain only letters and spaces, at least 2 characters.');
+
+    $owner2_id = (int) get_post_meta($record_id, '_flp_owner2_id', true);
+    $existing  = get_user_by('email', $email);
+
+    if ($existing) {
+    // Block if target user already owns their own lighthouse
+    $owns_record = get_posts(['post_type' => 'lh_record', 'posts_per_page' => 1,
+        'meta_query' => [['key' => '_flp_owner_id', 'value' => $existing->ID]]]);
+    if (!empty($owns_record))
+        wp_send_json_error('This person already has their own Family Lighthouse account and cannot be added as a co-owner.');
+    // Block if target is already co-owner on a different record
+    $other_co = get_posts(['post_type' => 'lh_record', 'posts_per_page' => 1,
+        'meta_query' => [['key' => '_flp_owner2_id', 'value' => $existing->ID]]]);
+    if (!empty($other_co) && (int)$other_co[0]->ID !== $record_id)
+        wp_send_json_error('This person is already a co-owner on another Family Lighthouse.');
+    $owner2_id = $existing->ID;
+    // Ensure correct role
+    if (!in_array('lighthouse_parent', $existing->roles)) {
+      $existing->set_role('lighthouse_parent');
+    }
+    } else {
+    $pass = wp_generate_password(10, false);
+    $owner2_id = wp_insert_user([
+      'user_login'   => $email,
+      'user_email'   => $email,
+      'user_pass'    => $pass,
+      'display_name' => $name,
+      'role'         => 'lighthouse_parent',
+    ]);
+    if (is_wp_error($owner2_id))
+      wp_send_json_error($owner2_id->get_error_message());
+
+    if ($phone) update_user_meta($owner2_id, '_flp_phone', $phone);
+
+    // Send welcome email
+    $login_url = lhp_page_url('login');
+    $owner     = get_userdata($uid);
+    wp_mail($email, 'You\'ve been added as a Family Lighthouse co-owner',
+      "Hello {$name},\r\n\r\n{$owner->display_name} has added you as a co-owner of their Family Lighthouse record.\r\n\r\n" .
+      "Login: {$login_url}\r\nEmail: {$email}\r\nPassword: {$pass}\r\n\r\n" .
+      "Please log in and change your password.\r\n\r\n— Family Lighthouse");
+    }
+
+    // Update display name in case it changed
+    if ($owner2_id && $name) {
+    wp_update_user(['ID' => $owner2_id, 'display_name' => $name]);
+    }
+    if ($owner2_id && $phone) {
+    update_user_meta($owner2_id, '_flp_phone', $phone);
+    }
+
+    update_post_meta($record_id, '_flp_owner2_id', $owner2_id);
+
+    // Also update the owner2 JSON for backward compat with display
+    $o2_user = get_userdata($owner2_id);
+    update_post_meta($record_id, '_flp_owner2', [
+    'full_name' => $o2_user ? $o2_user->display_name : $name,
+    'email'     => $email,
+    'phone'     => $phone,
+    ]);
+
+    wp_send_json_success([
+    'owner2_id'  => $owner2_id,
+    'full_name'  => $o2_user ? $o2_user->display_name : $name,
+    'email'      => $email,
+    'phone'      => $phone,
+    ]);
+    }
+
+    static function lhp_get_owner2()
+    {
+    LH_Ajax::verify();
+    $record_id = intval($_POST['record_id'] ?? 0);
+    if (!LH_Auth::verify_record_access($record_id))
+    wp_send_json_error('Access denied.');
+
+    $owner2_id = (int) get_post_meta($record_id, '_flp_owner2_id', true);
+    if (!$owner2_id) {
+    // Check legacy meta
+    $legacy = get_post_meta($record_id, '_flp_owner2', true);
+    if ($legacy && !empty($legacy['full_name'])) {
+      wp_send_json_success([
+        'owner2_id' => 0,
+        'full_name' => $legacy['full_name'],
+        'email'     => $legacy['email'] ?? '',
+        'phone'     => $legacy['phone'] ?? '',
+        'legacy'    => true,
+      ]);
+    }
+    wp_send_json_success(null);
+    }
+
+    $user = get_userdata($owner2_id);
+    wp_send_json_success([
+    'owner2_id' => $owner2_id,
+    'full_name' => $user ? $user->display_name : '',
+    'email'     => $user ? $user->user_email : '',
+    'phone'     => get_user_meta($owner2_id, '_flp_phone', true),
+    ]);
+    }
+
+    /* ── OWNER SELF / CO-OWNER DELETE PROFILE ──────────── */
+    static function lhp_owner_delete_profile()
+    {
+        LH_Ajax::verify();
+        $uid = get_current_user_id();
+        $role = LH_Auth::current_role();
+        if (!in_array($role, ['lighthouse_parent', 'administrator', 'lhp_super_admin']))
+            wp_send_json_error('Access denied.');
+
+        $target_id = intval($_POST['user_id'] ?? 0);
+        if (!$target_id) $target_id = $uid;
+
+        $is_self = ($target_id === $uid);
+
+        // If deleting someone else, verify current user is owner1 of a record with this owner2
+        if (!$is_self) {
+            $records = new WP_Query([
+                'post_type' => 'lh_record',
+                'meta_query' => [
+                    ['key' => '_flp_owner_id', 'value' => $uid],
+                    ['key' => '_flp_owner2_id', 'value' => $target_id],
+                ],
+                'fields' => 'ids',
+            ]);
+            if (empty($records->posts))
+                wp_send_json_error('Access denied. You are not the primary owner of a record with this co-owner.');
+        }
+
+        $target_user = get_userdata($target_id);
+        if (!$target_user)
+            wp_send_json_error('User not found.');
+
+        $target_name = $target_user->display_name;
+
+        require_once ABSPATH . 'wp-admin/includes/user.php';
+
+        // Remove owner2 from all records first
+        $o2_records = new WP_Query([
+            'post_type' => 'lh_record',
+            'meta_key' => '_flp_owner2_id',
+            'meta_value' => $target_id,
+            'fields' => 'ids',
+        ]);
+        foreach ($o2_records->posts as $rid) {
+            delete_post_meta($rid, '_flp_owner2_id');
+            delete_post_meta($rid, '_flp_owner2');
+            // #22 — clear owner2 burial prefs so new co-owner gets a blank form
+            $burial = get_post_meta($rid, '_flp_burial', true) ?: [];
+            if (isset($burial['owner2'])) {
+                unset($burial['owner2']);
+                update_post_meta($rid, '_flp_burial', $burial);
+            }
+        }
+
+        // Records this user is the primary owner of: hand them to the co-owner if there
+        // is one, otherwise delete them and their uploaded files permanently.
+        $o1_records = get_posts([
+            'post_type' => 'lh_record',
+            'post_status' => 'any',
+            'posts_per_page' => -1,
+            'fields' => 'ids',
+            'meta_query' => [['key' => '_flp_owner_id', 'value' => $target_id]],
+        ]);
+        $handed_over = [];
+        foreach ($o1_records as $rid) {
+            $co_id = (int) get_post_meta($rid, '_flp_owner2_id', true);
+            if ($co_id && $co_id !== $target_id && get_userdata($co_id)) {
+                wp_update_post(['ID' => $rid, 'post_author' => $co_id]);
+                // Remove the departing owner's own End of Life Preferences
+                $burial = get_post_meta($rid, '_flp_burial', true) ?: [];
+                if (is_array($burial)) {
+                    unset($burial['owner1'], $burial['preference']);
+                    update_post_meta($rid, '_flp_burial', $burial);
+                }
+                $handed_over[$co_id][] = $rid;
+            } else {
+                LH_Record::purge_record($rid);
+                LH_Admin::log_activity('record_deleted', "Record #{$rid} permanently deleted with its owner's account ({$target_name}).");
+            }
+        }
+
+        // Anything else the user authored (e.g. planner-created records) goes to the admin
+        $admin_id = get_users(['role' => 'administrator', 'number' => 1, 'fields' => 'ID']);
+        $reassign = !empty($admin_id) ? (int) $admin_id[0] : 0;
+        wp_delete_user($target_id, $reassign);
+
+        // Let the co-owner know they now look after the record on their own
+        foreach ($handed_over as $co_id => $rids) {
+            $co = get_userdata($co_id);
+            if (!$co || !$co->user_email) continue;
+            $message  = "Hello {$co->display_name},\r\n\r\n";
+            $message .= "{$target_name} has deleted their account. Your Family Lighthouse is still here and you can keep using it as before.\r\n\r\n";
+            $message .= "Their End of Life Preferences have been removed from the record.\r\n\r\n";
+            $message .= "Log in: " . lhp_page_url('login') . "\r\n\r\n";
+            $message .= "— The " . get_bloginfo('name') . " Team";
+            wp_mail($co->user_email, "Family Lighthouse — Owner Account Deleted", $message);
+        }
+
+        LH_Admin::log_activity('user_deleted', "Profile deleted: {$target_name} (ID {$target_id})" . ($is_self ? ' [self]' : ' by ' . wp_get_current_user()->display_name));
+
+        // Notify primary owner(s) when co-owner deletes their own account
+        if ($is_self && !empty($o2_records->posts)) {
+            $notified_owners = [];
+            $login_url       = lhp_page_url('login');
+            $dashboard_url   = lhp_page_url('parent_dashboard');
+            $site            = get_bloginfo('name');
+            foreach ($o2_records->posts as $rid) {
+                $owner1_id = (int) get_post_meta($rid, '_flp_owner_id', true);
+                if (!$owner1_id || in_array($owner1_id, $notified_owners)) continue;
+                $notified_owners[] = $owner1_id;
+                $owner1 = get_userdata($owner1_id);
+                if (!$owner1 || !$owner1->user_email) continue;
+
+                // Magic link — no password change, owner1 keeps their existing password
+                $magic_url = LH_Email::generate_magic_link($owner1_id, $login_url);
+
+                $message  = "Hello {$owner1->display_name},\r\n\r\n";
+                $message .= "{$target_name} has deleted their co-owner account on your Family Lighthouse record.\r\n\r\n";
+                $message .= "Their End of Life Preferences and account details have been removed from your record.\r\n\r\n";
+                $message .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\r\n";
+                $message .= "Click to log in instantly and review your record (link valid 72 hours):\r\n";
+                $message .= "{$magic_url}\r\n\r\n";
+                $message .= "Or log in with your existing credentials:\r\n";
+                $message .= "  Login page: {$login_url}\r\n";
+                $message .= "  Email:      {$owner1->user_email}\r\n";
+                $message .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\r\n\r\n";
+                $message .= "If this was unexpected, you can add a new co-owner at any time from your Profile page.\r\n\r\n";
+                $message .= "— The {$site} Team";
+
+                wp_mail(
+                    $owner1->user_email,
+                    "Family Lighthouse — Co-owner Account Deleted",
+                    $message
+                );
+            }
+        }
+
+        if ($is_self) {
+            wp_logout();
+            wp_send_json_success(['redirect' => add_query_arg('deleted', '1', lhp_page_url('login'))]);
+        } else {
+            wp_send_json_success('Co-owner deleted.');
+        }
+    }
+
+    /* ── SET PASSWORD ──────────────────────────────────── */
+    static function lhp_set_password()
+    {
+    LH_Ajax::verify();
+    $uid = get_current_user_id();
+    $pass = $_POST['password'] ?? '';
+    if (strlen($pass) < 8) wp_send_json_error('Password must be at least 8 characters.');
+    wp_set_password($pass, $uid);
+    // Re-authenticate after wp_set_password logs out
+    wp_set_current_user($uid);
+    wp_set_auth_cookie($uid, true);
+    wp_send_json_success('Password updated.');
+    }
+
+    /* ── HELPERS ───────────────────────────────────────── */
+    public static function get_owner2_name($post_id)
+    {
+    $owner2_id = (int) get_post_meta($post_id, '_flp_owner2_id', true);
+    if ($owner2_id) {
+    $u = get_userdata($owner2_id);
+    if ($u) return $u->display_name;
+    }
+    $legacy = get_post_meta($post_id, '_flp_owner2', true);
+    return $legacy['full_name'] ?? '';
+    }
+
+    public static function validate_phone($phone)
+    {
+    return preg_match('/^\d{10}$/', $phone) === 1;
+    }
+}

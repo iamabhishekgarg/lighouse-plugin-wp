@@ -17,15 +17,17 @@ $lhp_is_new_invite = isset($_GET['lhp_new_invite']) ? 1 : 0;
       <button class="lhp-sidebar-toggle d-xl-none" id="lhp-sidebar-close"><i class="bi bi-x-lg"></i></button>
     </div>
     <div class="lhp-sidebar-user">
-      <div class="lhp-avatar-lg"><?php echo esc_html($first_name); ?></div>
-      <div class="lhp-sidebar-user-info">
-        <div class="fw-semibold text-white lhp-text-truncate"><?php echo esc_html($user->display_name); ?></div>
-        <div class="lhp-sidebar-badge"><i class="bi bi-eye-fill me-1"></i>Delegated Access</div>
+      <div class="lhp-sidebar-user-card">
+        <div class="lhp-avatar-sm"><?php echo esc_html($initials); ?></div>
+        <div class="lhp-sidebar-user-info">
+          <div class="lhp-sidebar-user-name lhp-text-truncate"><?php echo esc_html($user->display_name); ?></div>
+          <div class="lhp-sidebar-badge"><i class="bi bi-eye-fill me-1"></i>Delegated Access</div>
+        </div>
       </div>
     </div>
     <nav class="lhp-sidebar-nav">
       <div class="lhp-sidebar-nav-label">Navigation</div>
-      <a href="#" class="lhp-nav-item active" data-view="shared"><i class="bi bi-folder-symlink-fill"></i><span>Shared Lighthouses</span></a>
+      <a href="#" class="lhp-nav-item active" data-view="shared"><i class="bi bi-folder-symlink-fill"></i><span>Shared Family Lighthouses</span></a>
       <a href="#" class="lhp-nav-item" data-view="del-profile"><i class="bi bi-person-circle"></i><span>My Profile</span></a>
     </nav>
     <div class="lhp-sidebar-footer">
@@ -47,8 +49,8 @@ $lhp_is_new_invite = isset($_GET['lhp_new_invite']) ? 1 : 0;
     <div class="lhp-view active" id="view-shared">
       <div class="lhp-page-header">
         <div>
-          <h1 class="lhp-page-title">Shared Lighthouses</h1>
-          <p class="lhp-page-sub">Lighthouse records shared with you — view only access</p>
+          <h1 class="lhp-page-title">Shared Family Lighthouses</h1>
+          <p class="lhp-page-sub">Family Lighthouse records shared with you — view only access</p>
         </div>
       </div>
 
@@ -57,7 +59,7 @@ $lhp_is_new_invite = isset($_GET['lhp_new_invite']) ? 1 : 0;
         <i class="bi bi-info-circle-fill text-primary fs-5 flex-shrink-0"></i>
         <div>
           <strong>View-Only Access</strong><br>
-          <span class="text-muted small">You can view these Lighthouse records but cannot edit them. If you need to make changes, please contact the record owner.</span>
+          <span class="text-muted small">You can view these Family Lighthouse records but cannot edit them. If you need to make changes, please contact the record owner.</span>
         </div>
       </div>
 
@@ -69,12 +71,44 @@ $lhp_is_new_invite = isset($_GET['lhp_new_invite']) ? 1 : 0;
     <!-- ── PROFILE ────────────────────────────────────────── -->
     <div class="lhp-view" id="view-del-profile">
       <div class="lhp-page-header"><div><h1 class="lhp-page-title">My Profile</h1></div></div>
-      <div class="lhp-card" style="max-width:500px">
-        <div class="lhp-card-section-title"><i class="bi bi-person-circle me-2"></i>Account Details</div>
-        <div class="mb-3"><label class="form-label fw-semibold" for="del-prof-name">Full Name</label><input type="text" class="form-control" id="del-prof-name"></div>
-        <div class="mb-3"><label class="form-label fw-semibold" for="del-prof-email">Email <small class="text-muted">(read only)</small></label><input type="email" class="form-control" id="del-prof-email" readonly></div>
-        <button class="btn lhp-btn-primary-solid" id="lhp-save-del-profile"><i class="bi bi-check-circle me-2"></i>Save</button>
+      <div class="row g-4">
+      <div class="col-md-6">
+      <div class="lhp-card h-100">
+        <div class="lhp-card-section-title"><i class="bi bi-person-circle me-2"></i>Account</div>
+        <div class="mb-3"><label class="form-label fw-semibold" for="del-prof-name">Full Name</label><div class="input-group"><span class="input-group-text"><i class="bi bi-person"></i></span><input type="text" class="form-control" id="del-prof-name"></div></div>
+        <div class="mb-3"><label class="form-label fw-semibold" for="del-prof-email">Email <small class="text-muted">(read only)</small></label><div class="input-group"><span class="input-group-text"><i class="bi bi-envelope"></i></span><input type="email" class="form-control" id="del-prof-email" readonly></div></div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <button class="btn lhp-btn-primary-solid" id="lhp-save-del-profile"><i class="bi bi-check-circle me-2"></i>Save Profile</button>
+          <button class="btn btn-outline-secondary btn-sm" id="lhp-show-del-pass-form"><i class="bi bi-key-fill me-1"></i>Change Password</button>
+          <button class="btn btn-outline-danger btn-sm" id="lhp-del-account-btn"><i class="bi bi-trash me-1"></i>Delete My Account</button>
+        </div>
+
+        <div id="del-pass-form" style="display:none">
+          <hr class="my-3">
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="del-new-pass">New Password</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-lock"></i></span>
+              <input type="password" class="form-control" id="del-new-pass" placeholder="Min. 8 characters" autocomplete="new-password">
+              <button class="btn btn-outline-secondary lhp-toggle-pass" type="button" data-target="del-new-pass" tabindex="-1"><i class="bi bi-eye"></i></button>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="del-confirm-pass">Confirm Password</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+              <input type="password" class="form-control" id="del-confirm-pass" placeholder="Repeat new password" autocomplete="new-password">
+              <button class="btn btn-outline-secondary lhp-toggle-pass" type="button" data-target="del-confirm-pass" tabindex="-1"><i class="bi bi-eye"></i></button>
+            </div>
+          </div>
+          <div class="alert alert-danger d-none py-2 small" id="del-pass-error"></div>
+          <div class="alert alert-success d-none py-2 small" id="del-pass-success"></div>
+          <button class="btn lhp-btn-primary-solid btn-sm" id="lhp-del-change-pass"><i class="bi bi-lock-fill me-2"></i>Update Password</button>
+          <button class="btn btn-outline-secondary btn-sm ms-1" id="lhp-del-cancel-pass"><i class="bi bi-x me-1"></i>Cancel</button>
+        </div>
       </div>
+      </div><!-- /.col-md-6 -->
+      </div><!-- /.row -->
     </div>
 
   </main>
@@ -85,7 +119,7 @@ $lhp_is_new_invite = isset($_GET['lhp_new_invite']) ? 1 : 0;
   <div class="modal-dialog modal-xl modal-dialog-scrollable">
     <div class="modal-content lhp-modal-content">
       <div class="modal-header lhp-modal-header">
-        <div><h5 class="modal-title" id="rd-modal-title">Lighthouse Record</h5><p class="text-white-50 small mb-0">View-only access</p></div>
+        <div><h5 class="modal-title" id="rd-modal-title">Family Lighthouse Record</h5><p class="text-white-50 small mb-0">View-only access</p></div>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body lhp-modal-body" id="rd-modal-body">
@@ -133,7 +167,7 @@ $lhp_is_new_invite = isset($_GET['lhp_new_invite']) ? 1 : 0;
       <div class="modal-footer">
         <button class="btn lhp-btn-primary-solid w-100" id="lhp-welcome-save-pass">
           <span class="btn-label"><i class="bi bi-check-circle me-2"></i>Set Password &amp; Enter My Family Lighthouse</span>
-          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Saving…</span>
+          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span>
         </button>
       </div>
     </div>
@@ -145,7 +179,7 @@ $lhp_is_new_invite = isset($_GET['lhp_new_invite']) ? 1 : 0;
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content lhp-modal-content">
       <div class="modal-header lhp-modal-header">
-        <h5 class="modal-title"><i class="bi bi-file-earmark-medical me-2"></i>Request Lighthouse Access</h5>
+        <h5 class="modal-title"><i class="bi bi-file-earmark-medical me-2"></i>Request Family Lighthouse Access</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body lhp-modal-body">
@@ -195,7 +229,7 @@ $lhp_is_new_invite = isset($_GET['lhp_new_invite']) ? 1 : 0;
           <div class="alert alert-danger d-none" id="sa-step1-error" role="alert"></div>
           <button class="btn lhp-btn-primary-solid w-100" id="sa-upload-btn" type="button">
             <span class="btn-label"><i class="bi bi-upload me-2"></i>Upload &amp; Send OTP to My Email</span>
-            <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Uploading…</span>
+            <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span>
           </button>
         </div>
 
@@ -215,9 +249,37 @@ $lhp_is_new_invite = isset($_GET['lhp_new_invite']) ? 1 : 0;
           <div class="alert alert-danger d-none" id="sa-step2-error" role="alert"></div>
           <button class="btn lhp-btn-primary-solid w-100" id="sa-verify-btn" type="button">
             <span class="btn-label"><i class="bi bi-shield-check me-2"></i>Verify &amp; Activate Access</span>
-            <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Verifying…</span>
+            <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span>
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL: Confirm Account Deletion ═══════════════════ -->
+<div class="modal fade" id="lhp-del-account-modal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:420px">
+    <div class="modal-content lhp-modal-content">
+      <div class="modal-header lhp-modal-header" style="background:#dc3545">
+        <h5 class="modal-title"><i class="bi bi-exclamation-triangle-fill me-2"></i>Delete Account</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body lhp-modal-body">
+        <p class="mb-2">Are you sure you want to permanently delete your account?</p>
+        <ul class="text-muted small mb-3">
+          <li>You will be removed from all shared Family Lighthouse records</li>
+          <li>Record owners will be notified</li>
+          <li>This cannot be undone</li>
+        </ul>
+        <div class="alert alert-danger d-none" id="del-account-error"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-danger" id="lhp-confirm-del-account">
+          <span class="btn-label"><i class="bi bi-trash3 me-2"></i>Yes, Delete My Account</span>
+          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span>
+        </button>
       </div>
     </div>
   </div>

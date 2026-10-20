@@ -2,11 +2,104 @@
 class LH_Auth {
 
     static function init() {
+        add_action( 'template_redirect', [ __CLASS__, 'staging_gate' ], -1 ); // runs first — before magic login & redirects
         add_action( 'template_redirect', [ __CLASS__, 'handle_magic_login' ], 0 );
         add_action( 'template_redirect', [ __CLASS__, 'handle_redirects' ], 1 );
         add_filter( 'login_redirect',    [ __CLASS__, 'login_redirect' ], 10, 3 );
         add_filter( 'show_admin_bar',    [ __CLASS__, 'hide_admin_bar' ] );
         add_action( 'admin_init',        [ __CLASS__, 'block_admin' ] );
+    }
+
+    /**
+     * Staging password gate.
+     * Change LHP_STAGING_PASSWORD to your chosen password.
+     * Anyone who doesn't have the valid cookie sees the gate page.
+     * To disable before launch: set LHP_STAGING_ENABLED to false.
+     */
+    static function staging_gate() {
+        if ( !defined('LHP_STAGING_ENABLED') || !LHP_STAGING_ENABLED ) return;
+        if ( wp_doing_ajax() || wp_doing_cron() ) return;
+
+        // Bypass staging gate for logged-in users with editing rights or during Elementor preview
+        if ( current_user_can( 'edit_posts' ) ) return;
+        if ( ! empty( $_GET['elementor-preview'] ) || ( isset( $_GET['action'] ) && $_GET['action'] === 'elementor' ) ) return;
+
+        $password   = defined('LHP_STAGING_PASSWORD') ? LHP_STAGING_PASSWORD : 'lighthouse2024';
+        $cookie_key = 'lhp_staging';
+        $token      = hash( 'sha256', $password . wp_salt('auth') );
+
+        // If user submits the password form
+        if ( isset($_POST['lhp_staging_pass']) ) {
+            if ( hash_equals( $token, hash('sha256', sanitize_text_field($_POST['lhp_staging_pass']) . wp_salt('auth')) ) ) {
+                setcookie( $cookie_key, $token, time() + ( 7 * DAY_IN_SECONDS ), COOKIEPATH, COOKIE_DOMAIN, is_ssl(), true );
+                wp_safe_redirect( esc_url_raw( $_POST['lhp_staging_redirect'] ?? home_url('/') ) );
+                exit;
+            }
+            // Wrong password — fall through to gate with error
+            self::render_staging_gate( true );
+            exit;
+        }
+
+        // Check cookie
+        if ( isset($_COOKIE[$cookie_key]) && hash_equals($token, $_COOKIE[$cookie_key]) ) return;
+
+        // No valid cookie — show gate
+        self::render_staging_gate( false );
+        exit;
+    }
+
+    static function render_staging_gate( $error = false ) {
+        $redirect = esc_url( ( is_ssl() ? 'https://' : 'http://' ) . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'] );
+        status_header(200);
+        nocache_headers();
+        ?><!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Family Lighthouse — Staging</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,#1e1b4b 0%,#4f46e5 100%);font-family:"Inter",system-ui,sans-serif}
+  .gate{background:#fff;border-radius:18px;box-shadow:0 24px 64px rgba(0,0,0,0.25);
+    padding:48px 40px;width:100%;max-width:420px;text-align:center}
+  .gate-icon{width:64px;height:64px;background:#eef2ff;border-radius:50%;display:flex;
+    align-items:center;justify-content:center;margin:0 auto 20px;font-size:28px}
+  h1{font-size:22px;font-weight:700;color:#1e1b4b;margin-bottom:8px}
+  p{font-size:14px;color:#6b7280;margin-bottom:28px;line-height:1.6}
+  .field{position:relative;margin-bottom:16px}
+  .field input{width:100%;padding:12px 16px;border:1px solid #e5e7eb;border-radius:10px;
+    font-size:15px;outline:none;transition:border-color .15s}
+  .field input:focus{border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+  .btn{width:100%;padding:13px;background:linear-gradient(135deg,#4f46e5,#7c3aed);
+    color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;
+    transition:opacity .15s}
+  .btn:hover{opacity:.9}
+  .error{background:#fef2f2;color:#dc2626;border:1px solid #fecaca;border-radius:8px;
+    padding:10px 14px;font-size:13px;margin-bottom:16px}
+  .lock{font-size:13px;color:#9ca3af;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="gate">
+  <div class="gate-icon">🏠</div>
+  <h1>Family Lighthouse</h1>
+  <p>This site is in private preview. Please enter the access password to continue.</p>
+  <?php if ($error): ?>
+  <div class="error">Incorrect password. Please try again.</div>
+  <?php endif; ?>
+  <form method="post" action="">
+    <input type="hidden" name="lhp_staging_redirect" value="<?php echo esc_attr($redirect); ?>">
+    <div class="field">
+      <input type="password" name="lhp_staging_pass" placeholder="Enter access password" autofocus required>
+    </div>
+    <button type="submit" class="btn">Enter Site</button>
+  </form>
+  <p class="lock">🔒 Private staging environment</p>
+</div>
+</body>
+</html><?php
     }
 
     static function handle_magic_login() {
@@ -66,6 +159,8 @@ class LH_Auth {
     }
 
     static function handle_redirects() {
+        // Do not redirect while in Elementor editor or preview
+        if ( ! empty( $_GET['elementor-preview'] ) || ( isset( $_GET['action'] ) && $_GET['action'] === 'elementor' ) ) return;
         if ( !is_page() ) return;
         $slug = get_post_field('post_name', get_queried_object_id());
         $role = self::current_role();
@@ -175,12 +270,27 @@ class LH_Auth {
 
             // Also check access_people entries (users added via Access & Unlock section)
             $access_people = get_post_meta($post_id,'_flp_access_people',true) ?: [];
-            foreach ( $access_people as $p ) {
+            foreach ( $access_people as &$p ) {
                 if ( (int)($p['user_id'] ?? 0) !== $user_id ) continue;
-                if ( ($p['status'] ?? '') === 'active' ) return true;
-                // view_after_death stays pending until manually activated
-                return false;
+                $priv   = $p['privilege'] ?? 'view_after_death';
+                $status = $p['status']    ?? 'pending';
+
+                if ( $priv === 'view_after_death' ) {
+                    // Active is only valid if EP approved a death certificate (death_doc_id is set).
+                    // If status is active but no death doc exists, the privilege was set directly
+                    // by old buggy code — self-heal the DB entry and deny access.
+                    if ( $status === 'active' && empty($p['death_doc_id']) ) {
+                        $p['status'] = 'pending';
+                        update_post_meta($post_id, '_flp_access_people', $access_people);
+                        return false;
+                    }
+                    return $status === 'active';
+                }
+
+                // view_anytime or unlock_all — active means immediate access
+                return $status === 'active';
             }
+            unset($p);
 
             return false;
         }

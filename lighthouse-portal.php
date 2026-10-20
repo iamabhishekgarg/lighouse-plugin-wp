@@ -3,29 +3,49 @@
  * Plugin Name:  Lighthouse Portal
  * Plugin URI:   https://lighthouse.reckoningitsol.com
  * Description:  Role-based frontend portal for Estate Planners and Parent/Family Members.
- * Version:      1.9.5
+ * Version:      1.9.6
  * Author:       Reckoning IT Solutions
  * Text Domain:  lighthouse-portal
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'LHP_VERSION',  '1.9.5' );
+define( 'LHP_VERSION',  '1.9.7' );
 define( 'LHP_DIR',      plugin_dir_path( __FILE__ ) );
 define( 'LHP_URL',      plugin_dir_url( __FILE__ ) );
 define( 'LHP_FILE',     __FILE__ );
+
+// ── Staging password gate ──────────────────────────────────────────
+// Set LHP_STAGING_ENABLED to true on staging, false on production.
+define( 'LHP_STAGING_ENABLED',  false );
+define( 'LHP_STAGING_PASSWORD', 'lighthouse2024' );
 
 require_once LHP_DIR . 'includes/class-lh-setup.php';
 require_once LHP_DIR . 'includes/class-lh-roles.php';
 require_once LHP_DIR . 'includes/class-lh-cpt.php';
 require_once LHP_DIR . 'includes/class-lh-auth.php';
+require_once LHP_DIR . 'includes/class-lh-email.php';
+require_once LHP_DIR . 'includes/class-lh-reminders.php';
+require_once LHP_DIR . 'includes/class-lh-admin.php';
+require_once LHP_DIR . 'includes/class-lh-files.php';
+require_once LHP_DIR . 'includes/class-lh-record.php';
+require_once LHP_DIR . 'includes/class-lh-access.php';
+require_once LHP_DIR . 'includes/class-lh-profile.php';
+require_once LHP_DIR . 'includes/class-lh-planner.php';
 require_once LHP_DIR . 'includes/class-lh-ajax.php';
 require_once LHP_DIR . 'includes/class-lh-shortcodes.php';
-require_once LHP_DIR . 'includes/class-lh-demo.php';
 require_once LHP_DIR . 'includes/class-flp-migration.php';
 
 // Extend nonce lifetime to 48 hours so long browser sessions don't expire mid-use
 add_filter( 'nonce_life', function() { return 48 * HOUR_IN_SECONDS; } );
+
+// Prevent Elementor Pro from enqueuing V4 packages whose base dependencies are not registered
+add_filter( 'elementor-pro/editor/v2/packages', function( $packages ) {
+    if ( class_exists( '\Elementor\Plugin' ) && ! \Elementor\Plugin::$instance->experiments->is_feature_active( 'e_atomic_elements' ) ) {
+        return [];
+    }
+    return $packages;
+} );
 
 register_activation_hook( LHP_FILE,   [ 'LH_Setup', 'activate'   ] );
 register_deactivation_hook( LHP_FILE, [ 'LH_Setup', 'deactivate' ] );
@@ -34,7 +54,8 @@ add_action( 'init', [ 'LH_Roles',      'register' ] );
 add_action( 'init', [ 'LH_CPT',        'register' ] );
 add_action( 'init', [ 'LH_Auth',       'init'     ] );
 add_action( 'init', [ 'LH_Shortcodes', 'init'     ] );
-add_action( 'init', [ 'LH_Demo',       'init'     ] );
+add_action( 'init', [ 'LH_Reminders',  'init'     ] );
+add_action( 'init', [ 'LH_Files',      'init'     ] );
 add_action( 'init', 'lhp_rewrite_rules' );
 add_action( 'init', 'lhp_check_rewrite_rules' );
 add_action( 'init', 'lhp_migrate_pages' );
@@ -64,8 +85,11 @@ function lhp_migrate_pages() {
         }
         update_option( 'flp_page_migrated', 1 );
     }
-    // Always ensure correct page template on portal pages
-    LH_Setup::fix_page_templates();
+    // Fix page templates once per version (not on every request)
+    if ( get_option( 'flp_tpl_fixed' ) !== LHP_VERSION ) {
+        LH_Setup::fix_page_templates();
+        update_option( 'flp_tpl_fixed', LHP_VERSION );
+    }
 }
 
 // Block non-admins from wp-login.php; redirect reset-password links to portal
@@ -94,6 +118,47 @@ add_action( 'login_init', function () {
         }
     }
 } );
+
+// Magic-link auto-login: ?lhp_al=TOKEN&uid=ID
+add_action( 'template_redirect', 'lhp_handle_magic_login', 5 );
+function lhp_handle_magic_login() {
+    if ( empty( $_GET['lhp_al'] ) || empty( $_GET['uid'] ) ) return;
+    $token = sanitize_text_field( $_GET['lhp_al'] );
+    $uid   = (int) $_GET['uid'];
+    if ( ! $uid || ! $token ) return;
+
+    $meta = get_user_meta( $uid, '_flp_magic_token', true );
+    $valid = is_array( $meta )
+        && isset( $meta['token'], $meta['expires'] )
+        && $meta['expires'] > time()
+        && hash_equals( $meta['token'], hash( 'sha256', $token ) );
+
+    if ( ! $valid ) {
+        wp_safe_redirect( lhp_page_url( 'login' ) . '?lhp_al_err=expired' );
+        exit;
+    }
+
+    // Consume token (single-use)
+    delete_user_meta( $uid, '_flp_magic_token' );
+
+    // Log in
+    wp_set_current_user( $uid );
+    wp_set_auth_cookie( $uid, false );
+
+    $user  = get_userdata( $uid );
+    $roles = $user ? (array) $user->roles : [];
+    if ( in_array( 'lighthouse_planner', $roles ) ) {
+        $redirect = home_url( '/planner-dashboard' );
+    } elseif ( in_array( 'lighthouse_delegated', $roles )
+               && !in_array( 'lighthouse_parent', $roles )
+               && !in_array( 'lighthouse_planner', $roles ) ) {
+        $redirect = home_url( '/delegated-dashboard' );
+    } else {
+        $redirect = home_url( '/dashboard' );
+    }
+    wp_safe_redirect( $redirect );
+    exit;
+}
 
 // Redirect old /attorney-dashboard (v1.3) to /planner-dashboard
 add_action( 'template_redirect', 'lhp_redirect_old_attorney_url' );
@@ -219,6 +284,7 @@ function lhp_handle_invite_page() {
     $ep_firm = get_user_meta( $ep_id, '_flp_firm_name', true );
     $logo_id = (int) get_user_meta( $ep_id, '_flp_logo_id', true );
     $logo    = $logo_id ? wp_get_attachment_url( $logo_id ) : '';
+    $logo_bg = get_user_meta( $ep_id, '_flp_logo_bg', true ) ?: 'light';
     $bio     = get_user_meta( $ep_id, '_flp_bio', true );
 
     add_filter( 'body_class', function( $classes ) {
@@ -236,98 +302,102 @@ function lhp_handle_invite_page() {
     }, 999 );
     // Hide OceanWP theme page header on invite route
     add_filter( 'ocean_display_page_header', '__return_false' );
-    add_action( 'wp_head', function() {
-        echo '<style id="lhp-invite-hide-chrome">' . "\n";
-        echo 'body.lhp-invite-page header, body.lhp-invite-page #masthead, body.lhp-invite-page #site-header,' . "\n";
-        echo 'body.lhp-invite-page .site-header, body.lhp-invite-page .elementor-location-header,' . "\n";
-        echo 'body.lhp-invite-page [data-elementor-type="header"], body.lhp-invite-page .main-navigation,' . "\n";
-        echo 'body.lhp-invite-page .top-bar, body.lhp-invite-page #top-bar { display: none !important; }' . "\n";
-        echo 'body.lhp-invite-page footer, body.lhp-invite-page #footer, body.lhp-invite-page #colophon,' . "\n";
-        echo 'body.lhp-invite-page .site-footer, body.lhp-invite-page .elementor-location-footer,' . "\n";
-        echo 'body.lhp-invite-page [data-elementor-type="footer"] { display: none !important; }' . "\n";
-        echo 'body.lhp-invite-page, body.lhp-invite-page html,' . "\n";
-        echo 'body.lhp-invite-page #outer-wrap, body.lhp-invite-page #wrap,' . "\n";
-        echo 'body.lhp-invite-page .site-content, body.lhp-invite-page #content' . "\n";
-        echo '{ padding-top: 0 !important; margin-top: 0 !important; background: #f1f5f9 !important; }' . "\n";
-        echo 'body.lhp-invite-page .lhp-brand-logo img { max-width:100%; max-height:48px; width:auto; height:auto; object-fit:contain; border-radius:0; }' . "\n";
-        echo 'body.lhp-invite-page .lhp-auth-form-header h2 { font-size:42px; }' . "\n";
-        echo 'body.lhp-invite-page .lhp-auth-form-header p { font-size:18px; font-weight:700; }' . "\n";
-        echo 'body.lhp-invite-page .lhp-brand-features li i.bi { display:inline-flex; align-items:center; justify-content:center; width:20px; font-size:18px; color:#a5b4fc; flex-shrink:0; }' . "\n";
-        echo '</style>' . "\n";
-    }, 9999 );
+    wp_enqueue_style(
+        'lhp-invite',
+        LHP_URL . 'assets/css/invite.css',
+        [],
+        LHP_VERSION
+    );
     get_header();
     ?>
-<div class="lhp-root">
-<div class="lhp-auth-center-wrap">
-<div class="lhp-auth-split">
+<div class="lhp-root lhp-invite-page">
+<div class="lhp-invite-wrap">
+<div class="lhp-invite-card">
 
-  <div class="lhp-auth-brand-panel">
-    <div class="lhp-auth-brand-inner">
-      <div class="lhp-brand-logo">
-        <?php if ($logo): ?>
-          <div style="max-width:160px;height:64px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12);border-radius:10px;padding:8px 14px">
-            <img src="<?php echo esc_url($logo); ?>" alt="<?php echo esc_attr($ep_firm ?: $ep_name); ?>" style="max-width:100%;max-height:48px;width:auto;height:auto;object-fit:contain;display:block">
-          </div>
-        <?php else: ?>
-          <i class="bi bi-building" style="font-size:1.75rem;margin-bottom:10px"></i>
-        <?php endif; ?>
-        <span><?php echo esc_html( $ep_firm ?: $ep_name ?: 'Family Lighthouse' ); ?></span>
-      </div>
-      <h1 class="lhp-brand-headline">You're Invited!</h1>
-      <p class="lhp-brand-sub"><?php echo esc_html($ep_name); ?><?php echo $ep_firm ? ' &middot; ' . esc_html($ep_firm) : ''; ?> has invited you to create your personal Family Lighthouse.</p>
-      <?php if ($bio): ?>
-        <div class="mt-3" style="background:rgba(255,255,255,.08);border-radius:10px;padding:.85rem 1rem;font-size:14px;line-height:1.6;border-left:3px solid rgba(255,255,255,.2);font-style:normal;color:#fff;font-weight:500"><?php echo esc_html($bio); ?></div>
+  <!-- ── Left panel ── -->
+  <div class="lhp-invite-left">
+
+    <div class="lhp-invite-logo-wrap">
+      <?php if ($logo): ?>
+        <div class="lhp-brand-logo-img-wrap lhp-logo-bg-<?php echo esc_attr($logo_bg); ?>" style="margin-bottom:12px">
+          <img src="<?php echo esc_url($logo); ?>" alt="<?php echo esc_attr($ep_firm ?: $ep_name); ?>">
+        </div>
+      <?php else: ?>
+        <div class="lhp-brand-logo-initials" style="margin-bottom:12px"><?php echo esc_html(strtoupper(substr($ep_firm ?: $ep_name, 0, 1))); ?></div>
       <?php endif; ?>
-      <ul class="lhp-brand-features mt-4">
-        <li><i class="bi bi-shield-check-fill" aria-hidden="true"></i> Bank-grade secure storage</li>
-        <li><i class="bi bi-file-earmark-heart-fill" aria-hidden="true"></i> Store letters, wishes &amp; keepsakes</li>
-        <li><i class="bi bi-lock-fill" aria-hidden="true"></i> You control who sees what</li>
-      </ul>
+      <p class="lhp-invite-firm-name"><?php echo esc_html($ep_firm ?: $ep_name ?: 'Family Lighthouse'); ?></p>
     </div>
+
+    <div class="lhp-invite-badge">
+      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16"><path d="M8 0c-.69 0-1.843.265-2.928.56-1.11.3-2.229.655-2.887.87a1.54 1.54 0 0 0-1.044 1.262c-.596 4.477.787 7.795 2.465 9.99a11.8 11.8 0 0 0 2.517 2.453c.386.273.744.482 1.048.625.28.132.581.24.829.24s.548-.108.829-.24a7 7 0 0 0 1.048-.625 11.8 11.8 0 0 0 2.517-2.453c1.678-2.195 3.061-5.513 2.465-9.99a1.54 1.54 0 0 0-1.044-1.263 62 62 0 0 0-2.887-.87C9.843.266 8.69 0 8 0"/></svg>
+      Personal Invitation
+    </div>
+
+    <h1 class="lhp-invite-headline">You're Invited!</h1>
+    <p class="lhp-invite-sub"><?php echo esc_html($ep_firm ?: $ep_name); ?> has invited you to create your personal Family Lighthouse.</p>
+
+    <?php if ($bio): ?>
+      <div class="lhp-invite-bio"><?php echo esc_html($bio); ?></div>
+    <?php endif; ?>
+
+    <ul class="lhp-invite-features">
+      <li>
+        <div class="lhp-invite-feat-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="#a5b4fc" viewBox="0 0 16 16"><path d="M8 0c-.69 0-1.843.265-2.928.56-1.11.3-2.229.655-2.887.87a1.54 1.54 0 0 0-1.044 1.262c-.596 4.477.787 7.795 2.465 9.99a11.8 11.8 0 0 0 2.517 2.453c.386.273.744.482 1.048.625.28.132.581.24.829.24s.548-.108.829-.24a7 7 0 0 0 1.048-.625 11.8 11.8 0 0 0 2.517-2.453c1.678-2.195 3.061-5.513 2.465-9.99a1.54 1.54 0 0 0-1.044-1.263 62 62 0 0 0-2.887-.87C9.843.266 8.69 0 8 0m2.146 5.146a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 1 1 .708-.708L7.5 7.793z"/></svg>
+        </div>
+        Bank-grade secure storage
+      </li>
+      <li>
+        <div class="lhp-invite-feat-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="#a5b4fc" viewBox="0 0 16 16"><path d="M4 0h5.293A1 1 0 0 1 10 .293L13.707 4a1 1 0 0 1 .293.707V14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2zm5.5 1.5v2a1 1 0 0 0 1 1h2l-3-3zM8 7.993c1.664-1.711 5.825 1.283 0 5.132-5.825-3.85-1.664-6.843 0-5.132z"/></svg>
+        </div>
+        Store letters, wishes &amp; keepsakes
+      </li>
+      <li>
+        <div class="lhp-invite-feat-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="#a5b4fc" viewBox="0 0 16 16"><path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2m3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2"/></svg>
+        </div>
+        You control who sees what
+      </li>
+    </ul>
+
   </div>
 
-  <div class="lhp-auth-form-panel">
-    <div class="lhp-auth-form-inner">
+  <!-- ── Right panel ── -->
+  <div class="lhp-invite-right">
+    <div class="lhp-invite-form-wrap">
 
-      <div class="lhp-auth-form-header">
-        <h2>Create Your Family Lighthouse</h2>
-        <p>Set up your secure family portal</p>
-      </div>
+      <h2>Create Your Family Lighthouse</h2>
+      <p class="lhp-invite-form-sub">Set up your secure family portal in minutes</p>
 
-      <div class="alert alert-danger d-none align-items-center gap-2" id="invite-error" role="alert">
-        <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
+      <div class="alert alert-danger d-none" id="invite-error" role="alert" style="border-radius:10px;font-size:13px">
         <span class="lhp-alert-msg"></span>
       </div>
-      <div class="alert alert-success d-none" id="invite-success"></div>
+      <div class="alert alert-success d-none" id="invite-success" style="border-radius:10px;font-size:13px"></div>
 
-      <!-- OTP verification pane (hidden until registration succeeds) -->
+      <!-- OTP verification pane -->
       <div id="invite-otp-pane" style="display:none">
-        <div class="lhp-auth-form-header">
-          <h2 style="display:flex;align-items:center;gap:.5rem"><i class="bi bi-envelope-check" style="color:var(--lhp-primary,#4f46e5)"></i> Verify Your Email</h2>
-          <p id="invite-otp-sub">Enter the 6-digit code we sent to your email</p>
-        </div>
-        <div class="alert alert-danger d-none align-items-center gap-2" id="invite-otp-error" role="alert">
-          <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
+        <h2 style="font-size:22px;margin-bottom:6px">Verify Your Email</h2>
+        <p class="lhp-invite-form-sub" id="invite-otp-sub">Enter the 6-digit code we sent to your email</p>
+        <div class="alert alert-danger d-none" id="invite-otp-error" role="alert" style="border-radius:10px;font-size:13px">
           <span class="lhp-alert-msg"></span>
         </div>
         <form id="invite-otp-form" novalidate>
           <input type="hidden" id="invite-pending-email" value="">
-          <div class="mb-4 text-center">
-            <label class="form-label fw-semibold d-block mb-3" for="invite-otp-code">Verification Code <span class="text-danger">*</span></label>
-            <input type="text" class="form-control text-center mx-auto" id="invite-otp-code"
+          <div class="lhp-invite-field" style="text-align:center">
+            <label for="invite-otp-code">Verification Code <span style="color:#ef4444">*</span></label>
+            <input type="text" class="lhp-invite-input" id="invite-otp-code"
                    placeholder="000000" maxlength="6" inputmode="numeric" pattern="\d{6}"
                    autocomplete="one-time-code"
-                   style="font-size:2rem;letter-spacing:.5rem;font-weight:700;max-width:220px">
-            <small class="text-muted d-block mt-2"><i class="bi bi-clock me-1"></i>Expires in 15 minutes</small>
+                   style="text-align:center;font-size:2rem;letter-spacing:.5rem;font-weight:700;max-width:220px;margin:0 auto">
+            <div style="font-size:12px;color:#9ca3af;margin-top:6px">Expires in 15 minutes</div>
           </div>
-          <div class="d-grid mt-2">
-            <button class="btn lhp-btn-primary-solid btn-lg" id="invite-otp-btn" type="submit">
-              <span class="btn-label"><i class="bi bi-check-circle me-2"></i>Verify &amp; Create My Lighthouse</span>
-              <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Verifying…</span>
-            </button>
-          </div>
-          <p class="text-center mt-3 mb-0">
-            <button type="button" id="invite-otp-back" class="btn btn-link text-muted p-0" style="font-size:13px;text-decoration:none"><i class="bi bi-arrow-left me-1"></i>Back to registration</button>
+          <button class="lhp-invite-submit" id="invite-otp-btn" type="submit" style="margin-top:4px">
+            <span class="btn-label">Verify &amp; Create My Family Lighthouse</span>
+            <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span> Verifying…</span>
+          </button>
+          <p style="text-align:center;margin-top:14px;margin-bottom:0">
+            <button type="button" id="invite-otp-back" style="background:none;border:none;font-size:13px;color:#6b7280;cursor:pointer;padding:0">← Back to registration</button>
           </p>
         </form>
       </div>
@@ -335,72 +405,75 @@ function lhp_handle_invite_page() {
       <form id="lhp-invite-form" novalidate>
         <input type="hidden" id="invite-token" value="<?php echo esc_attr(strtolower($token)); ?>">
 
-        <div class="mb-3">
-          <label class="form-label fw-semibold" for="invite-name">Full Name <span class="text-danger">*</span></label>
-          <div class="input-group">
-            <span class="input-group-text"><i class="bi bi-person"></i></span>
-            <input type="text" class="form-control" id="invite-name" placeholder="Your full name" required autocomplete="name">
+        <div class="lhp-invite-field">
+          <label for="invite-name">Full Name <span style="color:#ef4444">*</span></label>
+          <div class="lhp-invite-input-wrap">
+            <span class="lhp-invite-input-icon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16"><path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4m-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.029 10 8 10s-3.516.68-4.168 1.332c-.678.678-.83 1.418-.832 1.664z"/></svg></span>
+            <input type="text" class="lhp-invite-input" id="invite-name" placeholder="Your full name" required autocomplete="name">
           </div>
-          <div class="invalid-feedback" id="invite-name-err"></div>
+          <div class="lhp-invite-err" id="invite-name-err"></div>
         </div>
 
-        <div class="mb-3">
-          <label class="form-label fw-semibold" for="invite-email">Email <span class="text-danger">*</span></label>
-          <div class="input-group">
-            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
-            <input type="email" class="form-control" id="invite-email" value="<?php echo esc_attr($client_email); ?>" placeholder="your@email.com" required autocomplete="email">
+        <div class="lhp-invite-field">
+          <label for="invite-email">Email Address <span style="color:#ef4444">*</span></label>
+          <div class="lhp-invite-input-wrap">
+            <span class="lhp-invite-input-icon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16"><path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1zm13 2.383-4.708 2.825L15 11.105zm-.034 6.876-5.64-3.471L8 9.583l-1.326-.795-5.64 3.47A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.741M1 11.105l4.708-2.897L1 5.383z"/></svg></span>
+            <input type="email" class="lhp-invite-input" id="invite-email" value="<?php echo esc_attr($client_email); ?>" placeholder="your@email.com" required autocomplete="email">
           </div>
-          <div class="invalid-feedback" id="invite-email-err"></div>
+          <div class="lhp-invite-err" id="invite-email-err"></div>
         </div>
 
-        <div class="mb-3">
-          <label class="form-label fw-semibold" for="invite-phone">Phone</label>
-          <div class="input-group" style="flex-wrap:nowrap">
-            <span class="input-group-text" style="padding:0">
-              <select id="invite-country" class="lhp-country-select">
-                <option value="+1">US +1</option>
-                <option value="+44">UK +44</option>
-                <option value="+91">IN +91</option>
-                <option value="+61">AU +61</option>
-                <option value="+1-CA">CA +1</option>
-                <option value="+353">IE +353</option>
-                <option value="+64">NZ +64</option>
-              </select>
-            </span>
-            <input type="tel" class="form-control" id="invite-phone" placeholder="Phone number" autocomplete="tel">
+        <div class="lhp-invite-field">
+          <label for="invite-phone">Phone <span style="color:#9ca3af;font-weight:400;text-transform:none;font-size:11px">(optional)</span></label>
+          <div class="lhp-invite-input-wrap">
+            <span class="lhp-invite-input-icon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16"><path d="M3.654 1.328a.678.678 0 0 0-1.015-.063L1.605 2.3c-.483.484-.661 1.169-.45 1.77a17.6 17.6 0 0 0 4.168 6.608 17.6 17.6 0 0 0 6.608 4.168c.601.211 1.286.033 1.77-.45l1.034-1.034a.678.678 0 0 0-.063-1.015l-2.307-1.794a.68.68 0 0 0-.58-.122l-2.19.547a1.75 1.75 0 0 1-1.657-.459L5.482 8.062a1.75 1.75 0 0 1-.46-1.657l.548-2.19a.68.68 0 0 0-.122-.58z"/></svg></span>
+            <input type="tel" class="lhp-invite-input" id="invite-phone" placeholder="Phone number" autocomplete="tel">
           </div>
-          <div class="invalid-feedback" id="invite-phone-err"></div>
+          <div class="lhp-invite-err" id="invite-phone-err"></div>
         </div>
 
-        <div class="mb-3">
-          <label class="form-label fw-semibold" for="invite-pass">Create Password <span class="text-danger">*</span></label>
-          <div class="input-group">
-            <span class="input-group-text"><i class="bi bi-lock"></i></span>
-            <input type="password" class="form-control" id="invite-pass" placeholder="At least 8 characters" minlength="8" autocomplete="new-password" required>
-            <button class="btn btn-outline-secondary lhp-toggle-pass" type="button" data-target="invite-pass" tabindex="-1" aria-label="Show/hide password"><i class="bi bi-eye" aria-hidden="true"></i></button>
+        <div class="lhp-invite-field">
+          <label for="invite-pass">Create Password <span style="color:#ef4444">*</span></label>
+          <div class="lhp-invite-pass-wrap lhp-invite-input-wrap">
+            <span class="lhp-invite-input-icon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16"><path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2m3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2"/></svg></span>
+            <input type="password" class="lhp-invite-input" id="invite-pass" placeholder="At least 8 characters" minlength="8" autocomplete="new-password" required>
+            <button type="button" id="invite-pass-toggle" tabindex="-1" aria-label="Show/hide password">
+              <svg id="invite-eye-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z"/><path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0"/></svg>
+            </button>
           </div>
-          <div class="invalid-feedback" id="invite-pass-err"></div>
+          <div class="lhp-invite-err" id="invite-pass-err"></div>
           <div class="lhp-pass-strength mt-1" id="invite-pass-strength" style="display:none">
             <div class="lhp-pass-strength-bar"><div class="lhp-pass-strength-fill" id="invite-strength-fill"></div></div>
             <small id="invite-strength-label" class="text-muted" aria-live="polite"></small>
           </div>
         </div>
 
-        <p class="lhp-legal-note text-center mb-3" style="font-size:12px">
-          <i class="bi bi-shield-lock text-muted" aria-hidden="true"></i>
-          This Lighthouse is not a will and is not a legal document.
-        </p>
-        <div class="d-grid">
-          <button class="btn lhp-btn-primary-solid btn-lg" id="invite-submit-btn" type="submit">
-            <span class="btn-label"><i class="bi bi-check-circle me-2"></i>Create My Lighthouse</span>
-            <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Creating…</span>
-          </button>
+        <div class="lhp-invite-legal">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#9ca3af" viewBox="0 0 16 16" style="flex-shrink:0"><path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2m3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2"/></svg>
+          This Family Lighthouse is not a will and is not a legal document.
         </div>
 
-        <div class="d-flex align-items-center justify-content-center gap-3 mt-4 pt-3" style="border-top:1px solid #e2e8f0">
-          <small class="text-muted d-flex align-items-center gap-1"><i class="bi bi-shield-lock-fill" aria-hidden="true"></i> 256-bit Encrypted</small>
-          <small class="text-muted d-flex align-items-center gap-1"><i class="bi bi-incognito" aria-hidden="true"></i> Private</small>
-          <small class="text-muted d-flex align-items-center gap-1"><i class="bi bi-cloud-check-fill" aria-hidden="true"></i> Always yours</small>
+        <button class="lhp-invite-submit" id="invite-submit-btn" type="submit">
+          <span class="btn-label">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" style="flex-shrink:0"><path d="M8 0c-.69 0-1.843.265-2.928.56-1.11.3-2.229.655-2.887.87a1.54 1.54 0 0 0-1.044 1.262c-.596 4.477.787 7.795 2.465 9.99a11.8 11.8 0 0 0 2.517 2.453c.386.273.744.482 1.048.625.28.132.581.24.829.24s.548-.108.829-.24a7 7 0 0 0 1.048-.625 11.8 11.8 0 0 0 2.517-2.453c1.678-2.195 3.061-5.513 2.465-9.99a1.54 1.54 0 0 0-1.044-1.263 62 62 0 0 0-2.887-.87C9.843.266 8.69 0 8 0m2.146 5.146a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 1 1 .708-.708L7.5 7.793z"/></svg>
+            Create My Family Lighthouse
+          </span>
+          <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span> Creating…</span>
+        </button>
+
+        <div class="lhp-invite-trust">
+          <span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="#9ca3af" viewBox="0 0 16 16"><path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2m3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2"/></svg>
+            256-bit Encrypted
+          </span>
+          <span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="#9ca3af" viewBox="0 0 16 16"><path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4m-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.029 10 8 10s-3.516.68-4.168 1.332c-.678.678-.83 1.418-.832 1.664z"/></svg>
+            Private
+          </span>
+          <span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="#9ca3af" viewBox="0 0 16 16"><path d="M4.406 3.342A5.53 5.53 0 0 1 8 2c2.69 0 4.923 2 5.166 4.579C14.758 6.804 16 8.137 16 9.773 16 11.569 14.502 13 12.687 13H3.781C1.708 13 0 11.366 0 9.318c0-1.763 1.266-3.223 2.942-3.593.143-.863.698-1.723 1.464-2.383"/></svg>
+            Always yours
+          </span>
         </div>
       </form>
 
@@ -411,14 +484,15 @@ function lhp_handle_invite_page() {
 </div>
 </div>
 <script>
-document.querySelectorAll('.lhp-toggle-pass').forEach(function(btn){
-  btn.addEventListener('click', function(){
-    var inp = document.getElementById(this.getAttribute('data-target'));
-    if(!inp) return;
-    var show = inp.type === 'password';
-    inp.type = show ? 'text' : 'password';
-    this.innerHTML = show ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
-  });
+/* eye SVGs */
+var eyeOpen = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z"/><path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0"/></svg>';
+var eyeSlash = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M13.359 11.238C15.06 9.72 16 8 16 8s-3-5.5-8-5.5a7 7 0 0 0-2.79.588l.77.771A6 6 0 0 1 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755q-.247.248-.517.486z"/><path d="M11.297 9.176a3.5 3.5 0 0 0-4.474-4.474l.823.823a2.5 2.5 0 0 1 2.829 2.829zm-2.943 1.299.822.822a3.5 3.5 0 0 1-4.474-4.474l.823.823a2.5 2.5 0 0 0 2.829 2.829"/><path d="M3.35 5.47q-.27.238-.518.487A13 13 0 0 0 1.172 8l.195.288c.335.48.83 1.12 1.465 1.755C4.121 11.332 5.881 12.5 8 12.5c.716 0 1.39-.133 2.02-.36l.77.772A7 7 0 0 1 8 13.5C3 13.5 0 8 0 8s.939-1.721 2.641-3.238l.708.709zm10.296 8.884-12-12 .708-.708 12 12z"/></svg>';
+(document.getElementById('invite-pass-toggle') || {addEventListener:function(){}}).addEventListener('click', function(){
+  var inp = document.getElementById('invite-pass');
+  if (!inp) return;
+  var show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  this.innerHTML = show ? eyeSlash : eyeOpen;
 });
 (function(){
   var token = document.getElementById('invite-token').value;
@@ -473,7 +547,7 @@ document.querySelectorAll('.lhp-toggle-pass').forEach(function(btn){
   function showAlert(msg) {
     var el = document.getElementById('invite-error');
     el.querySelector('.lhp-alert-msg').textContent = msg;
-    el.classList.remove('d-none'); el.classList.add('d-flex');
+    el.classList.remove('d-none');
   }
 
   form.addEventListener('submit', function(e) {
@@ -481,8 +555,7 @@ document.querySelectorAll('.lhp-toggle-pass').forEach(function(btn){
     var name = fields.name.el.value.trim();
     var email = fields.email.el.value.trim();
     var phoneRaw = fields.phone.el.value.trim();
-    var country = document.getElementById('invite-country').value;
-    var phone = (country + ' ' + phoneRaw).trim();
+    var phone = phoneRaw;
     var pass = fields.pass.el.value;
     var hasErr = false;
 
@@ -547,7 +620,7 @@ document.querySelectorAll('.lhp-toggle-pass').forEach(function(btn){
     var pendingEmail = document.getElementById('invite-pending-email').value;
     if (!otpVal || otpVal.length !== 6 || !/^\d{6}$/.test(otpVal)) {
       otpErrEl.querySelector('.lhp-alert-msg').textContent = 'Please enter the 6-digit code.';
-      otpErrEl.classList.remove('d-none'); otpErrEl.classList.add('d-flex');
+      otpErrEl.classList.remove('d-none');
       return;
     }
     otpBtn.classList.add('lhp-btn-saving');
@@ -563,14 +636,14 @@ document.querySelectorAll('.lhp-toggle-pass').forEach(function(btn){
       .then(function(r){ return r.json(); })
       .then(function(r){
         if (r.success) {
-          document.getElementById('invite-otp-pane').innerHTML = '<div style="text-align:center;padding:2rem 1rem"><div style="width:80px;height:80px;border-radius:50%;background:#d1fae5;display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem"><i class="bi bi-check-circle-fill text-success" style="font-size:2.5rem"></i></div><h4 class="fw-bold mb-2">Email Verified!</h4><p class="text-muted mb-0">Your Family Lighthouse is ready. Redirecting…</p><div class="mt-3"><div class="spinner-border spinner-border-sm text-primary"></div></div></div>';
+          document.getElementById('invite-otp-pane').innerHTML = '<div style="text-align:center;padding:2rem 1rem"><div style="width:80px;height:80px;border-radius:50%;background:#d1fae5;display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem"><svg xmlns=\'http://www.w3.org/2000/svg\' width=\'40\' height=\'40\' fill=\'#16a34a\' viewBox=\'0 0 16 16\'><path d=\'M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z\'/></svg></div><h4 style=\'font-weight:800;margin-bottom:6px\'>Email Verified!</h4><p style=\'color:#6b7280;margin:0\'>Your Family Lighthouse is ready. Redirecting…</p><div style=\'margin-top:14px\'><div class=\'spinner-border spinner-border-sm text-primary\'></div></div></div>';
           setTimeout(function(){ window.location.href = r.data.redirect; }, 1500);
         } else {
           otpBtn.classList.remove('lhp-btn-saving');
           otpBtn.querySelector('.btn-label').classList.remove('d-none');
           otpBtn.querySelector('.btn-loading').classList.add('d-none');
           otpErrEl.querySelector('.lhp-alert-msg').textContent = r.data || 'Verification failed.';
-          otpErrEl.classList.remove('d-none'); otpErrEl.classList.add('d-flex');
+          otpErrEl.classList.remove('d-none');
         }
       })
       .catch(function(){
@@ -578,7 +651,7 @@ document.querySelectorAll('.lhp-toggle-pass').forEach(function(btn){
         otpBtn.querySelector('.btn-label').classList.remove('d-none');
         otpBtn.querySelector('.btn-loading').classList.add('d-none');
         otpErrEl.querySelector('.lhp-alert-msg').textContent = 'Network error. Please try again.';
-        otpErrEl.classList.remove('d-none'); otpErrEl.classList.add('d-flex');
+        otpErrEl.classList.remove('d-none');
       });
   });
 
@@ -701,7 +774,7 @@ body.lhp-ep-welcome-page .lhp-root button.lhp-ep-tab.lhp-ep-tab-active{color:#ff
   <div class="lhp-auth-brand-panel">
     <div class="lhp-auth-brand-inner">
 
-      <!-- OurLighthouse identity -->
+      <!-- Our Family Lighthouse identity -->
       <div class="lhp-brand-logo">
         <i class="bi bi-house-heart-fill" style="font-size:2.25rem;color:#fff;filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))"></i>
         <span>Family Lighthouse</span>
@@ -728,7 +801,7 @@ body.lhp-ep-welcome-page .lhp-root button.lhp-ep-tab.lhp-ep-tab-active{color:#ff
 
       <h1 class="lhp-brand-headline" style="margin-top:1.5rem">Welcome!</h1>
       <p class="lhp-brand-sub">
-        Your gateway to a secure, organised Lighthouse — presented by
+        Your gateway to a secure, organised Family Lighthouse — presented by
         <strong><?php echo esc_html( $brand_name ); ?></strong> and Family Lighthouse.
       </p>
 
@@ -805,11 +878,11 @@ body.lhp-ep-welcome-page .lhp-root button.lhp-ep-tab.lhp-ep-tab-active{color:#ff
           </div>
           <p class="lhp-legal-note text-center mb-3" style="font-size:12px">
             <i class="bi bi-shield-lock text-muted" aria-hidden="true"></i>
-            This Lighthouse is not a will and is not a legal document.
+            This Family Lighthouse is not a will and is not a legal document.
           </p>
           <div class="d-grid">
             <button class="btn lhp-btn-primary-solid btn-lg" id="ep-register-btn" type="submit">
-              <span class="btn-label"><i class="bi bi-check-circle me-2"></i>Create My Lighthouse</span>
+              <span class="btn-label"><i class="bi bi-check-circle me-2"></i>Create My Family Lighthouse</span>
               <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Creating…</span>
             </button>
           </div>
@@ -843,7 +916,7 @@ body.lhp-ep-welcome-page .lhp-root button.lhp-ep-tab.lhp-ep-tab-active{color:#ff
           </div>
           <div class="d-grid mt-2">
             <button class="btn lhp-btn-primary-solid btn-lg" id="ep-otp-btn" type="submit">
-              <span class="btn-label"><i class="bi bi-check-circle me-2"></i>Verify &amp; Create My Lighthouse</span>
+              <span class="btn-label"><i class="bi bi-check-circle me-2"></i>Verify & Create My Family Lighthouse</span>
               <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Verifying…</span>
             </button>
           </div>
@@ -1431,7 +1504,7 @@ function lhp_footer_inline() {
     $config = lhp_get_config();
     ?>
 <script id="lhp-inline-config">
-/* Lighthouse Portal — inline config (uncacheable) */
+/* Family Lighthouse Portal — inline config (uncacheable) */
 (function(){
     var cfg = <?php echo wp_json_encode( $config ); ?>;
 

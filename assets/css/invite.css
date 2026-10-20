@@ -1,0 +1,368 @@
+/* ── Invite page chrome reset ── */
+body.lhp-invite-page header,
+body.lhp-invite-page #masthead,
+body.lhp-invite-page #site-header,
+body.lhp-invite-page .site-header,
+body.lhp-invite-page .elementor-location-header,
+body.lhp-invite-page [data-elementor-type="header"],
+body.lhp-invite-page .main-navigation,
+body.lhp-invite-page .top-bar,
+body.lhp-invite-page #top-bar { display: none !important; }
+
+body.lhp-invite-page footer,
+body.lhp-invite-page #footer,
+body.lhp-invite-page #colophon,
+body.lhp-invite-page .site-footer,
+body.lhp-invite-page .elementor-location-footer,
+body.lhp-invite-page [data-elementor-type="footer"] { display: none !important; }
+
+body.lhp-invite-page,
+body.lhp-invite-page html,
+body.lhp-invite-page #outer-wrap,
+body.lhp-invite-page #wrap,
+body.lhp-invite-page .site-content,
+body.lhp-invite-page #content {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+    background: #f1f5f9 !important;
+}
+
+body.lhp-invite-page .lhp-auth-form-header h2 { font-size: 42px; }
+body.lhp-invite-page .lhp-auth-form-header p { font-size: 18px; font-weight: 700; }
+
+/* ── Modern invite page overrides ── */
+.lhp-invite-wrap {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px;
+    background: linear-gradient(135deg, #f0f4ff 0%, #e8eeff 50%, #f5f0ff 100%);
+}
+
+.lhp-invite-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: min(1060px, 100%);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 32px 80px rgba(79, 70, 229, .18), 0 8px 32px rgba(0, 0, 0, .08);
+}
+
+/* Left panel */
+.lhp-invite-left {
+    background: linear-gradient(155deg, #1e1b4b 0%, #2d2a7a 40%, #3730a3 75%, #4338ca 100%);
+    padding: 52px 44px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+}
+
+.lhp-invite-left::before {
+    content: "";
+    position: absolute;
+    top: -80px;
+    right: -80px;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(165, 180, 252, .18) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+.lhp-invite-left::after {
+    content: "";
+    position: absolute;
+    bottom: -60px;
+    left: -60px;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(99, 102, 241, .15) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+.lhp-invite-logo-wrap {
+    margin-bottom: 40px;
+    position: relative;
+    z-index: 1;
+}
+
+.lhp-invite-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, .12);
+    border: 1px solid rgba(255, 255, 255, .2);
+    border-radius: 100px;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, .85);
+    margin-bottom: 20px;
+    backdrop-filter: blur(8px);
+}
+
+.lhp-invite-headline {
+    font-size: clamp(32px, 4vw, 46px);
+    font-weight: 900;
+    color: #fff !important;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    margin: 0 0 16px;
+    position: relative;
+    z-index: 1;
+}
+
+.lhp-invite-sub {
+    font-size: 15px;
+    color: rgba(255, 255, 255, .65);
+    line-height: 1.7;
+    margin: 0 0 20px !important;
+    position: relative;
+    z-index: 1;
+    max-width: 340px;
+}
+
+.lhp-invite-bio {
+    background: rgba(255, 255, 255, .08);
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, .9);
+    font-weight: 500;
+    margin-bottom: 28px;
+    position: relative;
+    z-index: 1;
+}
+
+.lhp-invite-features {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: relative;
+    z-index: 1;
+}
+
+.lhp-invite-features li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    color: rgba(255, 255, 255, .85);
+    font-weight: 500;
+}
+
+.lhp-invite-feat-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(165, 180, 252, .2);
+    border: 1px solid rgba(165, 180, 252, .25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* Right panel */
+.lhp-invite-right {
+    background: #fff;
+    padding: 52px 48px;
+    display: flex;
+    align-items: center;
+}
+
+.lhp-invite-form-wrap {
+    width: 100%;
+    max-width: 400px;
+}
+
+.lhp-invite-right h2 {
+    font-size: 26px;
+    font-weight: 800;
+    color: #0f0f1a;
+    letter-spacing: -0.02em;
+    margin: 0 0 6px;
+}
+
+.lhp-invite-right .lhp-invite-form-sub {
+    font-size: 14px;
+    color: #6b7280;
+    margin: 0 0 28px;
+}
+
+.lhp-invite-field { margin-bottom: 18px; }
+
+.lhp-invite-field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #374151;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    margin-bottom: 8px;
+}
+
+/* field icon wrapper */
+.lhp-invite-input-wrap {
+    position: relative !important;
+    display: block !important;
+}
+
+.lhp-invite-input-icon {
+    position: absolute !important;
+    left: 14px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    color: #6366f1 !important;
+    display: flex !important;
+    align-items: center !important;
+    pointer-events: none !important;
+    z-index: 2 !important;
+}
+
+.lhp-invite-input-icon svg { display: block !important; }
+
+.lhp-invite-input {
+    width: 100% !important;
+    height: 48px !important;
+    border: 1.5px solid #e5e7eb !important;
+    border-radius: 10px !important;
+    padding: 0 16px 0 44px !important;
+    font-size: 14px !important;
+    color: #111 !important;
+    background: #fafafa !important;
+    transition: border-color .15s, box-shadow .15s !important;
+    outline: none !important;
+    box-sizing: border-box !important;
+    -webkit-appearance: none !important;
+    box-shadow: none !important;
+}
+
+.lhp-invite-input:focus {
+    border-color: #6366f1 !important;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, .12) !important;
+    background: #fff !important;
+}
+
+.lhp-invite-input::placeholder { color: #9ca3af !important; }
+
+.lhp-invite-input.is-invalid {
+    border-color: #ef4444 !important;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, .1) !important;
+}
+
+/* password: left icon + right toggle */
+.lhp-invite-pass-wrap {
+    position: relative !important;
+    display: block !important;
+}
+
+.lhp-invite-pass-wrap .lhp-invite-input {
+    padding-left: 44px !important;
+    padding-right: 46px !important;
+}
+
+#invite-pass-toggle,
+#invite-pass-toggle:hover,
+#invite-pass-toggle:focus,
+#invite-pass-toggle:active {
+    position: absolute !important;
+    right: 12px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 24px !important;
+    height: 24px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    color: #9ca3af !important;
+    border-radius: 0 !important;
+}
+
+#invite-pass-toggle:hover { color: #6366f1 !important; }
+
+.lhp-invite-err {
+    display: none;
+    font-size: 12px;
+    color: #ef4444;
+    margin-top: 5px;
+}
+
+.lhp-invite-legal {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 12px;
+    color: #6b7280;
+    margin-bottom: 20px;
+}
+
+.lhp-invite-submit {
+    width: 100%;
+    height: 50px;
+    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    letter-spacing: -.01em;
+    transition: opacity .15s, transform .1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.lhp-invite-submit:hover { opacity: .92; transform: translateY(-1px); }
+.lhp-invite-submit:active { transform: translateY(0); }
+
+.lhp-invite-trust {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.lhp-invite-trust span {
+    font-size: 11px;
+    color: #9ca3af;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 500;
+}
+
+.lhp-invite-trust svg { flex-shrink: 0; }
+
+.lhp-invite-firm-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    margin: 0;
+    letter-spacing: -.01em;
+}

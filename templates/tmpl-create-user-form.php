@@ -24,7 +24,7 @@
   <div class="mt-4">
     <button class="btn lhp-btn-primary-solid" id="lhp-inline-create-user">
       <span class="btn-label"><i class="bi bi-check-circle me-2"></i>Create User &amp; Send Invite</span>
-      <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Creating…</span>
+      <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span>
     </button>
   </div>
 </div>
