@@ -149,9 +149,14 @@ if ($planner_id) {
               <input class="form-check-input" type="checkbox" role="switch" id="ppar-reminders" checked>
               <label class="form-check-label" for="ppar-reminders"><strong>Email reminders</strong><span>Send me a friendly reminder every 15 days until my first sections are filled in</span></label>
             </div>
-            <button class="btn lhp-btn-primary-solid" id="lhp-save-pprofile"><i class="bi bi-check-circle me-2"></i>Save Profile</button>
-            <button class="btn btn-outline-secondary btn-sm ms-2" id="lhp-show-pass-form"><i class="bi bi-key-fill me-1"></i>Change Password</button>
-            <button class="btn btn-outline-danger btn-sm ms-2" id="lhp-delete-my-account"><i class="bi bi-trash me-1"></i>Delete My Account</button>
+            <div class="lhp-profile-actions">
+              <button class="btn lhp-btn-primary-solid" id="lhp-save-pprofile"><i class="bi bi-check-circle me-2"></i>Save Profile</button>
+              <button class="btn btn-outline-secondary" id="lhp-show-pass-form"><i class="bi bi-key-fill me-2"></i>Change Password</button>
+            </div>
+            <div class="lhp-profile-danger">
+              <span>No longer need your account?</span>
+              <button class="btn btn-link lhp-danger-link" id="lhp-delete-my-account"><i class="bi bi-trash me-1"></i>Delete My Account</button>
+            </div>
 
             <div id="ppar-pass-form" style="display:none">
               <hr class="my-3">

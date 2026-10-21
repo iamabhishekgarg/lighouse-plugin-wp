@@ -3654,9 +3654,19 @@
 #lhp-who-can-see-modal .table { font-size: 16px; }
 
 /* ── Larger, clearer on/off switch (My Profile reminders) ── */
-.lhp-big-switch { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; padding-left: 16px !important; background: #F3F6FF; border: 1px solid #D6DFFF; border-radius: 12px; }
-.lhp-big-switch .form-check-input { float: none; margin: 2px 0 0 !important; width: 3.2em !important; height: 1.75em !important; flex: 0 0 auto; cursor: pointer; border: 2px solid #8C98C9; background-color: #fff; }
+.lhp-big-switch { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; padding-left: 16px !important; background: #F3F6FF; border: 1px solid #D6DFFF; border-radius: 12px; }
+.lhp-big-switch .form-check-input { float: none; margin: 1px 0 0 !important; width: 2.6em !important; height: 1.4em !important; flex: 0 0 auto; cursor: pointer; border: 2px solid #8C98C9; background-color: #fff; }
 .lhp-big-switch .form-check-input:checked { background-color: #3A7DFF; border-color: #3A7DFF; }
 .lhp-big-switch .form-check-input:focus { box-shadow: 0 0 0 4px rgba(58,125,255,.2); }
 .lhp-big-switch .form-check-label { cursor: pointer; font-size: 15px; line-height: 1.45; color: #2B2F4A; }
 .lhp-big-switch .form-check-label strong { display: block; font-size: 16px; color: #161C52; margin-bottom: 2px; }
+
+/* ── My Profile actions: one tidy row, delete set apart ── */
+.lhp-profile-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.lhp-profile-actions .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 10px 22px; border-radius: 12px; font-size: 15px; font-weight: 600; margin: 0 !important; }
+.lhp-profile-actions .btn-outline-secondary { color: #161C52; border: 1.5px solid #D6DCEB; background: #fff; }
+.lhp-profile-actions .btn-outline-secondary:hover { background: #F3F6FF; border-color: #3A7DFF; color: #161C52; }
+.lhp-profile-danger { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 22px; padding-top: 16px; border-top: 1px solid #EEF0F6; font-size: 14px; color: #6B7090; }
+.lhp-profile-danger .btn.lhp-danger-link, .lhp-profile-danger .btn.lhp-danger-link i { color: #C0392B !important; font-size: 14px; font-weight: 600; text-decoration: none; padding: 6px 10px; border-radius: 8px; }
+.lhp-profile-danger .btn.lhp-danger-link:hover { background: #FDECEA; color: #A93226; }
+@media (max-width: 575px) { .lhp-profile-actions .btn { flex: 1 1 100%; } }
