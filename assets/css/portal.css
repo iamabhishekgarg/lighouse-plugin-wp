@@ -3641,14 +3641,22 @@
 .lhp-field-help { background: #FFF8E6; border: 1px solid #F5D98B; border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; font-size: 15px; line-height: 1.5; color: #3D3215; }
 .lhp-field-help i { color: #C58A00; }
 
-/* ── Dashboard progress bar ── */
-.lhp-progress { background: #fff; border: 1px solid #E3E8F5; border-radius: 14px; padding: 16px 20px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(22,28,82,.05); }
-.lhp-progress-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
-.lhp-progress-title { font-weight: 700; font-size: 16px; color: #161C52; }
-.lhp-progress-pct { font-weight: 800; font-size: 22px; color: #3A7DFF; }
-.lhp-progress-track { height: 14px; background: #EEF2FB; border-radius: 999px; overflow: hidden; }
+/* ── Dashboard progress bar (compact) ── */
+.lhp-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; background: #fff; border: 1px solid #E3E8F5; border-radius: 12px; padding: 10px 16px; margin-bottom: 12px; }
+.lhp-progress-head { display: contents; }
+.lhp-progress-title { order: 1; font-weight: 600; font-size: 14px; color: #484A61; }
+.lhp-progress-track { order: 2; flex: 1 1 200px; height: 8px; background: #EEF2FB; border-radius: 999px; overflow: hidden; }
 .lhp-progress-fill { height: 100%; background: linear-gradient(90deg, #3A7DFF, #6528F7); border-radius: 999px; transition: width .6s ease; }
 .lhp-progress-fill.is-complete { background: linear-gradient(90deg, #16A34A, #36D462); }
-.lhp-progress-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin-top: 8px; font-size: 14px; color: #484A61; }
-.lhp-progress-foot span:first-child { font-weight: 600; color: #161C52; }
+.lhp-progress-pct { order: 3; font-weight: 700; font-size: 14px; color: #3A7DFF; white-space: nowrap; }
+.lhp-progress-foot { order: 4; flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 13px; color: #6B7090; }
+.lhp-progress-foot span:first-child { font-weight: 600; color: #484A61; }
 #lhp-who-can-see-modal .table { font-size: 16px; }
+
+/* ── Larger, clearer on/off switch (My Profile reminders) ── */
+.lhp-big-switch { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; padding-left: 16px !important; background: #F3F6FF; border: 1px solid #D6DFFF; border-radius: 12px; }
+.lhp-big-switch .form-check-input { float: none; margin: 2px 0 0 !important; width: 3.2em !important; height: 1.75em !important; flex: 0 0 auto; cursor: pointer; border: 2px solid #8C98C9; background-color: #fff; }
+.lhp-big-switch .form-check-input:checked { background-color: #3A7DFF; border-color: #3A7DFF; }
+.lhp-big-switch .form-check-input:focus { box-shadow: 0 0 0 4px rgba(58,125,255,.2); }
+.lhp-big-switch .form-check-label { cursor: pointer; font-size: 15px; line-height: 1.45; color: #2B2F4A; }
+.lhp-big-switch .form-check-label strong { display: block; font-size: 16px; color: #161C52; margin-bottom: 2px; }

@@ -145,9 +145,9 @@ if ($planner_id) {
             <div class="mb-3"><label class="form-label fw-semibold" for="ppar-name">Full Name</label><div class="input-group"><span class="input-group-text"><i class="bi bi-person"></i></span><input type="text" class="form-control" id="ppar-name"></div></div>
             <div class="mb-3"><label class="form-label fw-semibold" for="ppar-email">Email <small class="text-muted">(read only)</small></label><div class="input-group"><span class="input-group-text"><i class="bi bi-envelope"></i></span><input type="email" class="form-control" id="ppar-email" readonly></div></div>
             <div class="mb-3"><label class="form-label fw-semibold" for="ppar-phone">Phone</label><div class="input-group"><span class="input-group-text"><i class="bi bi-telephone"></i></span><input type="tel" class="form-control" id="ppar-phone"></div></div>
-            <div class="form-check form-switch mb-3">
+            <div class="form-check form-switch lhp-big-switch mb-3">
               <input class="form-check-input" type="checkbox" role="switch" id="ppar-reminders" checked>
-              <label class="form-check-label" for="ppar-reminders">Send me a friendly email reminder every few weeks until my first sections are filled in</label>
+              <label class="form-check-label" for="ppar-reminders"><strong>Email reminders</strong><span>Send me a friendly reminder every 15 days until my first sections are filled in</span></label>
             </div>
             <button class="btn lhp-btn-primary-solid" id="lhp-save-pprofile"><i class="bi bi-check-circle me-2"></i>Save Profile</button>
             <button class="btn btn-outline-secondary btn-sm ms-2" id="lhp-show-pass-form"><i class="bi bi-key-fill me-1"></i>Change Password</button>
