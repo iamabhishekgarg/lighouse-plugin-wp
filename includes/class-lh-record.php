@@ -270,15 +270,22 @@ class LH_Record
             wp_send_json_error('Owner is required for row ' . ($i + 1) . '.');
         }
       }
-      // Personal items: an item's photo/file must be a file uploaded to this record
+      // Personal items: each item can have several photos/files; each must be a file uploaded to this record
       if ($sec === 'personal_items' && is_array($val)) {
         foreach ($val as &$row) {
           if (!is_array($row)) continue;
-          $fid = intval($row['file_id'] ?? 0);
-          if ($fid && (int) wp_get_post_parent_id($fid) !== (int) $post_id) $fid = 0;
-          $row['file_id']   = $fid ? (string) $fid : '';
-          $row['file_name'] = $fid ? sanitize_text_field($row['file_name'] ?? '') : '';
-          $row['file_type'] = $fid ? sanitize_mime_type($row['file_type'] ?? '') : '';
+          $in = $row['files'] ?? [];
+          if (is_string($in)) $in = json_decode($in, true) ?: [];
+          if (!$in && !empty($row['file_id'])) $in = [['id' => $row['file_id'], 'name' => $row['file_name'] ?? '', 'type' => $row['file_type'] ?? '']];
+          $files = []; $seen = [];
+          foreach ((array) $in as $f) {
+            $fid = intval(is_array($f) ? ($f['id'] ?? 0) : 0);
+            if (!$fid || isset($seen[$fid]) || (int) wp_get_post_parent_id($fid) !== (int) $post_id) continue;
+            $seen[$fid] = true;
+            $files[] = ['id' => (string) $fid, 'name' => sanitize_text_field($f['name'] ?? ''), 'type' => sanitize_mime_type($f['type'] ?? '')];
+          }
+          $row['files'] = $files;
+          unset($row['file_id'], $row['file_name'], $row['file_type']);
         }
         unset($row);
       }

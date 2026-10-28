@@ -3633,7 +3633,7 @@
   display: inline-flex !important; align-items: center; justify-content: center; width: 22px !important; height: 22px !important;
   min-width: 0 !important; min-height: 0 !important; margin: 0 0 0 4px !important; padding: 0 !important;
   border: 0 !important; border-radius: 50% !important; background: transparent !important; box-shadow: none !important;
-  color: #3A7DFF !important; font-size: 16px !important; line-height: 1 !important; vertical-align: middle; cursor: help;
+  color: #3A7DFF !important; font-size: 16px !important; line-height: 1 !important; vertical-align: middle; cursor: default;
 }
 #section-modal-body .lhp-help:hover { background: #EEF3FF !important; }
 .lhp-help:focus-visible { outline: 2px solid #3A7DFF; border-radius: 50%; }
@@ -3707,3 +3707,10 @@
 #section-modal-body .lhp-item-file-remove { width: 28px !important; height: 28px !important; min-width: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; background: #FDECEA !important; color: #C0392B !important; font-size: 18px !important; line-height: 1 !important; box-shadow: none !important; }
 #section-modal-body .lhp-item-file-remove:hover { background: #F9D5D1 !important; }
 #section-modal-body .lhp-item-file-drop { background: transparent !important; color: #161C52 !important; box-shadow: none !important; border: 0 !important; min-height: 0 !important; }
+
+/* Personal Items: several photos/files per item */
+#section-modal-body .lhp-item-file-body { display: flex; flex-direction: column; gap: 4px; padding: 4px; }
+#section-modal-body .lhp-item-file-chip { background: #fff; border: 1px solid #E3E8F5; border-radius: 10px; }
+#section-modal-body .lhp-item-file.has-file .lhp-item-file-drop { padding: 6px 10px; font-size: 13px; }
+#section-modal-body .lhp-item-file.has-file .lhp-item-file-drop i { font-size: 16px; }
+#section-modal-body .lhp-item-file { min-width: 220px; }

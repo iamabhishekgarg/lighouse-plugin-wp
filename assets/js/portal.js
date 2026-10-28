@@ -2813,9 +2813,9 @@
       example: "Will.pdf &middot; House deed.pdf &middot; Family photo.jpg",
     },
     social_media: {
-      what: "What should happen to your Facebook, email and other online accounts.",
-      steps: ["List each account.", "Say whether it should be closed, kept as a memorial, or handed to someone."],
-      example: "Facebook: turn into a memorial page. Gmail: close the account.",
+      what: "Your Facebook, email and other online accounts: how to sign in, and what should happen to each one.",
+      steps: ["List each account.", "Add the username and password, so your family can sign in if they need to.", "Say whether it should be closed, kept as a memorial, or handed to someone."],
+      example: "Facebook &middot; username: mary@email.com &middot; password: &hellip; &middot; turn into a memorial page",
     },
     additional_wishes: {
       what: "Anything else your family should know that does not fit anywhere else.",
@@ -2847,7 +2847,7 @@
     "Item Description": "What the item is, described so anyone could recognise it. For example: Grandpa's pocket watch.",
     "Who Should Receive It": "The person you would like to have this item. Pick one or more of your beneficiaries.",
     "Add any thoughts or wishes": "Where the item is kept, or why it matters. For example: It was a gift from my mother.",
-    "Photo or file": "Optional. Add a photo so your family can tell exactly which item you mean. For example, a picture of the ring.",
+    "Photo or file": "Optional. Add one or more photos or files so your family can tell exactly which item you mean. For example, pictures of the ring.",
     "Institution": "The name of the bank or company. For example: Chase Bank.",
     "Account Type": "What kind of account it is, such as Checking or Savings.",
     "Last 4 Digits": "Optional. Only the last 4 digits, so your family can tell accounts apart. Never the full number.",
@@ -2900,80 +2900,102 @@
     return cfg.ajax_url + "?action=lhp_download_file&attachment_id=" + encodeURIComponent(id) + "&record_id=" + encodeURIComponent(rid) +
       "&filename=" + encodeURIComponent(name || "file") + "&nonce=" + encodeURIComponent(cfg.nonce);
   }
-  function itemFileInner(id, name, type) {
-    if (!id) {
-      return '<button type="button" class="lhp-item-file-drop" aria-label="Add a photo or file for this item">' +
-        '<i class="bi bi-camera"></i><span>Add a photo<small>or drop it here</small></span></button>';
-    }
-    var isImg = (type || "").indexOf("image") === 0;
-    var thumb = isImg
-      ? '<img src="' + itemFileUrl(id, name) + '" alt="">'
-      : '<i class="bi bi-file-earmark-text"></i>';
-    return '<div class="lhp-item-file-chip">' +
-      '<a href="' + itemFileUrl(id, name) + '" target="_blank" rel="noopener" class="lhp-item-file-thumb" title="Open ' + esc(name || "file") + '">' + thumb + '</a>' +
-      '<span class="lhp-item-file-name">' + esc(name || "File") + '</span>' +
+  // Files attached to one item: [{id, name, type}, ...]. Older items stored one file in file_id/file_name/file_type.
+  function itemFilesOf(d) {
+    var list = [];
+    if (Array.isArray(d.files)) list = d.files;
+    else if (typeof d.files === "string" && d.files) { try { list = JSON.parse(d.files) || []; } catch (e) { list = []; } }
+    if (!list.length && d.file_id) list = [{ id: d.file_id, name: d.file_name || "", type: d.file_type || "" }];
+    return list.filter(function (f) { return f && f.id; });
+  }
+  function itemFileChip(f) {
+    var isImg = (f.type || "").indexOf("image") === 0;
+    var thumb = isImg ? '<img src="' + itemFileUrl(f.id, f.name) + '" alt="">' : '<i class="bi bi-file-earmark-text"></i>';
+    return '<div class="lhp-item-file-chip" data-file-id="' + esc(f.id) + '">' +
+      '<a href="' + itemFileUrl(f.id, f.name) + '" target="_blank" rel="noopener" class="lhp-item-file-thumb" title="Open ' + esc(f.name || "file") + '">' + thumb + '</a>' +
+      '<span class="lhp-item-file-name">' + esc(f.name || "File") + '</span>' +
       '<button type="button" class="lhp-item-file-remove" aria-label="Remove this file" title="Remove">&times;</button></div>';
+  }
+  function itemFileInner(list) {
+    var chips = list.map(itemFileChip).join("");
+    return chips +
+      '<button type="button" class="lhp-item-file-drop" aria-label="Add photos or files for this item">' +
+      '<i class="bi bi-camera"></i><span>' + (list.length ? "Add more" : "Add photos or files") + '<small>or drop them here</small></span></button>';
   }
   function itemFileCellHtml(d) {
     d = d || {};
-    return '<div class="lhp-item-file' + (d.file_id ? " has-file" : "") + '">' +
-      '<input type="hidden" data-field="file_id" value="' + esc(d.file_id || "") + '">' +
-      '<input type="hidden" data-field="file_name" value="' + esc(d.file_name || "") + '">' +
-      '<input type="hidden" data-field="file_type" value="' + esc(d.file_type || "") + '">' +
-      '<input type="file" class="lhp-item-file-input" accept="image/*,.pdf,.doc,.docx,.mp4,.mov,.webm" hidden>' +
-      '<div class="lhp-item-file-body">' + itemFileInner(d.file_id, d.file_name, d.file_type) + '</div></div>';
+    var list = itemFilesOf(d);
+    return '<div class="lhp-item-file' + (list.length ? " has-file" : "") + '">' +
+      '<input type="hidden" data-field="files" value="' + (list.length ? esc(JSON.stringify(list)) : "") + '">' +
+      '<input type="file" class="lhp-item-file-input" accept="image/*,.pdf,.doc,.docx,.mp4,.mov,.webm" multiple hidden>' +
+      '<div class="lhp-item-file-body">' + itemFileInner(list) + '</div></div>';
   }
-  function setItemFile($cell, id, name, type) {
-    $cell.find('[data-field="file_id"]').val(id || "");
-    $cell.find('[data-field="file_name"]').val(name || "");
-    $cell.find('[data-field="file_type"]').val(type || "");
-    $cell.toggleClass("has-file", !!id).find(".lhp-item-file-body").html(itemFileInner(id, name, type));
+  function getItemFiles($cell) {
+    try { return JSON.parse($cell.find('[data-field="files"]').val() || "[]") || []; } catch (e) { return []; }
+  }
+  function setItemFiles($cell, list) {
+    $cell.find('[data-field="files"]').val(list.length ? JSON.stringify(list) : "");
+    $cell.toggleClass("has-file", list.length > 0).find(".lhp-item-file-body").html(itemFileInner(list));
   }
   var ITEM_FILE_MAX = 10 * 1024 * 1024;
-  function uploadItemFile($cell, file) {
-    if (!file) return;
-    if (file.size > ITEM_FILE_MAX) { toast(file.name + ": exceeds the 10 MB limit.", "error"); return; }
+  function uploadItemFiles($cell, files) {
+    var queue = Array.from(files || []);
+    if (!queue.length) return;
     var rid = parseInt($("#lhp-my-record-id").val()) || 0;
-    var before = {};
-    (myData.docs || []).forEach(function (x) { before[String(x.id)] = true; });
-    $cell.find(".lhp-item-file-body").html('<div class="lhp-item-file-busy"><span class="spinner-border spinner-border-sm me-2"></span>Uploading…</div>');
-    var fd = new FormData();
-    fd.append("action", "lhp_upload_file"); fd.append("nonce", cfg.nonce);
-    fd.append("record_id", rid); fd.append("section", "personal_items"); fd.append("file", file);
-    $.ajax({ url: cfg.ajax_url, type: "POST", data: fd, processData: false, contentType: false })
-      .done(function (r) {
-        if (!r || !r.success) { setItemFile($cell, "", "", ""); toast((r && r.data) || "Upload failed.", "error"); return; }
-        var docs = r.data.docs || [];
-        myData.docs = docs;
-        var added = docs.filter(function (x) { return !before[String(x.id)]; }).pop() || docs[docs.length - 1];
-        if (!added) { setItemFile($cell, "", "", ""); toast("Upload failed.", "error"); return; }
-        setItemFile($cell, added.id, added.name || file.name, added.type || file.type);
-        toast("Photo added. Click Save Changes to keep it with this item.");
-      })
-      .fail(function () { setItemFile($cell, "", "", ""); toast(file.name + ": upload failed. Please try again.", "error"); });
+    var added = 0;
+    function next() {
+      if (!queue.length) {
+        setItemFiles($cell, getItemFiles($cell));
+        if (added) toast(added === 1 ? "File added. Click Save Changes to keep it with this item." : added + " files added. Click Save Changes to keep them with this item.");
+        return;
+      }
+      var file = queue.shift();
+      if (file.size > ITEM_FILE_MAX) { toast(file.name + ": exceeds the 10 MB limit.", "error"); next(); return; }
+      var before = {};
+      (myData.docs || []).forEach(function (x) { before[String(x.id)] = true; });
+      $cell.find(".lhp-item-file-drop").replaceWith('<div class="lhp-item-file-busy"><span class="spinner-border spinner-border-sm me-2"></span>Uploading ' + esc(file.name) + '…</div>');
+      var fd = new FormData();
+      fd.append("action", "lhp_upload_file"); fd.append("nonce", cfg.nonce);
+      fd.append("record_id", rid); fd.append("section", "personal_items"); fd.append("file", file);
+      $.ajax({ url: cfg.ajax_url, type: "POST", data: fd, processData: false, contentType: false })
+        .done(function (r) {
+          if (!r || !r.success) { toast((r && r.data) || (file.name + ": upload failed."), "error"); return; }
+          var docs = r.data.docs || [];
+          myData.docs = docs;
+          var doc = docs.filter(function (x) { return !before[String(x.id)]; }).pop();
+          if (!doc) { toast(file.name + ": upload failed.", "error"); return; }
+          var list = getItemFiles($cell);
+          list.push({ id: String(doc.id), name: doc.name || file.name, type: doc.type || file.type });
+          $cell.find('[data-field="files"]').val(JSON.stringify(list));
+          setItemFiles($cell, list);
+          added++;
+        })
+        .fail(function () { toast(file.name + ": upload failed. Please try again.", "error"); })
+        .always(next);
+    }
+    next();
   }
   $(document).on("click", "#section-modal-body .lhp-item-file-drop", function () {
     $(this).closest(".lhp-item-file").find(".lhp-item-file-input").trigger("click");
   });
   $(document).on("change", "#section-modal-body .lhp-item-file-input", function () {
-    var f = (this.files || [])[0]; $(this).val("");
-    uploadItemFile($(this).closest(".lhp-item-file"), f);
+    var fs = Array.from(this.files || []); $(this).val("");
+    uploadItemFiles($(this).closest(".lhp-item-file"), fs);
   });
   $(document).on("dragover", "#section-modal-body .lhp-item-file", function (e) { e.preventDefault(); $(this).addClass("is-over"); });
   $(document).on("dragleave", "#section-modal-body .lhp-item-file", function () { $(this).removeClass("is-over"); });
   $(document).on("drop", "#section-modal-body .lhp-item-file", function (e) {
     e.preventDefault(); $(this).removeClass("is-over");
-    var f = ((e.originalEvent.dataTransfer || {}).files || [])[0];
-    uploadItemFile($(this), f);
+    uploadItemFiles($(this), ((e.originalEvent.dataTransfer || {}).files || []));
   });
   $(document).on("click", "#section-modal-body .lhp-item-file-remove", function () {
     var $cell = $(this).closest(".lhp-item-file");
-    var id = $cell.find('[data-field="file_id"]').val();
+    var id = String($(this).closest(".lhp-item-file-chip").data("file-id"));
     if (!id || !window.confirm("Remove this file from the item? It will be deleted.")) return;
     var rid = parseInt($("#lhp-my-record-id").val()) || 0;
     ajax("lhp_delete_file", { record_id: rid, attachment_id: id }, function (docs) {
       myData.docs = docs || [];
-      setItemFile($cell, "", "", "");
+      setItemFiles($cell, getItemFiles($cell).filter(function (f) { return String(f.id) !== id; }));
       toast("File removed. Click Save Changes to update the item.", "info");
     });
   });
@@ -3333,7 +3355,7 @@
       }
       case "personal_items": {
         var piLinked = {};
-        (data.personal_items || []).forEach(function (it) { if (it.file_id) piLinked[String(it.file_id)] = true; });
+        (data.personal_items || []).forEach(function (it) { itemFilesOf(it).forEach(function (f) { piLinked[String(f.id)] = true; }); });
         var piExistingDocs = (data.docs || []).filter(function(d){ return d._section === 'personal_items' && !piLinked[String(d.id)]; });
         var piFilesHtml = piExistingDocs.length
           ? renderPiFiles(piExistingDocs)
@@ -3424,9 +3446,9 @@
       }
       case "social_media":
         return (
-          '<p class="text-muted mb-3 small">Provide instructions on how your social media accounts should be managed after you pass. For example: delete accounts, memorialize, or leave as-is.</p>' +
-          '<div class="mb-3"><label class="form-label fw-semibold">Social Media Instructions</label>' +
-          '<textarea class="form-control" id="sec-social-media" rows="6" placeholder="e.g. Delete all accounts. / Memorialize my Facebook profile. / Leave accounts as-is.">' +
+          '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>List each social media account, how to sign in to it (username and password), and what should happen to it after you pass. Only the people you give access to can see this.</p>' +
+          '<div class="mb-3"><label class="form-label fw-semibold">Social media accounts, logins and instructions</label>' +
+          '<textarea class="form-control" id="sec-social-media" rows="8" placeholder="e.g.\nFacebook – username: mary@email.com – password: (write it here) – turn into a memorial page\nInstagram – username: @marysmith – password: (write it here) – delete the account\nGmail – username: mary@gmail.com – password: (write it here) – keep for 1 year, then close">' +
           esc(data.social_media || "") + '</textarea></div>'
         );
       case "additional_wishes":
@@ -4849,7 +4871,8 @@
     var personalBlock = table(
       ["Item", "Who Should Receive It", "Notes", "Photo or file"],
       (d.personal_items || []).filter(function(p) { return p.description && p.description.trim(); }).map(function (p) {
-        return [p.description, p.recipient, p.notes, p.file_id ? { raw: '<a href="' + itemFileUrl(p.file_id, p.file_name) + '" target="_blank" rel="noopener"><i class="bi bi-paperclip me-1"></i>' + esc(p.file_name || 'View file') + '</a>' } : ''];
+        var fl = itemFilesOf(p);
+        return [p.description, p.recipient, p.notes, fl.length ? { raw: fl.map(function (f) { return '<a href="' + itemFileUrl(f.id, f.name) + '" target="_blank" rel="noopener" class="d-block"><i class="bi bi-paperclip me-1"></i>' + esc(f.name || 'View file') + '</a>'; }).join('') } : ''];
       }),
     );
 
