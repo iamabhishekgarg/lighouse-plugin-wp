@@ -1649,8 +1649,10 @@
     // Deduplicate on load to fix any previously double-saved entries
     var _seenC = {};
     currentBeneficiaries = (data.children || []).filter(function(b) {
-      var k = (b.full_name || '').trim().toLowerCase();
-      if (!k || _seenC[k]) return false;
+      // Only drop exact repeats (same name, relationship, email and phone); never different people
+      var nm = (b.full_name || '').trim().toLowerCase();
+      var k = [nm, (b.relationship || '').trim().toLowerCase(), (b.email || '').trim().toLowerCase(), (b.phone || '').trim()].join('|');
+      if (!nm || _seenC[k]) return false;
       _seenC[k] = true; return true;
     });
     data.children = currentBeneficiaries;
@@ -2589,8 +2591,10 @@
         // Deduplicate on load to fix any previously double-saved entries
     var _seenC = {};
     currentBeneficiaries = (data.children || []).filter(function(b) {
-      var k = (b.full_name || '').trim().toLowerCase();
-      if (!k || _seenC[k]) return false;
+      // Only drop exact repeats (same name, relationship, email and phone); never different people
+      var nm = (b.full_name || '').trim().toLowerCase();
+      var k = [nm, (b.relationship || '').trim().toLowerCase(), (b.email || '').trim().toLowerCase(), (b.phone || '').trim()].join('|');
+      if (!nm || _seenC[k]) return false;
       _seenC[k] = true; return true;
     });
     data.children = currentBeneficiaries;
@@ -2738,7 +2742,7 @@
           '<div class="lhp-section-card-head">' +
           '<div class="lhp-section-icon-wrap"><i class="bi ' +
           def.icon +
-          ' lhp-ico-main"></i><i class="bi bi-question-circle lhp-ico-help" aria-hidden="true"></i></div>' +
+          '"></i></div>' +
           '<div class="flex-grow-1 min-w-0"><div class="lhp-section-title">' +
           def.title +
           "</div></div>" +
@@ -3905,6 +3909,17 @@
             seenPhones[ph] = true;
           }
         });
+        // Gifts, messages and access are matched by name, so two people can't share exactly the same name
+        var seenNames = {}, dupName = null;
+        savedChildren.forEach(function(c) {
+          var nm = (c.full_name || '').trim().toLowerCase();
+          if (nm && seenNames[nm]) dupName = dupName || (c.full_name || '').trim();
+          seenNames[nm] = true;
+        });
+        if (dupName) {
+          $("#children-body [data-field='full_name']").filter(function () { return $(this).val().trim().toLowerCase() === dupName.toLowerCase(); }).addClass("is-invalid");
+          dupMsg = 'Two beneficiaries are both called "' + dupName + '". Please add something to tell them apart, for example "' + dupName + ' (Jr)".';
+        }
         if (dupMsg) { toast(dupMsg, "error"); return; }
         p.children = JSON.stringify(savedChildren);
         // Sync Access & Unlock: remove entries for deleted beneficiaries, update email/phone for kept ones

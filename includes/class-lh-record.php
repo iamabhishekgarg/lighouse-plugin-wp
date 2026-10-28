@@ -270,6 +270,16 @@ class LH_Record
             wp_send_json_error('Owner is required for row ' . ($i + 1) . '.');
         }
       }
+      // Beneficiaries: names must be unique (gifts, messages and access are matched by name)
+      if ($sec === 'children' && is_array($val)) {
+        $seen_names = [];
+        foreach ($val as $row) {
+          $nm = strtolower(trim($row['full_name'] ?? ''));
+          if ($nm === '') continue;
+          if (isset($seen_names[$nm])) wp_send_json_error('Two beneficiaries are both called "' . trim($row['full_name']) . '". Please add something to tell them apart, for example "' . trim($row['full_name']) . ' (Jr)".');
+          $seen_names[$nm] = true;
+        }
+      }
       // Personal items: each item can have several photos/files; each must be a file uploaded to this record
       if ($sec === 'personal_items' && is_array($val)) {
         foreach ($val as &$row) {
