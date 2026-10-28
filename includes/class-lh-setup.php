@@ -75,3 +75,15 @@ class LH_Setup {
         }
     }
 }
+
+/**
+ * Estate Planner self sign-up. Off for the initial launch; turn on with
+ * add_filter( 'lhp_planner_signup_enabled', '__return_true' );
+ * Existing planner accounts and planners created by an admin are unaffected.
+ */
+if (!function_exists('lhp_planner_signup_enabled')) {
+    function lhp_planner_signup_enabled() {
+        return (bool) apply_filters('lhp_planner_signup_enabled', false);
+    }
+}
+

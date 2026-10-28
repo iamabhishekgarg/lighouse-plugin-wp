@@ -14,10 +14,10 @@
         <span>Family Lighthouse</span>
       </div>
       <h1 class="lhp-brand-headline">Your legacy,<br>protected &amp; organized.</h1>
-      <p class="lhp-brand-sub">A secure portal for estate planners and families to store, manage, and pass on what matters most.</p>
+      <p class="lhp-brand-sub">A secure place for families to store, manage, and pass on what matters most.</p>
       <ul class="lhp-brand-features">
         <li><i class="bi bi-shield-check-fill"></i> Bank-grade secure storage</li>
-        <li><i class="bi bi-people-fill"></i> Estate Planner &amp; family access controls</li>
+        <li><i class="bi bi-people-fill"></i> You choose who can see it, and when</li>
         <li><i class="bi bi-file-earmark-heart-fill"></i> Letters, wishes &amp; keepsakes</li>
         <li><i class="bi bi-lock-fill"></i> Controlled release on your terms</li>
       </ul>

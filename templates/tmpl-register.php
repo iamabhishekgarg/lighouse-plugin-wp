@@ -1,5 +1,6 @@
 <?php
 // Redirects handled by class-lh-auth.php template_redirect hook before output.
+$lhp_planner_signup = lhp_planner_signup_enabled();
 ?>
 <div class="lhp-root">
 <div class="lhp-auth-center-wrap">
@@ -11,6 +12,7 @@
       <span class="fw-bold">Family Lighthouse</span>
     </div>
 
+    <?php if ($lhp_planner_signup) : ?>
     <!-- STEP 0: Role selection -->
     <div class="lhp-reg-step active" id="reg-step-0">
       <div class="text-center mb-4">
@@ -41,6 +43,7 @@
         Already have an account? <a href="<?php echo esc_url( lhp_page_url('login') ); ?>" class="lhp-link fw-semibold">Sign in</a>
       </p>
     </div>
+    <?php endif; ?>
 
     <!-- STEP 1A: Planner form -->
     <div class="lhp-reg-step" id="reg-step-planner">
@@ -124,13 +127,18 @@
     <input type="hidden" id="par-invite-token" value="">
 
     <!-- STEP 1B: Parent form (with inline co-owner toggle) -->
-    <div class="lhp-reg-step" id="reg-step-parent">
+    <div class="lhp-reg-step<?php echo $lhp_planner_signup ? '' : ' active'; ?>" id="reg-step-parent">
       <div class="mb-4">
+        <?php if ($lhp_planner_signup) : ?>
         <button class="btn btn-link lhp-back-btn p-0 mb-2" data-target="reg-step-0">
           <i class="bi bi-arrow-left"></i> Back
         </button>
         <h2 class="fw-bold">Parent / Family Account</h2>
         <p class="text-muted">Set up your personal Family Lighthouse</p>
+        <?php else : ?>
+        <h2 class="fw-bold">Create your Family Lighthouse</h2>
+        <p class="text-muted">Set up your personal Family Lighthouse in a few minutes. Already have an account? <a href="<?php echo esc_url( lhp_page_url('login') ); ?>" class="lhp-link fw-semibold">Sign in</a></p>
+        <?php endif; ?>
       </div>
 
       <div class="alert alert-danger d-none align-items-center gap-2" id="par-alert" role="alert">

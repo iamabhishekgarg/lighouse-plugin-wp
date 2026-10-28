@@ -481,13 +481,8 @@
     } else if ($chk.val() !== "Everyone" && !$chk.is(":checked")) {
       // Uncheck Everyone if any individual option is unchecked
       $everyone.prop("checked", false);
-    } else if ($chk.val() !== "Everyone" && $chk.is(":checked")) {
-      // Check Everyone if all non-Other, non-Everyone options are now checked
-      var $nonEveryone = $panel.find(".lhp-recip-chk").not('[value="Everyone"]').not('[value="Other"]');
-      if ($nonEveryone.length && $nonEveryone.length === $nonEveryone.filter(":checked").length) {
-        $everyone.prop("checked", true);
-      }
     }
+    // Ticking individual people never ticks "Everyone" on its own; only choosing "Everyone" does.
     syncRecipPanel($panel, uid);
   });
 
@@ -2629,7 +2624,7 @@
   var sectionDefs = [
     { key: "children", icon: "bi-people", title: "Beneficiaries" },
     { key: "access", icon: "bi-shield-lock", title: "Access Privileges" },
-    { key: "unlock", icon: "bi-key-fill", title: "Unlock" },
+    { key: "unlock", icon: "bi-key-fill", title: "Access after you pass away" },
     { key: "personal_items", icon: "bi-gift", title: "Personal Items" },
     { key: "burial", icon: "bi-flower2", title: "End of Life Preferences" },
     { key: "bank_accounts", icon: "bi-bank", title: "Bank Accounts" },
@@ -2671,7 +2666,7 @@
     if (key === "bank_accounts") return lst(data.bank_accounts, "institution");
     if (key === "life_insurance") return lst(data.life_insurance, "provider");
     if (key === "documents") {
-      var docFiles = (data.docs||[]).filter(function(f){ return f._section !== 'letters'; });
+      var docFiles = (data.docs||[]).filter(function(f){ return f._section !== 'letters' && f._section !== 'personal_items'; });
       if (!docFiles.length) return null;
       var withRecip = docFiles.filter(function(doc){ return doc.recipient; });
       return docFiles.length + " file(s)" + (withRecip.length ? ", " + withRecip.length + " assigned" : "");
@@ -2737,12 +2732,13 @@
         var btnIcon = filled ? "bi-pencil-square" : "bi-plus-circle-fill";
         var btnLbl = filled ? "Edit" : "Add Info";
         return (
-          '<div class="col-sm-6 col-xl-3"><div class="lhp-section-card h-100' + (startHere ? ' lhp-section-card--start' : '') + '">' +
+          '<div class="col-sm-6 col-xl-3"><div class="lhp-section-card h-100' + (startHere ? ' lhp-section-card--start' : '') + '"' +
+          (sectionGuides[def.key] ? ' title="' + esc($("<div>").html(sectionGuides[def.key].what).text()) + '"' : '') + '>' +
           (startHere ? '<span class="lhp-start-here-tag">Start here</span>' : '') +
           '<div class="lhp-section-card-head">' +
           '<div class="lhp-section-icon-wrap"><i class="bi ' +
           def.icon +
-          '"></i></div>' +
+          ' lhp-ico-main"></i><i class="bi bi-question-circle lhp-ico-help" aria-hidden="true"></i></div>' +
           '<div class="flex-grow-1 min-w-0"><div class="lhp-section-title">' +
           def.title +
           "</div></div>" +
@@ -2851,6 +2847,7 @@
     "Item Description": "What the item is, described so anyone could recognise it. For example: Grandpa's pocket watch.",
     "Who Should Receive It": "The person you would like to have this item. Pick one or more of your beneficiaries.",
     "Add any thoughts or wishes": "Where the item is kept, or why it matters. For example: It was a gift from my mother.",
+    "Photo or file": "Optional. Add a photo so your family can tell exactly which item you mean. For example, a picture of the ring.",
     "Institution": "The name of the bank or company. For example: Chase Bank.",
     "Account Type": "What kind of account it is, such as Checking or Savings.",
     "Last 4 Digits": "Optional. Only the last 4 digits, so your family can tell accounts apart. Never the full number.",
@@ -2897,6 +2894,90 @@
     if (!this.getAttribute("list")) this.setAttribute("list", "lhp-rel-list");
   });
 
+  /* ── Personal Items: one photo or file per item ── */
+  function itemFileUrl(id, name) {
+    var rid = parseInt($("#lhp-my-record-id").val()) || 0;
+    return cfg.ajax_url + "?action=lhp_download_file&attachment_id=" + encodeURIComponent(id) + "&record_id=" + encodeURIComponent(rid) +
+      "&filename=" + encodeURIComponent(name || "file") + "&nonce=" + encodeURIComponent(cfg.nonce);
+  }
+  function itemFileInner(id, name, type) {
+    if (!id) {
+      return '<button type="button" class="lhp-item-file-drop" aria-label="Add a photo or file for this item">' +
+        '<i class="bi bi-camera"></i><span>Add a photo<small>or drop it here</small></span></button>';
+    }
+    var isImg = (type || "").indexOf("image") === 0;
+    var thumb = isImg
+      ? '<img src="' + itemFileUrl(id, name) + '" alt="">'
+      : '<i class="bi bi-file-earmark-text"></i>';
+    return '<div class="lhp-item-file-chip">' +
+      '<a href="' + itemFileUrl(id, name) + '" target="_blank" rel="noopener" class="lhp-item-file-thumb" title="Open ' + esc(name || "file") + '">' + thumb + '</a>' +
+      '<span class="lhp-item-file-name">' + esc(name || "File") + '</span>' +
+      '<button type="button" class="lhp-item-file-remove" aria-label="Remove this file" title="Remove">&times;</button></div>';
+  }
+  function itemFileCellHtml(d) {
+    d = d || {};
+    return '<div class="lhp-item-file' + (d.file_id ? " has-file" : "") + '">' +
+      '<input type="hidden" data-field="file_id" value="' + esc(d.file_id || "") + '">' +
+      '<input type="hidden" data-field="file_name" value="' + esc(d.file_name || "") + '">' +
+      '<input type="hidden" data-field="file_type" value="' + esc(d.file_type || "") + '">' +
+      '<input type="file" class="lhp-item-file-input" accept="image/*,.pdf,.doc,.docx,.mp4,.mov,.webm" hidden>' +
+      '<div class="lhp-item-file-body">' + itemFileInner(d.file_id, d.file_name, d.file_type) + '</div></div>';
+  }
+  function setItemFile($cell, id, name, type) {
+    $cell.find('[data-field="file_id"]').val(id || "");
+    $cell.find('[data-field="file_name"]').val(name || "");
+    $cell.find('[data-field="file_type"]').val(type || "");
+    $cell.toggleClass("has-file", !!id).find(".lhp-item-file-body").html(itemFileInner(id, name, type));
+  }
+  var ITEM_FILE_MAX = 10 * 1024 * 1024;
+  function uploadItemFile($cell, file) {
+    if (!file) return;
+    if (file.size > ITEM_FILE_MAX) { toast(file.name + ": exceeds the 10 MB limit.", "error"); return; }
+    var rid = parseInt($("#lhp-my-record-id").val()) || 0;
+    var before = {};
+    (myData.docs || []).forEach(function (x) { before[String(x.id)] = true; });
+    $cell.find(".lhp-item-file-body").html('<div class="lhp-item-file-busy"><span class="spinner-border spinner-border-sm me-2"></span>Uploading…</div>');
+    var fd = new FormData();
+    fd.append("action", "lhp_upload_file"); fd.append("nonce", cfg.nonce);
+    fd.append("record_id", rid); fd.append("section", "personal_items"); fd.append("file", file);
+    $.ajax({ url: cfg.ajax_url, type: "POST", data: fd, processData: false, contentType: false })
+      .done(function (r) {
+        if (!r || !r.success) { setItemFile($cell, "", "", ""); toast((r && r.data) || "Upload failed.", "error"); return; }
+        var docs = r.data.docs || [];
+        myData.docs = docs;
+        var added = docs.filter(function (x) { return !before[String(x.id)]; }).pop() || docs[docs.length - 1];
+        if (!added) { setItemFile($cell, "", "", ""); toast("Upload failed.", "error"); return; }
+        setItemFile($cell, added.id, added.name || file.name, added.type || file.type);
+        toast("Photo added. Click Save Changes to keep it with this item.");
+      })
+      .fail(function () { setItemFile($cell, "", "", ""); toast(file.name + ": upload failed. Please try again.", "error"); });
+  }
+  $(document).on("click", "#section-modal-body .lhp-item-file-drop", function () {
+    $(this).closest(".lhp-item-file").find(".lhp-item-file-input").trigger("click");
+  });
+  $(document).on("change", "#section-modal-body .lhp-item-file-input", function () {
+    var f = (this.files || [])[0]; $(this).val("");
+    uploadItemFile($(this).closest(".lhp-item-file"), f);
+  });
+  $(document).on("dragover", "#section-modal-body .lhp-item-file", function (e) { e.preventDefault(); $(this).addClass("is-over"); });
+  $(document).on("dragleave", "#section-modal-body .lhp-item-file", function () { $(this).removeClass("is-over"); });
+  $(document).on("drop", "#section-modal-body .lhp-item-file", function (e) {
+    e.preventDefault(); $(this).removeClass("is-over");
+    var f = ((e.originalEvent.dataTransfer || {}).files || [])[0];
+    uploadItemFile($(this), f);
+  });
+  $(document).on("click", "#section-modal-body .lhp-item-file-remove", function () {
+    var $cell = $(this).closest(".lhp-item-file");
+    var id = $cell.find('[data-field="file_id"]').val();
+    if (!id || !window.confirm("Remove this file from the item? It will be deleted.")) return;
+    var rid = parseInt($("#lhp-my-record-id").val()) || 0;
+    ajax("lhp_delete_file", { record_id: rid, attachment_id: id }, function (docs) {
+      myData.docs = docs || [];
+      setItemFile($cell, "", "", "");
+      toast("File removed. Click Save Changes to update the item.", "info");
+    });
+  });
+
   function openSectionModal(section) {
     // #lhp-section-modal is reused across sections — drop any leftover
     // "Add New Beneficiary" popup from a previous section before reopening.
@@ -2915,6 +2996,9 @@
         (def.title || section),
     );
     $("#section-modal-body").html(sectionGuideHtml(section) + buildSectionForm(section, myData));
+    // The section's own "information" line goes first, above "How to fill this in"
+    var $intro = $("#section-modal-body").children("p").filter(function () { return $(this).find(".bi-info-circle").length > 0; }).first();
+    if ($intro.length) $intro.removeClass("text-muted small mb-3").addClass("lhp-section-intro").prependTo("#section-modal-body");
     addFieldHelp($("#section-modal-body"));
     $("#section-save-error,#section-save-success").addClass("d-none").text("");
     if (section === "burial" && myData.burial) {
@@ -3100,7 +3184,7 @@
       bindFileUpload("let-docs-upload-zone", "let-docs-input", "let-docs-list");
     } else if (section === "personal_items") {
       $("#lhp-save-section").html('<i class="bi bi-check-circle me-2"></i>Save Changes');
-      bindFileUpload("pi-upload-zone", "pi-input", "pi-files-list");
+      // Personal Items: each item row has its own photo/file box (see itemFileCellHtml)
     } else {
       $("#lhp-save-section").html('<i class="bi bi-check-circle me-2"></i>Save Changes');
     }
@@ -3248,28 +3332,26 @@
         );
       }
       case "personal_items": {
-        var piExistingDocs = (data.docs || []).filter(function(d){ return d._section === 'personal_items'; });
+        var piLinked = {};
+        (data.personal_items || []).forEach(function (it) { if (it.file_id) piLinked[String(it.file_id)] = true; });
+        var piExistingDocs = (data.docs || []).filter(function(d){ return d._section === 'personal_items' && !piLinked[String(d.id)]; });
         var piFilesHtml = piExistingDocs.length
           ? renderPiFiles(piExistingDocs)
           : '<p class="text-muted small text-center py-3">No files uploaded yet. Use the zone above to add files.</p>';
         return (
           '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>This is where you can specify items that you would like to pass along to your loved ones. You can add as many items as you would like.</p>' +
-          '<p class="text-muted small mb-2">Upload photos, videos, documents, or any files related to your items.</p>' +
-          '<input type="file" id="pi-input" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.jpg,.jpeg,.png,.gif,.webp,.mp4,.mov,.avi,.webm" style="display:none">' +
-          '<div class="lhp-upload-zone" id="pi-upload-zone">' +
-          '<i class="bi bi-cloud-arrow-up-fill"></i>' +
-          '<div class="fw-semibold">Drag &amp; drop or click to upload files</div>' +
-          '<small class="text-muted">Images, PDF, Word, Excel, PowerPoint, Video (MP4/MOV), ZIP — max 10 MB each</small>' +
-          '</div>' +
-          '<div id="pi-files-list" class="mt-3 mb-4">' + piFilesHtml + '</div>' +
-          '<h6 class="fw-semibold mb-2">Item List</h6>' +
           repForm(
             "items",
             "items-body",
             data.personal_items || [],
-            ["description", "recipient", "notes"],
-            ["Item Description", "Who Should Receive It", "Add any thoughts or wishes"],
-          )
+            ["description", "recipient", "notes", "file"],
+            ["Item Description", "Who Should Receive It", "Add any thoughts or wishes", "Photo or file"],
+          ) +
+          (piExistingDocs.length
+            ? '<h6 class="fw-semibold mt-4 mb-2">Other files you uploaded earlier</h6>' +
+              '<p class="text-muted small mb-2">These are not linked to a specific item yet. You can keep them here, or add a photo to an item above instead.</p>' +
+              '<div id="pi-files-list" class="mb-2">' + piFilesHtml + '</div>'
+            : '')
         );
       }
       case "bank_accounts": {
@@ -3530,6 +3612,8 @@
           multiRecipientPicker("recipient") +
           "</td><td>" +
           inp("notes", "text", "e.g. In the jewellery box, top drawer") +
+          "</td><td>" +
+          itemFileCellHtml(d) +
           "</td>" +
           rm +
           "</tr>"
@@ -4763,9 +4847,9 @@
 
     /* ── 4. Personal Items ── */
     var personalBlock = table(
-      ["Item", "Who Should Receive It", "Notes"],
+      ["Item", "Who Should Receive It", "Notes", "Photo or file"],
       (d.personal_items || []).filter(function(p) { return p.description && p.description.trim(); }).map(function (p) {
-        return [p.description, p.recipient, p.notes];
+        return [p.description, p.recipient, p.notes, p.file_id ? { raw: '<a href="' + itemFileUrl(p.file_id, p.file_name) + '" target="_blank" rel="noopener"><i class="bi bi-paperclip me-1"></i>' + esc(p.file_name || 'View file') + '</a>' } : ''];
       }),
     );
 
@@ -4914,7 +4998,7 @@
     return (
       section("bi-people", "Beneficiaries", "#0891b2", childrenBlock) +
       section("bi-shield-lock", "Access Privileges", "#7c3aed", accessBlock) +
-      section("bi-key-fill", "Unlock", "#6d28d9", unlockBlock) +
+      section("bi-key-fill", "Access after you pass away", "#6d28d9", unlockBlock) +
       section("bi-gift", "Personal Items", "#db2777", personalBlock) +
       section("bi-flower2", "Burial & Funeral Wishes", "#059669", burialBlock) +
       section("bi-bank", "Bank Accounts", "#d97706", bankBlock) +
