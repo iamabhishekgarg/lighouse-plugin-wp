@@ -541,6 +541,21 @@
     return names[0] + " and " + (names.length - 1) + " other" + (names.length - 1 > 1 ? "s" : "");
   }
 
+  // Closing Personal Items with photos that haven't been saved: ask first, so they aren't lost silently
+  document.addEventListener("hide.bs.modal", function (e) {
+    if (!e.target || e.target.id !== "lhp-section-modal") return;
+    if (typeof itemUploadsUnsaved === "undefined" || !itemUploadsUnsaved.length || itemCloseConfirmed) return;
+    var n = itemUploadsUnsaved.length;
+    if (!window.confirm("You added " + n + (n === 1 ? " photo or file" : " photos or files") + " that " + (n === 1 ? "hasn't" : "haven't") + " been saved yet.\n\nPress Cancel to go back and click Save Changes.\nPress OK to close without saving (the new " + (n === 1 ? "file" : "files") + " will be removed).")) {
+      e.preventDefault();
+      return;
+    }
+    itemCloseConfirmed = true;
+    var rid = parseInt($("#lhp-my-record-id").val()) || 0;
+    itemUploadsUnsaved.forEach(function (id) { ajax("lhp_delete_file", { record_id: rid, attachment_id: id }, function () {}); });
+    itemUploadsUnsaved = [];
+  });
+
   // Also drop the leftover popup the moment the section modal closes
   // (Esc, backdrop click, etc.) — not just on next-open.
   document.addEventListener("hidden.bs.modal", function (e) {
@@ -1647,14 +1662,8 @@
       });
     }
     // Deduplicate on load to fix any previously double-saved entries
-    var _seenC = {};
-    currentBeneficiaries = (data.children || []).filter(function(b) {
-      // Only drop exact repeats (same name, relationship, email and phone); never different people
-      var nm = (b.full_name || '').trim().toLowerCase();
-      var k = [nm, (b.relationship || '').trim().toLowerCase(), (b.email || '').trim().toLowerCase(), (b.phone || '').trim()].join('|');
-      if (!nm || _seenC[k]) return false;
-      _seenC[k] = true; return true;
-    });
+    // Show every saved beneficiary as-is; duplicates are only pointed out when saving
+    currentBeneficiaries = (data.children || []).filter(function(b) { return (b.full_name || '').trim() !== ''; });
     data.children = currentBeneficiaries;
     fill("children-body", "children", data.children || []);
     fill("access-body", "access", data.access_people || []);
@@ -2589,14 +2598,8 @@
         myData = data;
         if (data.updated_at) myData._updated_at = data.updated_at;
         // Deduplicate on load to fix any previously double-saved entries
-    var _seenC = {};
-    currentBeneficiaries = (data.children || []).filter(function(b) {
-      // Only drop exact repeats (same name, relationship, email and phone); never different people
-      var nm = (b.full_name || '').trim().toLowerCase();
-      var k = [nm, (b.relationship || '').trim().toLowerCase(), (b.email || '').trim().toLowerCase(), (b.phone || '').trim()].join('|');
-      if (!nm || _seenC[k]) return false;
-      _seenC[k] = true; return true;
-    });
+    // Show every saved beneficiary as-is; duplicates are only pointed out when saving
+    currentBeneficiaries = (data.children || []).filter(function(b) { return (b.full_name || '').trim() !== ''; });
     data.children = currentBeneficiaries;
         computeOwnerLabels(data);
         updateRings(data.completion);
@@ -2942,6 +2945,8 @@
     $cell.toggleClass("has-file", list.length > 0).find(".lhp-item-file-body").html(itemFileInner(list));
   }
   var ITEM_FILE_MAX = 10 * 1024 * 1024;
+  var itemUploadsUnsaved = [];   // ids uploaded in this panel session that aren't saved to an item yet
+  var itemCloseConfirmed = false;
   function uploadItemFiles($cell, files) {
     var queue = Array.from(files || []);
     if (!queue.length) return;
@@ -2970,6 +2975,7 @@
           if (!doc) { toast(file.name + ": upload failed.", "error"); return; }
           var list = getItemFiles($cell);
           list.push({ id: String(doc.id), name: doc.name || file.name, type: doc.type || file.type });
+          itemUploadsUnsaved.push(String(doc.id));
           $cell.find('[data-field="files"]').val(JSON.stringify(list));
           setItemFiles($cell, list);
           added++;
@@ -3000,6 +3006,7 @@
     ajax("lhp_delete_file", { record_id: rid, attachment_id: id }, function (docs) {
       myData.docs = docs || [];
       setItemFiles($cell, getItemFiles($cell).filter(function (f) { return String(f.id) !== id; }));
+      itemUploadsUnsaved = itemUploadsUnsaved.filter(function (x) { return x !== id; });
       toast("File removed. Click Save Changes to update the item.", "info");
     });
   });
@@ -3010,6 +3017,7 @@
     var stalePopup = document.getElementById('lhp-add-benef-popup-wrap');
     if (stalePopup && stalePopup.parentNode) stalePopup.parentNode.removeChild(stalePopup);
     currentSection = section;
+    itemUploadsUnsaved = []; itemCloseConfirmed = false;
     computeOwnerLabels(myData);
     var def =
       sectionDefs.find(function (d) {
@@ -3372,12 +3380,7 @@
             data.personal_items || [],
             ["description", "recipient", "notes", "file"],
             ["Item Description", "Who Should Receive It", "Add any thoughts or wishes", "Photo or file"],
-          ) +
-          (piExistingDocs.length
-            ? '<h6 class="fw-semibold mt-4 mb-2">Other files you uploaded earlier</h6>' +
-              '<p class="text-muted small mb-2">These are not linked to a specific item yet. You can keep them here, or add a photo to an item above instead.</p>' +
-              '<div id="pi-files-list" class="mb-2">' + piFilesHtml + '</div>'
-            : '')
+          )
         );
       }
       case "bank_accounts": {
@@ -4232,6 +4235,7 @@
       function (data) {
         $btn.removeClass('lhp-btn-saving').html('<i class="bi bi-check-circle me-2"></i>Save Changes');
         toast("Section saved.");
+        itemUploadsUnsaved = [];
         updateRings(data.completion);
         if (data.updated_at && myData) myData._updated_at = data.updated_at;
         loadMyRecord(recordId, function () {
