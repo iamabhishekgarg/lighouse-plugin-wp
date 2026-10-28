@@ -4025,7 +4025,10 @@
           var $recip = $(this).find('[data-field="recipient"]');
           var descVal = $desc.val ? $desc.val().trim() : '';
           var recipVal = $recip.val ? $recip.val().trim() : '';
-          var rowHasAnyData = descVal || recipVal;
+          var notesVal = ($(this).find('[data-field="notes"]').val() || '').trim();
+          var filesVal = ($(this).find('[data-field="files"]').val() || '').trim();
+          // An item with notes or photos still needs a description and a recipient
+          var rowHasAnyData = descVal || recipVal || notesVal || filesVal;
           if (rowHasAnyData) {
             if (!descVal) { $desc.addClass("is-invalid"); itemsValid = false; }
             else { $desc.removeClass("is-invalid"); }
@@ -4034,7 +4037,7 @@
           }
         });
         if (!itemsValid) {
-          toast("Each Personal Item requires a Description and a Recipient.", "error");
+          toast("Each Personal Item needs a description and a recipient, including items where you only added photos or notes.", "error");
           return;
         }
         p.personal_items = JSON.stringify(getTableData("items-body"));
