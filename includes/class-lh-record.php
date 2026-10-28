@@ -285,7 +285,14 @@ class LH_Record
         foreach ($val as &$row) {
           if (!is_array($row)) continue;
           $in = $row['files'] ?? [];
-          if (is_string($in)) $in = json_decode($in, true) ?: [];
+          if (is_string($in) && trim($in) !== '') {
+            $decoded = json_decode($in, true);
+            // Never treat an unreadable photo list as "no photos" - that would silently unlink files
+            if (!is_array($decoded)) wp_send_json_error('Sorry, the photos for "' . sanitize_text_field($row['description'] ?? 'an item') . '" could not be read. Please reload the page and try again. Nothing was changed.');
+            $in = $decoded;
+          } elseif (is_string($in)) {
+            $in = [];
+          }
           if (!$in && !empty($row['file_id'])) $in = [['id' => $row['file_id'], 'name' => $row['file_name'] ?? '', 'type' => $row['file_type'] ?? '']];
           $files = []; $seen = [];
           foreach ((array) $in as $f) {

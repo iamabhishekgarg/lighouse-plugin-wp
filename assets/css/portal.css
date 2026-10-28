@@ -3748,3 +3748,6 @@
 #section-modal-body #items-body .lhp-recip-picker, #section-modal-body #items-body .lhp-recip-btn { width: 100% !important; max-width: 100%; min-width: 0 !important; }
 #section-modal-body #items-body td:nth-child(5) .lhp-remove-row { width: 52px; }
 #section-modal-body #items-body td { width: auto !important; max-width: 100%; }
+/* Personal Items: no stray line over the delete column; delete button same height as the inputs */
+#section-modal-body table:has(#items-body) thead th:last-child { border-bottom: 0 !important; }
+#section-modal-body #items-body td:nth-child(5) .lhp-remove-row { width: 52px !important; height: 44px !important; min-height: 0 !important; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; }
