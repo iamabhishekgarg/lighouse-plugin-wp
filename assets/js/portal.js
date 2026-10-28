@@ -2813,9 +2813,9 @@
       example: "Will.pdf &middot; House deed.pdf &middot; Family photo.jpg",
     },
     social_media: {
-      what: "Your Facebook, email and other online accounts: how to sign in, and what should happen to each one.",
-      steps: ["List each account.", "Add the username and password, so your family can sign in if they need to.", "Say whether it should be closed, kept as a memorial, or handed to someone."],
-      example: "Facebook &middot; username: mary@email.com &middot; password: &hellip; &middot; turn into a memorial page",
+      what: "What should happen to your Facebook, email and other online accounts.",
+      steps: ["List each account.", "Say whether it should be closed, kept as a memorial, or handed to someone."],
+      example: "Facebook: turn into a memorial page. Gmail: close the account.",
     },
     additional_wishes: {
       what: "Anything else your family should know that does not fit anywhere else.",
@@ -3446,9 +3446,9 @@
       }
       case "social_media":
         return (
-          '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>List each social media account, how to sign in to it (username and password), and what should happen to it after you pass. Only the people you give access to can see this.</p>' +
-          '<div class="mb-3"><label class="form-label fw-semibold">Social media accounts, logins and instructions</label>' +
-          '<textarea class="form-control" id="sec-social-media" rows="8" placeholder="e.g.\nFacebook – username: mary@email.com – password: (write it here) – turn into a memorial page\nInstagram – username: @marysmith – password: (write it here) – delete the account\nGmail – username: mary@gmail.com – password: (write it here) – keep for 1 year, then close">' +
+          '<p class="text-muted mb-3 small">Provide instructions on how your social media accounts should be managed after you pass. For example: delete accounts, memorialize, or leave as-is.</p>' +
+          '<div class="mb-3"><label class="form-label fw-semibold">Social Media Instructions</label>' +
+          '<textarea class="form-control" id="sec-social-media" rows="6" placeholder="e.g. Delete all accounts. / Memorialize my Facebook profile. / Leave accounts as-is.">' +
           esc(data.social_media || "") + '</textarea></div>'
         );
       case "additional_wishes":
