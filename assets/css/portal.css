@@ -521,6 +521,31 @@
   font-size: 28px;
   color: #a5b4fc;
 }
+/* Login brand name: white and clearly readable on the purple panel */
+.lhp-auth-brand-panel .lhp-brand-logo {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.lhp-auth-brand-panel .lhp-brand-logo > .bi {
+  font-size: 34px;
+  line-height: 1;
+}
+.lhp-auth-brand-panel .lhp-brand-logo > span {
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.lhp-auth-brand-panel .lhp-brand-sub {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 17px;
+}
+.lhp-auth-brand-panel .lhp-brand-features li {
+  color: #fff;
+  font-size: 16px;
+}
 
 .lhp-brand-headline {
   font-size: 38px;

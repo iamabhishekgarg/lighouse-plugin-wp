@@ -134,7 +134,7 @@ class LH_Email
     } elseif ($is_pending) {
       $message .= "IMPORTANT: Your access is currently pending.\r\n";
       $message .= "When the owner passes, log in and upload a death certificate to request access.\r\n";
-      $message .= "The estate planner will review and activate your access.\r\n";
+      $message .= "The Family Lighthouse team will review and activate your access.\r\n";
       $message .= "You do NOT need to do anything right now.\r\n\r\n";
     }
     $message .= "— Family Lighthouse";
@@ -194,7 +194,7 @@ class LH_Email
         $message  = "Hello {$name},\r\n\r\n";
         $message .= "This is to inform you that {$owner_name} has removed your access{$record_ref}.\r\n\r\n";
         $message .= "You no longer have access to this Family Lighthouse.\r\n\r\n";
-        $message .= "If you believe this is a mistake, please contact your estate planner.\r\n\r\n";
+        $message .= "If you believe this is a mistake, please contact the record owner or the Family Lighthouse team.\r\n\r\n";
         $message .= "— Family Lighthouse";
         wp_mail($email, "Your Family Lighthouse access has been removed", $message);
         continue;
@@ -224,7 +224,7 @@ class LH_Email
 
       if ($new_priv === 'no_access') {
         $message .= "You no longer have access to this Family Lighthouse.\r\n\r\n";
-        $message .= "If you believe this is a mistake, please contact your estate planner.\r\n\r\n";
+        $message .= "If you believe this is a mistake, please contact the record owner or the Family Lighthouse team.\r\n\r\n";
       } else {
         if ($magic_url) {
           $message .= "Click to log in instantly (link valid 72 hours):\r\n{$magic_url}\r\n\r\n";
@@ -239,7 +239,7 @@ class LH_Email
         if ($new_priv === 'view_after_death') {
           $message .= "IMPORTANT: Your access is currently pending.\r\n";
           $message .= "When the owner passes, log in and upload a death certificate to request access.\r\n";
-          $message .= "The estate planner will review and activate your access.\r\n\r\n";
+          $message .= "The Family Lighthouse team will review and activate your access.\r\n\r\n";
         } elseif ($new_priv === 'view_anytime') {
           $message .= "You now have permanent view access. Log in at any time to view this Family Lighthouse.\r\n\r\n";
         } elseif ($new_priv === 'unlock_all') {
@@ -317,7 +317,7 @@ class LH_Email
 
       $message  = "Hello {$name},\r\n\r\n";
       $message .= "This is to inform you that {$owner_name} has removed you as a beneficiary from their Family Lighthouse{$record_ref}.\r\n\r\n";
-      $message .= "If you believe this is a mistake, please contact your estate planner or the record owner.\r\n\r\n";
+      $message .= "If you believe this is a mistake, please contact the record owner.\r\n\r\n";
       $message .= "— Family Lighthouse";
       wp_mail($email, "You've been removed as a Family Lighthouse beneficiary", $message);
     }

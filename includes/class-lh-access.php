@@ -377,7 +377,7 @@ class LH_Access
     if ($user) {
       $login_url = lhp_page_url('login');
       $msg  = "Hello {$user->display_name},\r\n\r\n";
-      $msg .= "Great news! Your request to access the Family Lighthouse has been reviewed and approved by the estate planner.\r\n\r\n";
+      $msg .= "Great news! Your request to access the Family Lighthouse has been reviewed and approved.\r\n\r\n";
       $msg .= "You can now log in and view the Family Lighthouse:\r\n{$login_url}\r\n\r\n";
       $msg .= "— Family Lighthouse";
       wp_mail($user->user_email, 'Family Lighthouse — Access Approved', $msg);
@@ -420,7 +420,7 @@ class LH_Access
       $msg  = "Hello {$user->display_name},\r\n\r\n";
       $msg .= "Your recent request to activate access to a Family Lighthouse record has been reviewed and could not be approved at this time.\r\n\r\n";
       if ($reason) $msg .= "Reason: {$reason}\r\n\r\n";
-      $msg .= "If you believe this is in error, please contact the estate planner directly.\r\n\r\n";
+      $msg .= "If you believe this is in error, please reply to this email and the Family Lighthouse team will help.\r\n\r\n";
       $msg .= "— Family Lighthouse";
       wp_mail($user->user_email, 'Family Lighthouse — Access Request Not Approved', $msg);
     }

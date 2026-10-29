@@ -214,7 +214,7 @@ $lhp_is_new_invite = isset($_GET['lhp_new_invite']) ? 1 : 0;
           </div>
           <div class="alert alert-warning py-2 px-3 small mb-3">
             <i class="bi bi-shield-exclamation me-1"></i>
-            <strong>Important:</strong> Accepted documents: death certificate, obituary, coroner's report, probate court notice. Your submission will be reviewed by the estate planner and access may be revoked if the document is not valid.
+            <strong>Important:</strong> Accepted documents: death certificate, obituary, coroner's report, probate court notice. Your submission will be reviewed by the Family Lighthouse team and access may be revoked if the document is not valid.
           </div>
           <label class="lhp-declaration-label" for="sa-declaration">
             <input type="checkbox" id="sa-declaration" class="lhp-declaration-chk">

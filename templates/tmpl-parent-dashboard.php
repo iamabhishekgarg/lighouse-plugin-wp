@@ -254,7 +254,6 @@ if ($planner_id) {
               <tr><td class="fw-semibold">Co-owner</td><td>Everything in your Family Lighthouse. Has their own login and can edit.</td><td>As soon as they accept your invite</td></tr>
               <tr><td class="fw-semibold">Person set to &ldquo;view at any time&rdquo;</td><td>Your Family Lighthouse, view only.</td><td>As soon as you add them in Access Privileges</td></tr>
               <tr><td class="fw-semibold">Person set to &ldquo;view after I have passed away&rdquo;</td><td>Your Family Lighthouse, view only.</td><td>Only after your passing is confirmed with a verified document</td></tr>
-              <tr><td class="fw-semibold">Your estate planner</td><td>Your Family Lighthouse, if you joined through their invitation.</td><td>While they are linked to your account</td></tr>
               <tr><td class="fw-semibold">Everyone else</td><td>Nothing.</td><td>Never</td></tr>
             </tbody>
           </table>

@@ -2331,7 +2331,7 @@
       ? "You've been invited by " + cfg.invitedBy + "!"
       : "Welcome to Our Family Lighthouse!";
     var sub = cfg.invitedBy
-      ? "Your estate planner has set up a Family Lighthouse record for you. Create a password to access it."
+      ? "A Family Lighthouse record has been set up for you. Create a password to access it."
       : "Please create a password to secure your account.";
     $("#lhp-welcome-heading").text(heading);
     $("#lhp-welcome-subtext").text(sub);
@@ -5894,7 +5894,7 @@
           _singleRecord = null;
           switchView("my-records");
           $("#my-records-grid").html(
-            '<div class="col-12"><div class="lhp-empty-state"><i class="bi bi-house-heart"></i><h3>No Family Lighthouse Yet</h3><p class="text-muted">Your Family Lighthouse record will be created when your estate planner or family member sets it up.</p></div></div>'
+            '<div class="col-12"><div class="lhp-empty-state"><i class="bi bi-house-heart"></i><h3>No Family Lighthouse Yet</h3><p class="text-muted">Your Family Lighthouse record will be created when a family member sets it up and adds you.</p></div></div>'
           );
           return;
         }
@@ -6235,7 +6235,7 @@
                 '<i class="bi bi-file-earmark-medical me-2"></i>Request Access — Upload Verification</button>' +
                 '</div>'
               : isPendingReview
-                ? '<div class="alert alert-info py-2 px-3 small mb-0"><i class="bi bi-shield-check me-1"></i><strong>Document submitted.</strong> Awaiting estate planner review. You will be notified when access is approved.</div>'
+                ? '<div class="alert alert-info py-2 px-3 small mb-0"><i class="bi bi-shield-check me-1"></i><strong>Document submitted.</strong> Awaiting review. You will be notified when access is approved.</div>'
                 : '<button class="btn w-100 btn-outline-primary lhp-view-delegated-record mb-2" data-id="' + r.id + '">' +
                   '<i class="bi bi-eye me-2"></i>View Family Lighthouse</button>' +
                   (isUnlockAll
