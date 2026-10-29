@@ -217,7 +217,7 @@
       '<input type="text" id="lhp-add-benef-rel" class="form-control" placeholder="e.g. Spouse, Child, Friend" style="font-size:14px"></div>' +
       '<div style="margin-bottom:12px"><label style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">Email <span style="color:#6b7280;font-weight:400">(optional)</span></label>' +
       '<input type="email" id="lhp-add-benef-email" class="form-control" placeholder="email@example.com" style="font-size:14px"></div>' +
-      '<div style="margin-bottom:20px"><label style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">Phone <span style="color:#6b7280;font-weight:400">(optional)</span></label>' +
+      '<div style="margin-bottom:20px"><label style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">Phone <span style="color:#dc2626">*</span></label>' +
       '<input type="tel" id="lhp-add-benef-phone" class="form-control" placeholder="XXX XXX XXXX" style="font-size:14px">' +
       '<label class="lhp-optout" for="lhp-add-benef-phone-oo"><input type="checkbox" class="lhp-optout-chk" id="lhp-add-benef-phone-oo"><span>Prefer not to include</span></label>' +
       '</div>' +
@@ -277,7 +277,13 @@
         document.getElementById('lhp-add-benef-email').focus();
         return;
       }
-      if (!phoneOptedOut && phone && !isPhone(phone)) {
+      if (!phoneOptedOut && !phone) {
+        err.textContent = 'Please enter a phone number, or switch on "Prefer not to include".';
+        err.style.display = 'block';
+        document.getElementById('lhp-add-benef-phone').focus();
+        return;
+      }
+      if (!phoneOptedOut && !isPhone(phone)) {
         err.textContent = 'Please enter a valid 10-digit phone number.';
         err.style.display = 'block';
         document.getElementById('lhp-add-benef-phone').focus();
@@ -1857,8 +1863,11 @@
             $email.addClass("is-invalid"); childValid = false;
             childErrMsgs.push("Invalid email address in Beneficiaries. Please enter a valid email.");
           } else { $email.removeClass("is-invalid"); }
-          // Phone is optional; only check it when filled in
-          if ($phone.val().trim() && !phoneOo.is(":checked") && !isPhone($phone.val().trim())) {
+          // Phone is required unless "Prefer not to include" is switched on
+          if (!phoneOo.is(":checked") && !$phone.val().trim()) {
+            $phone.addClass("is-invalid"); childValid = false;
+            childErrMsgs.push("Please add a phone number for each beneficiary, or switch on \"Prefer not to include\".");
+          } else if ($phone.val().trim() && !phoneOo.is(":checked") && !isPhone($phone.val().trim())) {
             $phone.addClass("is-invalid"); childValid = false;
             childErrMsgs.push("Invalid phone number in Beneficiaries. Please enter a valid 10-digit number.");
           } else { $phone.removeClass("is-invalid"); }
@@ -2768,7 +2777,7 @@
   var sectionGuides = {
     children: {
       what: "List the people you love and may want to leave things or messages to: children, grandchildren, other family, close friends.",
-      steps: ["Type the person's full name.", "Say how they are related to you (pick from the list or type your own).", "Add their email or phone if you know it. You can leave these blank."],
+      steps: ["Type the person's full name.", "Say how they are related to you (pick from the list or type your own).", "Add their phone number. If you would rather not, switch on <strong>Prefer not to include</strong>. Email is optional."],
       example: "Mary Smith &middot; Daughter &middot; mary@email.com",
     },
     access: {
@@ -2841,7 +2850,7 @@
     "Full Name": "Their full name, as it appears on official papers. For example: Mary Ann Smith.",
     "Relationship": "How this person is related to you. For example: Son, Daughter, Grandchild, Brother, Niece or Friend.",
     "Email": "Optional. Used only if you decide to give this person access.",
-    "Phone": "Optional. A number your family could use to reach them.",
+    "Phone": "Required. A number your family could use to reach them. If you would rather not add one, switch on \"Prefer not to include\" below the box.",
     "Access Privilege": "When this person may open your Family Lighthouse: at any time, or only after you have passed away.",
     "Item Description": "What the item is, described so anyone could recognise it. For example: Grandpa's pocket watch.",
     "Who Should Receive It": "The person you would like to have this item. Pick one or more of your beneficiaries.",
@@ -3301,7 +3310,7 @@
             "children-body",
             data.children || [],
             ["full_name", "relationship", "email", "phone"],
-            ['Full Name <span class="text-danger">*</span>', 'Relationship <span class="text-danger">*</span>', "Email", "Phone"],
+            ['Full Name <span class="text-danger">*</span>', 'Relationship <span class="text-danger">*</span>', "Email", 'Phone <span class="text-danger">*</span>'],
           )
         );
       case "access": {
@@ -3872,8 +3881,11 @@
               $email.addClass("is-invalid"); childValid = false;
               childErrMsgs.push("Invalid email address in Beneficiaries. Please enter a valid email.");
             } else { $email.removeClass("is-invalid"); }
-            // Phone is optional; only check it when filled in
-            if ($phone.val().trim() && !phoneOo.is(":checked") && !isPhone($phone.val().trim())) {
+            // Phone is required unless "Prefer not to include" is switched on
+            if (!phoneOo.is(":checked") && !$phone.val().trim()) {
+              $phone.addClass("is-invalid"); childValid = false;
+              childErrMsgs.push("Please add a phone number for each beneficiary, or switch on \"Prefer not to include\".");
+            } else if ($phone.val().trim() && !phoneOo.is(":checked") && !isPhone($phone.val().trim())) {
               $phone.addClass("is-invalid"); childValid = false;
               childErrMsgs.push("Invalid phone number in Beneficiaries. Please enter a valid 10-digit number.");
             } else { $phone.removeClass("is-invalid"); }
