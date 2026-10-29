@@ -6646,6 +6646,9 @@
     function doInject() {
       if (document.querySelector('.lhp-portal-footer')) return;
       if (!document.querySelector('.lhp-root')) return;
+      // Pages that already show the site footer (login, register) don't need a second one
+      var siteFooter = document.querySelector('.elementor-location-footer, [data-elementor-type="footer"], #footer');
+      if (siteFooter && siteFooter.offsetHeight > 0) return;
       var footer = document.createElement('div');
       footer.className = 'lhp-portal-footer';
       footer.innerHTML = 'Questions or support: <a class="lhp-footer-link" href="tel:8323175533">832-317-5533</a>';
