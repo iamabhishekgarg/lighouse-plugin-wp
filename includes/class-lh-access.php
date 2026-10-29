@@ -9,7 +9,7 @@ class LH_Access
     {
     LH_Ajax::verify();
     $post_id = intval($_POST['record_id'] ?? 0);
-    if (!$post_id || !LH_Auth::verify_record_access($post_id))
+    if (!$post_id || !LH_Auth::can_edit_record($post_id))
     wp_send_json_error('Access denied.');
 
     $delegated = get_post_meta($post_id, '_flp_delegated_users', true) ?: [];
@@ -27,7 +27,7 @@ class LH_Access
     {
     LH_Ajax::verify();
     $post_id = intval($_POST['record_id'] ?? 0);
-    if (!$post_id || !LH_Auth::verify_record_access($post_id))
+    if (!$post_id || !LH_Auth::can_edit_record($post_id))
     wp_send_json_error('Access denied.');
 
     $entry_id = sanitize_key($_POST['entry_id'] ?? '');
@@ -131,7 +131,7 @@ class LH_Access
     LH_Ajax::verify();
     $post_id = intval($_POST['record_id'] ?? 0);
     $entry_id = sanitize_key($_POST['entry_id'] ?? '');
-    if (!$post_id || !LH_Auth::verify_record_access($post_id))
+    if (!$post_id || !LH_Auth::can_edit_record($post_id))
     wp_send_json_error('Access denied.');
 
     $delegated = get_post_meta($post_id, '_flp_delegated_users', true) ?: [];
@@ -165,7 +165,7 @@ class LH_Access
     $post_id  = intval($_POST['record_id'] ?? 0);
     $entry_id = sanitize_key($_POST['entry_id'] ?? '');
     $doc_id   = intval($_POST['doc_id'] ?? 0);
-    if (!$post_id || !LH_Auth::verify_record_access($post_id))
+    if (!$post_id || !LH_Auth::can_edit_record($post_id))
     wp_send_json_error('Access denied.');
 
     $delegated = get_post_meta($post_id, '_flp_delegated_users', true) ?: [];
@@ -192,7 +192,7 @@ class LH_Access
     $post_id  = intval($_POST['record_id'] ?? 0);
     $entry_id = sanitize_key($_POST['entry_id'] ?? '');
     $doc_id   = intval($_POST['doc_id'] ?? 0);
-    if (!$post_id || !LH_Auth::verify_record_access($post_id))
+    if (!$post_id || !LH_Auth::can_edit_record($post_id))
     wp_send_json_error('Access denied.');
 
     $people = get_post_meta($post_id, '_flp_access_people', true) ?: [];
@@ -354,7 +354,7 @@ class LH_Access
     LH_Ajax::verify();
     $post_id  = intval($_POST['record_id'] ?? 0);
     $entry_id = sanitize_key($_POST['entry_id'] ?? '');
-    if (!$post_id || !LH_Auth::verify_record_access($post_id))
+    if (!$post_id || !LH_Auth::can_edit_record($post_id))
     wp_send_json_error('Access denied.');
 
     $people = get_post_meta($post_id, '_flp_access_people', true) ?: [];
@@ -393,7 +393,7 @@ class LH_Access
     $post_id  = intval($_POST['record_id'] ?? 0);
     $entry_id = sanitize_key($_POST['entry_id'] ?? '');
     $reason   = sanitize_textarea_field($_POST['reason'] ?? '');
-    if (!$post_id || !LH_Auth::verify_record_access($post_id))
+    if (!$post_id || !LH_Auth::can_edit_record($post_id))
     wp_send_json_error('Access denied.');
 
     $people = get_post_meta($post_id, '_flp_access_people', true) ?: [];
@@ -601,12 +601,36 @@ class LH_Access
     ]);
     }
 
+    /** Number of other people's Lighthouses this user was added to (any privilege except "no access"). */
+    static function shared_record_count($uid)
+    {
+    $user = get_userdata($uid);
+    if (!$user) return 0;
+    $email = strtolower(trim($user->user_email));
+    global $wpdb;
+    $ids = $wpdb->get_col($wpdb->prepare(
+      "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_flp_access_people' AND meta_value LIKE %s",
+      '%' . $wpdb->esc_like($email) . '%'
+    ));
+    $n = 0;
+    foreach ($ids as $rid) {
+      $rid = (int) $rid;
+      if ((int) get_post_meta($rid, '_flp_owner_id', true) === $uid || (int) get_post_meta($rid, '_flp_owner2_id', true) === $uid) continue;
+      foreach (get_post_meta($rid, '_flp_access_people', true) ?: [] as $p) {
+        if (strtolower(trim($p['email'] ?? '')) !== $email) continue;
+        if (($p['privilege'] ?? '') === 'no_access') continue;
+        $n++; break;
+      }
+    }
+    return $n;
+    }
+
     static function lhp_get_my_delegated_records()
     {
     LH_Ajax::verify();
     $uid = get_current_user_id();
     $user = get_userdata($uid);
-    if (!in_array('lighthouse_delegated', (array) $user->roles) && !get_user_meta($uid, '_flp_delegated_record_ids', true))
+    if (!array_intersect(['lighthouse_delegated', 'lighthouse_parent'], (array) $user->roles) && !get_user_meta($uid, '_flp_delegated_record_ids', true))
     wp_send_json_error('Access denied.');
     $rec_ids = get_user_meta($uid, '_flp_delegated_record_ids', true) ?: [];
 
@@ -636,6 +660,7 @@ class LH_Access
     }
     $data = [];
     foreach ($rec_ids as $rid) {
+    if ((int) get_post_meta($rid, '_flp_owner_id', true) === $uid || (int) get_post_meta($rid, '_flp_owner2_id', true) === $uid) continue;
     $has_access = LH_Auth::verify_record_access($rid, $uid);
 
     // Find this user's entry — check both delegated_users and access_people
@@ -699,6 +724,8 @@ class LH_Access
     $user = get_userdata($uid);
     if (!$user || !in_array('lighthouse_delegated', (array) $user->roles))
         wp_send_json_error('Access denied.');
+    if (in_array('lighthouse_parent', (array) $user->roles, true))
+        wp_send_json_error('This account also owns a Family Lighthouse. Please delete it from My Profile on your own dashboard.');
 
     $email    = $user->user_email;
     $name     = $user->display_name;

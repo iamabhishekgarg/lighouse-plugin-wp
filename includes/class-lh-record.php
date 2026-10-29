@@ -62,6 +62,7 @@ class LH_Record
     {
     $data = [
     'id' => $post_id,
+    'can_edit' => LH_Auth::can_edit_record($post_id),
     'title' => self::clean_title($post_id),
     'status' => get_post_meta($post_id, '_flp_status', true) ?: 'draft',
     'completion' => (int) get_post_meta($post_id, '_flp_completion', true),
@@ -109,7 +110,7 @@ class LH_Record
     $role = LH_Auth::current_role();
     $uid = get_current_user_id();
 
-    if (!$is_new && !LH_Auth::verify_record_access($post_id))
+    if (!$is_new && !LH_Auth::can_edit_record($post_id))
     wp_send_json_error('Access denied.');
 
     if (in_array($role, ['lighthouse_planner']))
@@ -463,7 +464,7 @@ class LH_Record
     {
     LH_Ajax::verify();
     $post_id = intval($_POST['record_id'] ?? 0);
-    if (!$post_id || !LH_Auth::verify_record_access($post_id))
+    if (!$post_id || !LH_Auth::can_edit_record($post_id))
     wp_send_json_error('Access denied.');
     self::purge_record($post_id);
     wp_send_json_success('Record deleted.');
@@ -522,7 +523,7 @@ class LH_Record
     {
     LH_Ajax::verify();
     $post_id = intval($_POST['record_id'] ?? 0);
-    if (!$post_id || !LH_Auth::verify_record_access($post_id))
+    if (!$post_id || !LH_Auth::can_edit_record($post_id))
     wp_send_json_error('Access denied.');
 
     $text = sanitize_textarea_field($_POST['note'] ?? '');
@@ -560,7 +561,7 @@ class LH_Record
     {
     LH_Ajax::verify();
     $post_id = intval($_POST['record_id'] ?? 0);
-    if (!$post_id || !LH_Auth::verify_record_access($post_id))
+    if (!$post_id || !LH_Auth::can_edit_record($post_id))
         wp_send_json_error('Access denied.');
     if (empty($_FILES['photo']))
         wp_send_json_error('No file received.');
@@ -585,7 +586,7 @@ class LH_Record
     LH_Ajax::verify();
     $post_id = intval($_POST['record_id'] ?? 0);
     $att_id  = intval($_POST['photo_id']  ?? 0);
-    if (!$post_id || !$att_id || !LH_Auth::verify_record_access($post_id))
+    if (!$post_id || !$att_id || !LH_Auth::can_edit_record($post_id))
         wp_send_json_error('Access denied.');
     wp_delete_attachment($att_id, true);
     wp_send_json_success();
@@ -630,7 +631,7 @@ class LH_Record
     {
     LH_Ajax::verify();
     $post_id = intval($_POST['record_id'] ?? 0);
-    if (!$post_id || !LH_Auth::verify_record_access($post_id))
+    if (!$post_id || !LH_Auth::can_edit_record($post_id))
     wp_send_json_error('Access denied.');
 
     if (empty($_FILES['file']))
@@ -702,7 +703,7 @@ class LH_Record
     LH_Ajax::verify();
     $post_id = intval($_POST['record_id'] ?? 0);
     $att_id = intval($_POST['attachment_id'] ?? 0);
-    if (!$post_id || !LH_Auth::verify_record_access($post_id))
+    if (!$post_id || !LH_Auth::can_edit_record($post_id))
     wp_send_json_error('Access denied.');
 
     $docs = get_post_meta($post_id, '_flp_docs', true) ?: [];

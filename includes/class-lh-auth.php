@@ -198,6 +198,7 @@ class LH_Auth {
         }
         if ( in_array($slug,$delegated_pages) ) {
             if ( !is_user_logged_in() ) { wp_safe_redirect(lhp_page_url('login')); exit; }
+            if ( $role === 'lighthouse_parent' ) return; // owners can view Lighthouses shared with them
             if ( $role !== 'lighthouse_delegated' && $role !== 'administrator' ) { wp_safe_redirect(lhp_page_url('login')); exit; }
             return;
         }
@@ -235,6 +236,23 @@ class LH_Auth {
     }
 
     /**
+     * Can the current user change a record? Only its owners, its planner and
+     * admins. Beneficiaries with view access can read it but never change it.
+     */
+    static function can_edit_record( $post_id, $user_id = null ) {
+        if ( !$user_id ) $user_id = get_current_user_id();
+        if ( !$post_id || !$user_id ) return false;
+        if ( self::is_admin_user() ) return true;
+        $role = self::current_role();
+        if ( $role === 'lighthouse_planner' ) return (int)get_post_meta($post_id,'_flp_planner_id',true) === $user_id;
+        if ( $role === 'lighthouse_parent' ) {
+            return (int)get_post_meta($post_id,'_flp_owner_id',true) === $user_id
+                || (int)get_post_meta($post_id,'_flp_owner2_id',true) === $user_id;
+        }
+        return false;
+    }
+
+    /**
      * Verify a user can access a record.
      * Delegated users: check _lhp_delegated_users meta AND access condition.
      */
@@ -252,8 +270,9 @@ class LH_Auth {
         if ( $role === 'lighthouse_planner' && $planner === $user_id ) return true;
         if ( $role === 'lighthouse_parent'   && ( $owner === $user_id || $owner2_id === $user_id ) ) return true;
 
-        // Delegated access check — formal delegated_users entries
-        if ( $role === 'lighthouse_delegated' ) {
+        // Shared (view-only) access — delegated users, and owners of their own
+        // Lighthouse who were also added as a beneficiary on someone else's
+        if ( in_array( $role, ['lighthouse_delegated','lighthouse_parent'], true ) ) {
             $delegated = get_post_meta($post_id,'_flp_delegated_users',true) ?: [];
             foreach ( $delegated as $d ) {
                 if ( (int)($d['user_id'] ?? 0) !== $user_id ) continue;

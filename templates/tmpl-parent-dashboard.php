@@ -79,6 +79,9 @@ if ($planner_id) {
       <div class="lhp-sidebar-nav-label">Navigation</div>
       <a href="#" class="lhp-nav-item active" data-view="my-records"><i class="bi bi-collection-fill"></i><span>My Family Lighthouses</span></a>
       <a href="#" class="lhp-nav-item" data-view="my-profile"><i class="bi bi-person-circle"></i><span>My Profile</span></a>
+      <?php if (LH_Access::shared_record_count($user->ID)) : ?>
+        <a href="<?php echo esc_url(home_url('/delegated-dashboard/')); ?>" class="lhp-nav-item"><i class="bi bi-folder-symlink-fill"></i><span>Shared with me</span></a>
+      <?php endif; ?>
     </nav>
     <div class="lhp-sidebar-footer">
       <button class="lhp-nav-item lhp-logout-btn w-100 border-0 bg-transparent text-start" id="lhp-logout">

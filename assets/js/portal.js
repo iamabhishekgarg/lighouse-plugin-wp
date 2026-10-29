@@ -215,9 +215,9 @@
       '<input type="text" id="lhp-add-benef-name" class="form-control" placeholder="Full name" style="font-size:14px"></div>' +
       '<div style="margin-bottom:12px"><label style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">Relationship <span style="color:#dc2626">*</span></label>' +
       '<input type="text" id="lhp-add-benef-rel" class="form-control" placeholder="e.g. Spouse, Child, Friend" style="font-size:14px"></div>' +
-      '<div style="margin-bottom:12px"><label style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">Email <span style="color:#dc2626">*</span></label>' +
+      '<div style="margin-bottom:12px"><label style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">Email <span style="color:#6b7280;font-weight:400">(optional)</span></label>' +
       '<input type="email" id="lhp-add-benef-email" class="form-control" placeholder="email@example.com" style="font-size:14px"></div>' +
-      '<div style="margin-bottom:20px"><label style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">Phone <span style="color:#dc2626">*</span></label>' +
+      '<div style="margin-bottom:20px"><label style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">Phone <span style="color:#6b7280;font-weight:400">(optional)</span></label>' +
       '<input type="tel" id="lhp-add-benef-phone" class="form-control" placeholder="XXX XXX XXXX" style="font-size:14px">' +
       '<label class="lhp-optout" for="lhp-add-benef-phone-oo"><input type="checkbox" class="lhp-optout-chk" id="lhp-add-benef-phone-oo"><span>Prefer not to include</span></label>' +
       '</div>' +
@@ -271,20 +271,14 @@
         document.getElementById('lhp-add-benef-rel').focus();
         return;
       }
-      if (!email) {
-        err.textContent = 'Please enter an email address.';
-        err.style.display = 'block';
-        document.getElementById('lhp-add-benef-email').focus();
-        return;
-      }
-      if (!isEmail(email)) {
+      if (email && !isEmail(email)) {
         err.textContent = 'Please enter a valid email address.';
         err.style.display = 'block';
         document.getElementById('lhp-add-benef-email').focus();
         return;
       }
-      if (!phoneOptedOut && !phone) {
-        err.textContent = 'Please enter a phone number, or check "Prefer not to include".';
+      if (!phoneOptedOut && phone && !isPhone(phone)) {
+        err.textContent = 'Please enter a valid 10-digit phone number.';
         err.style.display = 'block';
         document.getElementById('lhp-add-benef-phone').focus();
         return;
@@ -1858,17 +1852,13 @@
             $rel.addClass("is-invalid"); childValid = false;
             childErrMsgs.push("Relationship is required for each beneficiary.");
           } else { $rel.removeClass("is-invalid"); }
-          if (!$email.val().trim()) {
-            $email.addClass("is-invalid"); childValid = false;
-            childErrMsgs.push("Each beneficiary must have an email address.");
-          } else if (!isEmail($email.val().trim())) {
+          // Email is optional; only check it when filled in
+          if ($email.val().trim() && !isEmail($email.val().trim())) {
             $email.addClass("is-invalid"); childValid = false;
             childErrMsgs.push("Invalid email address in Beneficiaries. Please enter a valid email.");
           } else { $email.removeClass("is-invalid"); }
-          if (!phoneOo.is(":checked") && !$phone.val().trim()) {
-            $phone.addClass("is-invalid"); childValid = false;
-            childErrMsgs.push("Each beneficiary must have a phone number or select 'Prefer not to include'.");
-          } else if ($phone.val().trim() && !phoneOo.is(":checked") && !isPhone($phone.val().trim())) {
+          // Phone is optional; only check it when filled in
+          if ($phone.val().trim() && !phoneOo.is(":checked") && !isPhone($phone.val().trim())) {
             $phone.addClass("is-invalid"); childValid = false;
             childErrMsgs.push("Invalid phone number in Beneficiaries. Please enter a valid 10-digit number.");
           } else { $phone.removeClass("is-invalid"); }
@@ -3455,14 +3445,14 @@
       }
       case "social_media":
         return (
-          '<p class="text-muted mb-3 small">Provide instructions on how your social media accounts should be managed after you pass. For example: delete accounts, memorialize, or leave as-is.</p>' +
+          '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>Provide instructions on how your social media accounts should be managed after you pass. For example: delete accounts, memorialize, or leave as-is.</p>' +
           '<div class="mb-3"><label class="form-label fw-semibold">Social Media Instructions</label>' +
           '<textarea class="form-control" id="sec-social-media" rows="6" placeholder="e.g. Delete all accounts. / Memorialize my Facebook profile. / Leave accounts as-is.">' +
           esc(data.social_media || "") + '</textarea></div>'
         );
       case "additional_wishes":
         return (
-          '<p class="text-muted mb-3 small">Use this space for any additional instructions, wishes, or information that does not fit in other sections.</p>' +
+          '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>Use this space for any additional instructions, wishes, or information that does not fit in other sections.</p>' +
           '<div class="mb-3"><label class="form-label fw-semibold">Additional Instructions &amp; Wishes</label>' +
           '<textarea class="form-control" id="sec-additional-wishes" rows="8" placeholder="Enter any additional wishes, instructions, or information here…">' +
           esc(data.additional_wishes || "") + '</textarea></div>'
@@ -3877,17 +3867,13 @@
               $rel.addClass("is-invalid"); childValid = false;
               childErrMsgs.push("Relationship is required for each beneficiary.");
             } else { $rel.removeClass("is-invalid"); }
-            if (!$email.val().trim()) {
-              $email.addClass("is-invalid"); childValid = false;
-              childErrMsgs.push("Each beneficiary must have an email address.");
-            } else if (!isEmail($email.val().trim())) {
+            // Email is optional; only check it when filled in
+            if ($email.val().trim() && !isEmail($email.val().trim())) {
               $email.addClass("is-invalid"); childValid = false;
               childErrMsgs.push("Invalid email address in Beneficiaries. Please enter a valid email.");
             } else { $email.removeClass("is-invalid"); }
-            if (!phoneOo.is(":checked") && !$phone.val().trim()) {
-              $phone.addClass("is-invalid"); childValid = false;
-              childErrMsgs.push("Each beneficiary must have a phone number or select 'Prefer not to include'.");
-            } else if ($phone.val().trim() && !phoneOo.is(":checked") && !isPhone($phone.val().trim())) {
+            // Phone is optional; only check it when filled in
+            if ($phone.val().trim() && !phoneOo.is(":checked") && !isPhone($phone.val().trim())) {
               $phone.addClass("is-invalid"); childValid = false;
               childErrMsgs.push("Invalid phone number in Beneficiaries. Please enter a valid 10-digit number.");
             } else { $phone.removeClass("is-invalid"); }
@@ -4726,7 +4712,7 @@
           buildRDInfo(data) +
           "</div>" +
           '<div class="tab-pane fade" id="rd-notes">' +
-          buildRDNotes(recordId) +
+          buildRDNotes(recordId, data.can_edit !== false) +
           "</div>" +
           '<div class="tab-pane fade" id="rd-docs">' +
           buildRDDocs(data, recordId) +
@@ -5066,9 +5052,11 @@
       section("bi-journal-text", "Additional Instructions & Wishes", "#059669", additionalWishesBlock)
     );
   }
-  function buildRDNotes(recordId) {
+  function buildRDNotes(recordId, canEdit) {
+    var list = '<div id="rd-notes-list" class="mb-3"><div class="text-muted small text-center">Loading…</div></div>';
+    if (!canEdit) return list; // view-only access: read notes, can't add them
     return (
-      '<div id="rd-notes-list" class="mb-3"><div class="text-muted small text-center">Loading…</div></div>' +
+      list +
       '<div class="d-flex gap-2 mt-3"><textarea class="form-control form-control-sm" id="rd-note-input" rows="2" placeholder="Write a note…"></textarea>' +
       '<button class="btn lhp-btn-primary-solid btn-sm px-3" id="rd-submit-note" aria-label="Add note" style="align-self:flex-end;white-space:nowrap"><i class="bi bi-send-fill" aria-hidden="true"></i></button></div>'
     );

@@ -130,7 +130,7 @@ class LH_Profile
     $name = sanitize_text_field($_POST['name'] ?? '');
     $uid = get_current_user_id();
 
-    if (!$post_id || !LH_Auth::verify_record_access($post_id))
+    if (!$post_id || !LH_Auth::can_edit_record($post_id))
     wp_send_json_error('Access denied.');
     if (!is_email($email))
     wp_send_json_error('Invalid email address.');
@@ -234,7 +234,7 @@ class LH_Profile
     $role = LH_Auth::current_role();
     if (!in_array($role, ['lighthouse_parent', 'administrator', 'lhp_super_admin']))
     wp_send_json_error('Access denied.');
-    if (!LH_Auth::verify_record_access($record_id))
+    if (!LH_Auth::can_edit_record($record_id))
     wp_send_json_error('Access denied.');
 
     $email = sanitize_email($_POST['email'] ?? '');
@@ -317,7 +317,7 @@ class LH_Profile
     {
     LH_Ajax::verify();
     $record_id = intval($_POST['record_id'] ?? 0);
-    if (!LH_Auth::verify_record_access($record_id))
+    if (!LH_Auth::can_edit_record($record_id))
     wp_send_json_error('Access denied.');
 
     $owner2_id = (int) get_post_meta($record_id, '_flp_owner2_id', true);
