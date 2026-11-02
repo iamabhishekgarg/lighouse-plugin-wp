@@ -2688,16 +2688,17 @@
       if (letFiles.length) parts.push(letFiles.length + (letFiles.length === 1 ? ' file' : ' files') + (letAssigned.length ? ', ' + letAssigned.length + ' assigned' : ''));
       return parts.length ? parts.join(', ') : null;
     }
-    if (key === "social_media") return data.social_media ? data.social_media.slice(0, 60) + (data.social_media.length > 60 ? "…" : "") : null;
+    if (key === "social_media") return data.social_media ? data.social_media.slice(0, 60) + (data.social_media.length > 60 ? "…" : "") : (data.social_media_passwords ? "Passwords added" : null);
     if (key === "additional_wishes") return data.additional_wishes ? data.additional_wishes.slice(0, 60) + (data.additional_wishes.length > 60 ? "…" : "") : null;
     return null;
   }
 
   // Sections new owners are guided to fill in first
-  var startHereKeys = ["children", "personal_items", "letters"];
+  var startHereKeys = ["children", "unlock", "access"];
 
   function renderStartHere(data) {
-    var items = sectionDefs.filter(function (def) { return startHereKeys.indexOf(def.key) > -1; });
+    // Keep the order of startHereKeys: Beneficiaries, Access after you pass away, Access Privileges
+    var items = startHereKeys.map(function (k) { return sectionDefs.find(function (def) { return def.key === k; }); }).filter(Boolean);
     var done = items.filter(function (def) { return !!secPreview(def.key, data); }).length;
     if (done === items.length) return "";
     var links = items.map(function (def) {
@@ -2822,7 +2823,7 @@
     },
     social_media: {
       what: "What should happen to your Facebook, email and other online accounts.",
-      steps: ["List each account.", "Say whether it should be closed, kept as a memorial, or handed to someone."],
+      steps: ["List each account.", "Say whether it should be closed, kept as a memorial, or handed to someone.", "Optional: add logins and passwords in the Passwords box. You can skip it."],
       example: "Facebook: turn into a memorial page. Gmail: close the account.",
     },
     additional_wishes: {
@@ -3457,7 +3458,11 @@
           '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>Provide instructions on how your social media accounts should be managed after you pass. For example: delete accounts, memorialize, or leave as-is.</p>' +
           '<div class="mb-3"><label class="form-label fw-semibold">Social Media Instructions</label>' +
           '<textarea class="form-control" id="sec-social-media" rows="6" placeholder="e.g. Delete all accounts. / Memorialize my Facebook profile. / Leave accounts as-is.">' +
-          esc(data.social_media || "") + '</textarea></div>'
+          esc(data.social_media || "") + '</textarea></div>' +
+          '<div class="mb-3"><label class="form-label fw-semibold" for="sec-social-passwords">Passwords <span class="text-muted fw-normal">(optional)</span></label>' +
+          '<p class="text-muted small mb-2">Only if you want to. Add the login and password for any account your family may need. If you would rather not store passwords here, leave this blank.</p>' +
+          '<textarea class="form-control" id="sec-social-passwords" rows="5" autocomplete="off" spellcheck="false" placeholder="e.g. Facebook: mary@email.com / password">' +
+          esc(data.social_media_passwords || "") + '</textarea></div>'
         );
       case "additional_wishes":
         return (
@@ -4221,6 +4226,7 @@
       }
       case "social_media":
         p.social_media = $("#sec-social-media").val();
+        p.social_media_passwords = $("#sec-social-passwords").val() || "";
         break;
       case "additional_wishes":
         p.additional_wishes = $("#sec-additional-wishes").val();
@@ -5011,9 +5017,12 @@
       : '<p class="text-muted small mb-0">No documents uploaded.</p>';
 
     /* ── 10. Social Media ── */
-    var socialMediaBlock = d.social_media
+    var socialMediaBlock = (d.social_media
       ? '<p class="small mb-0" style="white-space:pre-wrap">' + esc(d.social_media) + '</p>'
-      : '<p class="text-muted small mb-0">Not filled in yet.</p>';
+      : '<p class="text-muted small mb-0">Not filled in yet.</p>') +
+      (d.social_media_passwords
+        ? '<div class="small fw-semibold mt-3 mb-1">Passwords</div><p class="small mb-0" style="white-space:pre-wrap">' + esc(d.social_media_passwords) + '</p>'
+        : '');
 
     /* ── 11. Additional Wishes ── */
     var additionalWishesBlock = d.additional_wishes

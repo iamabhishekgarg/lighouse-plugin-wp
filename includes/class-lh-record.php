@@ -82,6 +82,7 @@ class LH_Record
     'owner2_name' => LH_Profile::get_owner2_name($post_id),
     'delegated_users' => get_post_meta($post_id, '_flp_delegated_users', true) ?: [],
     'social_media' => get_post_meta($post_id, '_flp_social_media', true) ?: '',
+    'social_media_passwords' => get_post_meta($post_id, '_flp_social_media_passwords', true) ?: '',
     'additional_wishes' => get_post_meta($post_id, '_flp_additional_wishes', true) ?: '',
     'planner_id' => (int) get_post_meta($post_id, '_flp_planner_id', true),
     'owner_id' => (int) get_post_meta($post_id, '_flp_owner_id', true),
@@ -429,6 +430,12 @@ class LH_Record
     update_post_meta($post_id, '_flp_access_grant', sanitize_text_field($_POST['access_grant']));
     if (isset($_POST['social_media']))
     update_post_meta($post_id, '_flp_social_media', sanitize_textarea_field($_POST['social_media']));
+    // Optional passwords box: kept exactly as typed (no tag stripping, so symbols like < > survive);
+    // it is always escaped when shown
+    if (isset($_POST['social_media_passwords'])) {
+    $pw = wp_check_invalid_utf8(str_replace("\0", '', wp_unslash($_POST['social_media_passwords'])));
+    update_post_meta($post_id, '_flp_social_media_passwords', wp_slash(mb_substr($pw, 0, 10000)));
+    }
     if (isset($_POST['additional_wishes']))
     update_post_meta($post_id, '_flp_additional_wishes', sanitize_textarea_field($_POST['additional_wishes']));
 
