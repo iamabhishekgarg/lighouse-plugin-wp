@@ -268,8 +268,8 @@ class LH_Ajax
           $owner_obj = get_userdata($user_id);
           wp_mail($co_email, 'You\'ve been added as a Family Lighthouse co-owner',
             "Hello {$co_name},\r\n\r\n{$owner_obj->display_name} has added you as a co-owner of their Family Lighthouse record.\r\n\r\n" .
-            "Login: {$login_url}\r\nEmail: {$co_email}\r\nPassword: {$co_pass}\r\n\r\n" .
-            "Please log in and change your password.\r\n\r\n— Family Lighthouse");
+            "Login: {$login_url}\r\nEmail: {$co_email}\r\n\r\n" .
+            LH_Email::set_password_text($co_id) . "\r\n— Family Lighthouse");
         }
       }
       if ($co_id && !is_wp_error($co_id)) {
@@ -342,7 +342,7 @@ class LH_Ajax
         'name'         => $name,
         'email'        => $email,
         'phone'        => $phone,
-        'password'     => $pass,
+        'password_hash' => wp_hash_password($pass), // never keep the plain password in the database
         'attempts'     => 0,
         'expires_at'   => time() + 15 * MINUTE_IN_SECONDS,
     ], 15 * MINUTE_IN_SECONDS);

@@ -160,7 +160,7 @@ class LH_Profile
     $login_url = lhp_page_url('login');
     $planner = get_userdata($uid);
     $subject = 'Your Family Lighthouse Invitation';
-    $message = "Hello {$name},\n\nYour planner, {$planner->display_name}, has set up a Family Lighthouse record for you.\n\nLogin here: {$login_url}\n\nEmail: {$email}\nTemporary Password: {$temp_pass}\n\nPlease log in and change your password as soon as possible.\n\nThis is not a will or legal document. — Family Lighthouse";
+    $message = "Hello {$name},\n\nYour planner, {$planner->display_name}, has set up a Family Lighthouse record for you.\n\nLogin here: {$login_url}\n\nEmail: {$email}\n\n" . LH_Email::set_password_text($parent_id) . "\nThis is not a will or legal document. — Family Lighthouse";
     wp_mail($email, $subject, $message);
 
     wp_send_json_success("Invitation sent to {$email}.");
@@ -283,8 +283,8 @@ class LH_Profile
     $owner     = get_userdata($uid);
     wp_mail($email, 'You\'ve been added as a Family Lighthouse co-owner',
       "Hello {$name},\r\n\r\n{$owner->display_name} has added you as a co-owner of their Family Lighthouse record.\r\n\r\n" .
-      "Login: {$login_url}\r\nEmail: {$email}\r\nPassword: {$pass}\r\n\r\n" .
-      "Please log in and change your password.\r\n\r\n— Family Lighthouse");
+      "Login: {$login_url}\r\nEmail: {$email}\r\n\r\n" .
+      LH_Email::set_password_text($owner2_id) . "\r\n— Family Lighthouse");
     }
 
     // Update display name in case it changed
@@ -345,42 +345,16 @@ class LH_Profile
     ]);
     }
 
-    /* ── OWNER SELF / CO-OWNER DELETE PROFILE ──────────── */
-    static function lhp_owner_delete_profile()
+    /**
+     * Remove a user from every household before their account is deleted.
+     * Shared by the owner self-delete and the admin delete so both behave the same:
+     * - as co-owner: removed from the record, their End of Life preferences cleared
+     * - as primary owner: record handed to the co-owner if there is one, otherwise the
+     *   record and its uploaded files are permanently deleted
+     * Returns the record IDs where they were co-owner and the records handed over.
+     */
+    static function detach_user_from_records($target_id, $target_name)
     {
-        LH_Ajax::verify();
-        $uid = get_current_user_id();
-        $role = LH_Auth::current_role();
-        if (!in_array($role, ['lighthouse_parent', 'administrator', 'lhp_super_admin']))
-            wp_send_json_error('Access denied.');
-
-        $target_id = intval($_POST['user_id'] ?? 0);
-        if (!$target_id) $target_id = $uid;
-
-        $is_self = ($target_id === $uid);
-
-        // If deleting someone else, verify current user is owner1 of a record with this owner2
-        if (!$is_self) {
-            $records = new WP_Query([
-                'post_type' => 'lh_record',
-                'meta_query' => [
-                    ['key' => '_flp_owner_id', 'value' => $uid],
-                    ['key' => '_flp_owner2_id', 'value' => $target_id],
-                ],
-                'fields' => 'ids',
-            ]);
-            if (empty($records->posts))
-                wp_send_json_error('Access denied. You are not the primary owner of a record with this co-owner.');
-        }
-
-        $target_user = get_userdata($target_id);
-        if (!$target_user)
-            wp_send_json_error('User not found.');
-
-        $target_name = $target_user->display_name;
-
-        require_once ABSPATH . 'wp-admin/includes/user.php';
-
         // Remove owner2 from all records first
         $o2_records = new WP_Query([
             'post_type' => 'lh_record',
@@ -388,7 +362,8 @@ class LH_Profile
             'meta_value' => $target_id,
             'fields' => 'ids',
         ]);
-        foreach ($o2_records->posts as $rid) {
+        $o2_ids_q = $o2_records->posts;
+        foreach ($o2_ids_q as $rid) {
             delete_post_meta($rid, '_flp_owner2_id');
             delete_post_meta($rid, '_flp_owner2');
             // #22 — clear owner2 burial prefs so new co-owner gets a blank form
@@ -426,6 +401,50 @@ class LH_Profile
             }
         }
 
+        return ['o2_ids' => $o2_ids_q, 'handed_over' => $handed_over];
+    }
+
+    /* ── OWNER SELF / CO-OWNER DELETE PROFILE ──────────── */
+    static function lhp_owner_delete_profile()
+    {
+        LH_Ajax::verify();
+        $uid = get_current_user_id();
+        $role = LH_Auth::current_role();
+        if (!in_array($role, ['lighthouse_parent', 'administrator', 'lhp_super_admin']))
+            wp_send_json_error('Access denied.');
+
+        $target_id = intval($_POST['user_id'] ?? 0);
+        if (!$target_id) $target_id = $uid;
+
+        $is_self = ($target_id === $uid);
+
+        // If deleting someone else, verify current user is owner1 of a record with this owner2
+        if (!$is_self) {
+            $records = new WP_Query([
+                'post_type' => 'lh_record',
+                'meta_query' => [
+                    ['key' => '_flp_owner_id', 'value' => $uid],
+                    ['key' => '_flp_owner2_id', 'value' => $target_id],
+                ],
+                'fields' => 'ids',
+            ]);
+            if (empty($records->posts))
+                wp_send_json_error('Access denied. You are not the primary owner of a record with this co-owner.');
+        }
+
+        $target_user = get_userdata($target_id);
+        if (!$target_user)
+            wp_send_json_error('User not found.');
+
+        $target_name = $target_user->display_name;
+
+        require_once ABSPATH . 'wp-admin/includes/user.php';
+
+        // Detach the user from every household (co-owner removal, hand-over, purge)
+        $detached    = self::detach_user_from_records($target_id, $target_name);
+        $o2_ids      = $detached['o2_ids'];
+        $handed_over = $detached['handed_over'];
+
         // Anything else the user authored (e.g. planner-created records) goes to the admin
         $admin_id = get_users(['role' => 'administrator', 'number' => 1, 'fields' => 'ID']);
         $reassign = !empty($admin_id) ? (int) $admin_id[0] : 0;
@@ -446,12 +465,12 @@ class LH_Profile
         LH_Admin::log_activity('user_deleted', "Profile deleted: {$target_name} (ID {$target_id})" . ($is_self ? ' [self]' : ' by ' . wp_get_current_user()->display_name));
 
         // Notify primary owner(s) when co-owner deletes their own account
-        if ($is_self && !empty($o2_records->posts)) {
+        if ($is_self && !empty($o2_ids)) {
             $notified_owners = [];
             $login_url       = lhp_page_url('login');
             $dashboard_url   = lhp_page_url('parent_dashboard');
             $site            = get_bloginfo('name');
-            foreach ($o2_records->posts as $rid) {
+            foreach ($o2_ids as $rid) {
                 $owner1_id = (int) get_post_meta($rid, '_flp_owner_id', true);
                 if (!$owner1_id || in_array($owner1_id, $notified_owners)) continue;
                 $notified_owners[] = $owner1_id;

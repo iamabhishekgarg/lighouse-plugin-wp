@@ -157,6 +157,11 @@ class LH_Record
         if (!$locked) {
             wp_send_json_error('The record is currently being saved by another user. Please wait a moment and try again.');
         }
+        // Release the lock on every exit, including the many validation errors below that end
+        // the request early. Releasing twice is harmless.
+        register_shutdown_function(function () use ($wpdb, $lock_name) {
+            $wpdb->query($wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lock_name));
+        });
         // Re-read timestamp inside the lock so the check is atomic with the write.
         if (isset($_POST['client_updated_at'])) {
             $client_ts = intval($_POST['client_updated_at']);

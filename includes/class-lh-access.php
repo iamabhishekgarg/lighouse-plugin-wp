@@ -118,7 +118,7 @@ class LH_Access
     wp_mail(
       $email,
       "You've been granted Family Lighthouse access",
-      "Hello {$name},\n\n{$owner->display_name} has shared their Family Lighthouse record with you.\n\n{$cond_text}\n\nLogin: {$login_url}\nEmail: {$email}\nTemp Password: {$temp_pass}\n\n— Family Lighthouse"
+      "Hello {$name},\n\n{$owner->display_name} has shared their Family Lighthouse record with you.\n\n{$cond_text}\n\nLogin: {$login_url}\nEmail: {$email}\n\n" . LH_Email::set_password_text($user_id) . "\n— Family Lighthouse"
     );
     }
 
@@ -517,10 +517,9 @@ class LH_Access
           update_post_meta($post_id, '_flp_access_people', $people);
         }
         $msg .= "Your account has been created:\r\n";
-        $msg .= "  Email:    {$email}\r\n";
-        $msg .= "  Password: {$temp_pass}\r\n\r\n";
-        $msg .= "Login here: {$login_url}\r\n";
-        $msg .= "Please change your password after first login.\r\n\r\n";
+        $msg .= "  Email:    {$email}\r\n\r\n";
+        $msg .= LH_Email::set_password_text($new_uid) . "\r\n";
+        $msg .= "Login here: {$login_url}\r\n\r\n";
       } else {
         $msg .= "If you don't have an account yet, visit {$login_url} and click \"Create one free\" to register.\r\n\r\n";
       }

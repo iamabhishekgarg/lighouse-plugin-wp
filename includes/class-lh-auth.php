@@ -12,7 +12,7 @@ class LH_Auth {
 
     /**
      * Staging password gate.
-     * Change LHP_STAGING_PASSWORD to your chosen password.
+     * Set LHP_STAGING_PASSWORD in wp-config.php to your chosen password.
      * Anyone who doesn't have the valid cookie sees the gate page.
      * To disable before launch: set LHP_STAGING_ENABLED to false.
      */
@@ -24,7 +24,10 @@ class LH_Auth {
         if ( current_user_can( 'edit_posts' ) ) return;
         if ( ! empty( $_GET['elementor-preview'] ) || ( isset( $_GET['action'] ) && $_GET['action'] === 'elementor' ) ) return;
 
-        $password   = defined('LHP_STAGING_PASSWORD') ? LHP_STAGING_PASSWORD : 'lighthouse2024';
+        // No built-in default: the password comes only from wp-config.php. With the gate on
+        // and no password set, visitors stay locked out (logged-in editors still pass above).
+        $password   = defined('LHP_STAGING_PASSWORD') ? (string) LHP_STAGING_PASSWORD : '';
+        if ( $password === '' ) { self::render_staging_gate( true ); exit; }
         $cookie_key = 'lhp_staging';
         $token      = hash( 'sha256', $password . wp_salt('auth') );
 

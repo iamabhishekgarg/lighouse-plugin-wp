@@ -2,6 +2,21 @@
 class LH_Email
 {
     /**
+     * Ready-to-paste email paragraph that lets a new user choose their own password.
+     * Replaces emailing a generated password. Falls back to the Forgot password hint.
+     */
+    public static function set_password_text($uid)
+    {
+        $hint = "To choose your password, use 'Forgot password' on the login page.\r\n";
+        $user = $uid ? get_userdata($uid) : false;
+        if (!$user) return $hint;
+        $key = get_password_reset_key($user);
+        if (is_wp_error($key)) return $hint;
+        $url = add_query_arg(['action' => 'reset', 'key' => $key, 'login' => $user->user_login], lhp_page_url('login'));
+        return "Choose your password here (link valid 24 hours; afterwards use 'Forgot password' on the login page):\r\n{$url}\r\n";
+    }
+
+    /**
      * Generate a magic login token for a user, store it, and return the magic URL.
      */
     public static function generate_magic_link($uid, $login_url)
@@ -112,8 +127,8 @@ class LH_Email
       $message .= "Or log in manually:\r\n";
       $message .= "  Login page: {$login_url}\r\n";
       $message .= "  Email:      {$email}\r\n";
-      if ($is_new && $temp_pass)
-        $message .= "  Password:   {$temp_pass}\r\n";
+      if ($is_new && $uid)
+        $message .= "\r\n" . self::set_password_text($uid);
       $message .= "\r\n";
     }
 
@@ -210,12 +225,7 @@ class LH_Email
       $uid = (int) ($new_entry['user_id'] ?? $old['user_id'] ?? 0);
       $magic_url = $uid ? self::generate_magic_link($uid, $login_url) : '';
 
-      // Reset password and include it so the recipient can also log in manually
-      $temp_pass = '';
-      if ($uid && $new_priv !== 'no_access') {
-        $temp_pass = wp_generate_password(10, false);
-        wp_set_password($temp_pass, $uid);
-      }
+      // Never reset the recipient's password here: it would lock them out of the one they chose.
 
       $message  = "Hello {$name},\r\n\r\n";
       $message .= "{$owner_name} has updated your access privilege{$record_ref}.\r\n\r\n";
@@ -232,9 +242,6 @@ class LH_Email
         $message .= "Or log in manually:\r\n";
         $message .= "  Login page: {$login_url}\r\n";
         $message .= "  Email:      {$email}\r\n";
-        if ($temp_pass) {
-          $message .= "  Password:   {$temp_pass}\r\n";
-        }
         $message .= "\r\n";
         if ($new_priv === 'view_after_death') {
           $message .= "IMPORTANT: Your access is currently pending.\r\n";
@@ -279,8 +286,9 @@ class LH_Email
       $existing  = get_user_by('email', $email);
       $temp_pass = wp_generate_password(10, false);
       if ($existing) {
+        // Never reset an existing account's password: it belongs to its owner (it may be an
+        // owner, planner or admin who was simply added as a beneficiary).
         $uid = $existing->ID;
-        wp_set_password($temp_pass, $uid);
       } else {
         $uid = wp_insert_user([
           'user_login'   => sanitize_user($email, true),
@@ -302,8 +310,8 @@ class LH_Email
         $message .= "Click to log in instantly (link valid 72 hours):\r\n{$magic_url}\r\n\r\n";
         $message .= "Or log in manually:\r\n";
         $message .= "  Login page: {$login_url}\r\n";
-        $message .= "  Email:      {$email}\r\n";
-        $message .= "  Password:   {$temp_pass}\r\n\r\n";
+        $message .= "  Email:      {$email}\r\n\r\n";
+        $message .= self::set_password_text($uid) . "\r\n";
         $message .= "— Family Lighthouse";
         wp_mail($email, "You've been added as a Family Lighthouse beneficiary", $message);
       }

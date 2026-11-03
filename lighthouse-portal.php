@@ -16,9 +16,11 @@ define( 'LHP_URL',      plugin_dir_url( __FILE__ ) );
 define( 'LHP_FILE',     __FILE__ );
 
 // ── Staging password gate ──────────────────────────────────────────
-// Set LHP_STAGING_ENABLED to true on staging, false on production.
-define( 'LHP_STAGING_ENABLED',  false );
-define( 'LHP_STAGING_PASSWORD', 'lighthouse2024' );
+// Off by default. To turn it on for a staging site, add both lines to wp-config.php
+// (never to this file, so the password is not stored in the plugin):
+//   define( 'LHP_STAGING_ENABLED',  true );
+//   define( 'LHP_STAGING_PASSWORD', 'choose-a-password' );
+if ( ! defined( 'LHP_STAGING_ENABLED' ) ) define( 'LHP_STAGING_ENABLED', false );
 
 require_once LHP_DIR . 'includes/class-lh-setup.php';
 require_once LHP_DIR . 'includes/class-lh-roles.php';

@@ -542,7 +542,7 @@ class LH_Planner
         'name'       => $name,
         'email'      => $email,
         'phone'      => $phone,
-        'password'   => $pass,
+        'password_hash' => wp_hash_password($pass), // never keep the plain password in the database
         'attempts'   => 0,
         'expires_at' => time() + 15 * MINUTE_IN_SECONDS,
     ], 15 * MINUTE_IN_SECONDS);
@@ -608,16 +608,23 @@ class LH_Planner
     $ep_id = (int) $data['ep_id'];
     $name  = $data['name'];
     $phone = $data['phone'];
-    $pass  = $data['password'];
+    // The transient holds a password hash, not the password. A plain 'password' is only
+    // read for a verification started just before this version was installed.
+    $pass_hash = $data['password_hash'] ?? '';
 
     $user_id = wp_insert_user([
         'user_login'   => $email,
         'user_email'   => $email,
-        'user_pass'    => $pass,
+        'user_pass'    => $pass_hash ? wp_generate_password(32) : ($data['password'] ?? wp_generate_password(32)),
         'display_name' => $name,
         'role'         => 'lighthouse_parent',
     ]);
     if (is_wp_error($user_id)) wp_send_json_error($user_id->get_error_message());
+    if ($pass_hash) {
+        global $wpdb;
+        $wpdb->update($wpdb->users, ['user_pass' => $pass_hash], ['ID' => $user_id]);
+        clean_user_cache($user_id);
+    }
 
     if ($phone) update_user_meta($user_id, '_flp_phone', $phone);
 

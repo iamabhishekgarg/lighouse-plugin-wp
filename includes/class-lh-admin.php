@@ -116,7 +116,7 @@ class LH_Admin
 
     // Send welcome email
     $login_url = lhp_page_url('login');
-    wp_mail($email, 'Your Family Lighthouse Account', "Hello {$name},\n\nYour account has been created.\n\nLogin: {$login_url}\nEmail: {$email}\nPassword: {$pass}\n\nPlease log in and change your password.\n\n— Family Lighthouse");
+    wp_mail($email, 'Your Family Lighthouse Account', "Hello {$name},\r\n\r\nYour account has been created.\r\n\r\nLogin: {$login_url}\r\nEmail: {$email}\r\n\r\n" . LH_Email::set_password_text($uid) . "\r\n— Family Lighthouse");
 
     self::log_activity('user_created', "User {$name} ({$role}) created.", 0, $uid);
     wp_send_json_success(['user_id' => $uid, 'temp_pass' => $pass]);
@@ -131,9 +131,18 @@ class LH_Admin
     $uid = intval($_POST['user_id'] ?? 0);
     if (!$uid)
     wp_send_json_error('Invalid user.');
+    if ($uid === get_current_user_id())
+    wp_send_json_error('You cannot delete your own account here.');
+    $target = get_userdata($uid);
+    if (!$target)
+    wp_send_json_error('User not found.');
     require_once ABSPATH . 'wp-admin/includes/user.php';
-    wp_delete_user($uid);
-    self::log_activity('user_deleted', "User ID {$uid} deleted.");
+    // Same clean-up as an owner deleting their own account: hand a household to its co-owner,
+    // purge it (with its private files) when there is none, and never delete other people's
+    // records just because this user authored them.
+    LH_Profile::detach_user_from_records($uid, $target->display_name);
+    wp_delete_user($uid, get_current_user_id());
+    self::log_activity('user_deleted', "User {$target->display_name} (ID {$uid}) deleted.");
     wp_send_json_success('User deleted.');
     }
 
