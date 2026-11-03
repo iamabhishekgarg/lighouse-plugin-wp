@@ -146,6 +146,19 @@ class LH_Ajax
     }
     }
 
+    /* Invitation set-password links (see LH_Email::set_password_text) last 7 days instead of 24 hours.
+       The longer window applies only while this one key is being checked. */
+    static function check_reset_key($key, $login)
+    {
+    $u = $login ? get_user_by('login', $login) : false;
+    $long = $u && get_user_meta($u->ID, '_flp_long_reset', true);
+    $week = function () { return 7 * DAY_IN_SECONDS; };
+    if ($long) add_filter('password_reset_expiration', $week);
+    $result = check_password_reset_key($key, $login);
+    if ($long) remove_filter('password_reset_expiration', $week);
+    return $result;
+    }
+
     /* ── NONCE REFRESH ─────────────────────────────────── */
     static function lhp_refresh_nonce()
     {
@@ -425,6 +438,7 @@ class LH_Ajax
     return;
     }
 
+    delete_user_meta($user->ID, '_flp_long_reset'); // a normal reset request is back to 24 hours
     $key = get_password_reset_key($user);
     if (is_wp_error($key)) {
     wp_send_json_error('Unable to generate reset link. Please try again.');
@@ -467,12 +481,13 @@ class LH_Ajax
         wp_send_json_error('Passwords do not match.');
     }
 
-    $user = check_password_reset_key($key, $login);
+    $user = self::check_reset_key($key, $login);
     if (is_wp_error($user)) {
         wp_send_json_error('This reset link has expired or is invalid. Please request a new one.');
     }
 
     reset_password($user, $pass);
+    delete_user_meta($user->ID, '_flp_long_reset');
     wp_send_json_success([
         'message'  => 'Password updated! Redirecting to sign in…',
         'redirect' => lhp_page_url('login'),
@@ -485,7 +500,7 @@ class LH_Ajax
     $key   = sanitize_text_field($_POST['key']   ?? '');
     $login = sanitize_text_field($_POST['login'] ?? '');
     if (!$key || !$login) wp_send_json_error('Invalid reset link.');
-    $user = check_password_reset_key($key, $login);
+    $user = self::check_reset_key($key, $login);
     if (is_wp_error($user)) wp_send_json_error('This reset link has expired or is invalid. Please request a new one.');
     wp_send_json_success();
     }

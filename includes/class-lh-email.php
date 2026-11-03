@@ -12,8 +12,12 @@ class LH_Email
         if (!$user) return $hint;
         $key = get_password_reset_key($user);
         if (is_wp_error($key)) return $hint;
+        // Invitation links last 7 days (people open these emails late). The flag makes the
+        // reset handlers allow the longer window for this key only; a normal Forgot password
+        // request clears it, so ordinary reset links stay at 24 hours.
+        update_user_meta($uid, '_flp_long_reset', 1);
         $url = add_query_arg(['action' => 'reset', 'key' => $key, 'login' => $user->user_login], lhp_page_url('login'));
-        return "Choose your password here (link valid 24 hours; afterwards use 'Forgot password' on the login page):\r\n{$url}\r\n";
+        return "Choose your password here (link valid 7 days; afterwards use 'Forgot password' on the login page):\r\n{$url}\r\n";
     }
 
     /**

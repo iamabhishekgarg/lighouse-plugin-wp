@@ -140,8 +140,10 @@ class LH_Admin
     // Same clean-up as an owner deleting their own account: hand a household to its co-owner,
     // purge it (with its private files) when there is none, and never delete other people's
     // records just because this user authored them.
-    LH_Profile::detach_user_from_records($uid, $target->display_name);
+    $detached = LH_Profile::detach_user_from_records($uid, $target->display_name);
     wp_delete_user($uid, get_current_user_id());
+    // A co-owner who inherits a household is told, exactly as when an owner deletes themselves
+    LH_Profile::notify_handed_over($detached['handed_over'], $target->display_name, true);
     self::log_activity('user_deleted', "User {$target->display_name} (ID {$uid}) deleted.");
     wp_send_json_success('User deleted.');
     }

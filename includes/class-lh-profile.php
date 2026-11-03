@@ -404,6 +404,26 @@ class LH_Profile
         return ['o2_ids' => $o2_ids_q, 'handed_over' => $handed_over];
     }
 
+    /**
+     * Tell each co-owner that a record was handed to them because the other owner's
+     * account was deleted. $by_admin only changes who is said to have deleted it.
+     */
+    static function notify_handed_over($handed_over, $target_name, $by_admin = false)
+    {
+        foreach ($handed_over as $co_id => $rids) {
+            $co = get_userdata($co_id);
+            if (!$co || !$co->user_email) continue;
+            $message  = "Hello {$co->display_name},\r\n\r\n";
+            $message .= $by_admin
+                ? "{$target_name}'s account has been deleted by a Family Lighthouse administrator. Your Family Lighthouse is still here and you can keep using it as before.\r\n\r\n"
+                : "{$target_name} has deleted their account. Your Family Lighthouse is still here and you can keep using it as before.\r\n\r\n";
+            $message .= "Their End of Life Preferences have been removed from the record.\r\n\r\n";
+            $message .= "Log in: " . lhp_page_url('login') . "\r\n\r\n";
+            $message .= "— The " . get_bloginfo('name') . " Team";
+            wp_mail($co->user_email, "Family Lighthouse — Owner Account Deleted", $message);
+        }
+    }
+
     /* ── OWNER SELF / CO-OWNER DELETE PROFILE ──────────── */
     static function lhp_owner_delete_profile()
     {
@@ -451,16 +471,7 @@ class LH_Profile
         wp_delete_user($target_id, $reassign);
 
         // Let the co-owner know they now look after the record on their own
-        foreach ($handed_over as $co_id => $rids) {
-            $co = get_userdata($co_id);
-            if (!$co || !$co->user_email) continue;
-            $message  = "Hello {$co->display_name},\r\n\r\n";
-            $message .= "{$target_name} has deleted their account. Your Family Lighthouse is still here and you can keep using it as before.\r\n\r\n";
-            $message .= "Their End of Life Preferences have been removed from the record.\r\n\r\n";
-            $message .= "Log in: " . lhp_page_url('login') . "\r\n\r\n";
-            $message .= "— The " . get_bloginfo('name') . " Team";
-            wp_mail($co->user_email, "Family Lighthouse — Owner Account Deleted", $message);
-        }
+        self::notify_handed_over($handed_over, $target_name);
 
         LH_Admin::log_activity('user_deleted', "Profile deleted: {$target_name} (ID {$target_id})" . ($is_self ? ' [self]' : ' by ' . wp_get_current_user()->display_name));
 
