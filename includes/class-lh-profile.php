@@ -337,6 +337,7 @@ class LH_Profile
     }
 
     $user = get_userdata($owner2_id);
+    if (!$user) wp_send_json_success(null); // co-owner account was deleted
     wp_send_json_success([
     'owner2_id' => $owner2_id,
     'full_name' => $user ? $user->display_name : '',
@@ -541,10 +542,29 @@ class LH_Profile
     $owner2_id = (int) get_post_meta($post_id, '_flp_owner2_id', true);
     if ($owner2_id) {
     $u = get_userdata($owner2_id);
-    if ($u) return $u->display_name;
+    // Co-owner account was deleted: they are no longer a co-owner
+    return $u ? $u->display_name : '';
     }
     $legacy = get_post_meta($post_id, '_flp_owner2', true);
     return $legacy['full_name'] ?? '';
+    }
+
+    /** True when the record still points at a co-owner account that no longer exists. */
+    public static function owner2_is_stale($post_id)
+    {
+    $owner2_id = (int) get_post_meta($post_id, '_flp_owner2_id', true);
+    return $owner2_id && !get_userdata($owner2_id);
+    }
+
+    /** When an account is deleted, take it off every Lighthouse it co-owned. */
+    public static function on_deleted_user($uid)
+    {
+    $ids = get_posts(['post_type' => 'lh_record', 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids',
+        'meta_key' => '_flp_owner2_id', 'meta_value' => (int) $uid]);
+    foreach ($ids as $rid) {
+        delete_post_meta($rid, '_flp_owner2_id');
+        delete_post_meta($rid, '_flp_owner2');
+    }
     }
 
     public static function validate_phone($phone)
