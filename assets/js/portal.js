@@ -6099,12 +6099,26 @@
     });
 
     // Unlock all beneficiaries
-    $(document).off("click.khact").on("click.khact", ".lhp-kh-activate", function () {
-      var $btn = $(this), id = $btn.data("id");
-      if (!$(".lhp-kh-confirm[data-id='" + id + "']").is(":checked")) { toast("Please tick the box to confirm.", "error"); return; }
-      if (!confirm("Unlock view-only access for all beneficiaries now? Each of them will get an email invitation.")) return;
+    $(document).off("click.khopen").on("click.khopen", ".lhp-kh-open", function () {
+      var $b = $(this);
+      $("#lhp-kh-modal-title").text($b.data("title"));
+      $("#lhp-kh-modal-owner").text($b.data("owner"));
+      $("#lhp-kh-modal-check").prop("checked", false);
+      $("#lhp-kh-modal-error").addClass("d-none");
+      $("#lhp-kh-modal-unlock").prop("disabled", true).data("id", $b.data("id"));
+      showModal("lhp-kh-modal");
+    });
+    $(document).off("change.khchk").on("change.khchk", "#lhp-kh-modal-check", function () {
+      $("#lhp-kh-modal-unlock").prop("disabled", !this.checked);
+      $("#lhp-kh-modal-error").addClass("d-none");
+    });
+    $(document).off("click.khunlock").on("click.khunlock", "#lhp-kh-modal-unlock", function () {
+      var $btn = $(this);
+      if (!$("#lhp-kh-modal-check").is(":checked")) { $("#lhp-kh-modal-error").removeClass("d-none"); return; }
       btnLoad($btn, true);
-      ajax("lhp_keyholder_activate", { record_id: id, confirm: 1 }, function (d) {
+      ajax("lhp_keyholder_activate", { record_id: $btn.data("id"), confirm: 1 }, function (d) {
+        btnLoad($btn, false);
+        hideModal("lhp-kh-modal");
         toast(d.already ? "It was already unlocked." : "Unlocked. " + (d.notified || 0) + " beneficiar" + (d.notified === 1 ? "y was" : "ies were") + " emailed an invitation.", "success");
         loadDelegatedRecords();
       }, function (m) { btnLoad($btn, false); toast(m, "error"); });
@@ -6278,70 +6292,20 @@
       $box.html('<div class="lhp-empty-state"><i class="bi bi-key"></i><h3>No Family Lighthouse</h3><p class="text-muted">You are not the Keyholder for any Family Lighthouse right now.</p></div>');
       return;
     }
-    function initials(n) {
-      return String(n || "?").trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join("").toUpperCase();
-    }
     $box.html(list.map(function (r) {
       var opened = !!r.unlocked_at;
-      var when = opened ? String(r.unlocked_at).split(" ")[0] : "";
-      var people = r.kh_people || [];
-      var nAfter = people.filter(function (p) { return p.access === "after"; }).length;
-      var nAny = people.filter(function (p) { return p.access === "anytime"; }).length;
-      var nNone = people.filter(function (p) { return p.access === "none"; }).length;
-      var nNoMail = people.filter(function (p) { return p.access === "after" && !p.has_email; }).length;
-
-      var stat = function (num, label, cls) {
-        return '<div class="lhp-kh-stat ' + cls + '"><div class="lhp-kh-stat-num">' + num + '</div><div class="lhp-kh-stat-label">' + label + "</div></div>";
-      };
-      var stats = '<div class="lhp-kh-stats">' +
-        stat(people.length, "Beneficiaries", "") +
-        stat(nAfter, opened ? "Got view-only access" : "Get view-only access when you unlock", "is-green") +
-        stat(nAny, "Already have access", "is-blue") +
-        (nNone ? stat(nNone, "No access (owner's choice)", "is-grey") : "") +
-        "</div>";
-
-      var pill = function (p) {
-        if (p.access === "none") return '<span class="lhp-kh-pill is-grey"><i class="bi bi-slash-circle"></i>No access</span>';
-        if (p.access === "anytime") return '<span class="lhp-kh-pill is-blue"><i class="bi bi-eye-fill"></i>Already has view-only access</span>';
-        if (!p.has_email) return '<span class="lhp-kh-pill is-amber"><i class="bi bi-envelope-exclamation"></i>No email, cannot be invited</span>';
-        return opened
-          ? '<span class="lhp-kh-pill is-green"><i class="bi bi-check-circle-fill"></i>Invited · view-only</span>'
-          : '<span class="lhp-kh-pill is-purple"><i class="bi bi-lock-fill"></i>Waiting for unlock</span>';
-      };
-      var list = people.length
-        ? '<div class="lhp-kh-people">' + people.map(function (p) {
-            return '<div class="lhp-kh-person"><span class="lhp-kh-avatar">' + esc(initials(p.name)) + '</span>' +
-              '<span class="lhp-kh-person-name">' + esc(p.name) + "</span>" + pill(p) + "</div>";
-          }).join("") + "</div>"
-        : '<p class="text-muted mb-0">The owner has not added any beneficiaries yet.</p>';
-
-      var banner = opened
-        ? '<div class="lhp-kh-banner is-open"><div class="lhp-kh-banner-icon"><i class="bi bi-unlock-fill"></i></div><div>' +
-          '<div class="lhp-kh-banner-title">Unlocked on ' + esc(when) + "</div>" +
-          '<div class="lhp-kh-banner-text">' + (r.unlocked_by ? "By " + esc(r.unlocked_by) + ". " : "") +
-          "The beneficiaries can now see this Family Lighthouse (view only). There is nothing more you need to do.</div></div></div>"
-        : '<div class="lhp-kh-banner is-locked"><div class="lhp-kh-banner-icon"><i class="bi bi-lock-fill"></i></div><div>' +
-          '<div class="lhp-kh-banner-title">Locked</div>' +
-          '<div class="lhp-kh-banner-text">Only the people the owner chose can see it right now. Unlock it when the owner passes away.</div></div></div>';
-
-      var action = opened ? "" :
-        '<div class="lhp-kh-action">' +
-        '<label class="lhp-kh-confirm-row"><input type="checkbox" class="form-check-input lhp-kh-confirm" data-id="' + r.id + '">' +
-        "<span>I confirm that <strong>" + esc(r.owner_name || "the owner") + "</strong> has passed away (or asked me to unlock it now).</span></label>" +
-        '<button class="btn btn-lg w-100 lhp-btn-primary-solid fw-semibold lhp-kh-activate" data-id="' + r.id + '"' + (nAfter ? "" : " disabled") + ">" +
-        '<i class="bi bi-unlock-fill me-2"></i>Unlock view-only access for all beneficiaries</button>' +
-        '<div class="lhp-kh-action-note">' + (nAfter
-          ? (nAfter - nNoMail) + " beneficiar" + (nAfter - nNoMail === 1 ? "y" : "ies") + " will get an email invitation" + (nNoMail ? ". " + nNoMail + " without an email will get access but no email" : "") + "."
-          : "No beneficiary is waiting for access, so there is nothing to unlock yet.") + "</div>" +
-        "</div>";
-
       return '<div class="lhp-kh-card">' +
-        '<div class="lhp-kh-card-head">' +
+        '<div class="lhp-kh-card-head mb-3">' +
         '<div class="lhp-kh-house"><i class="bi bi-house-heart-fill"></i></div>' +
         '<div class="flex-grow-1 min-w-0"><div class="lhp-kh-title">' + esc(r.title || r.subject_name) + "</div>" +
-        '<div class="lhp-kh-owner"><i class="bi bi-person-fill me-1"></i>Owner: ' + esc(r.owner_name) + "</div></div></div>" +
-        banner + stats +
-        '<div class="lhp-kh-section-label">Beneficiaries</div>' + list + action +
+        '<div class="lhp-kh-owner">Owner: ' + esc(r.owner_name) + "</div></div>" +
+        (opened ? '<span class="badge bg-success"><i class="bi bi-unlock-fill me-1"></i>Unlocked</span>' : '<span class="badge text-white" style="background:#6d28d9"><i class="bi bi-lock-fill me-1"></i>Locked</span>') +
+        "</div>" +
+        (opened
+          ? '<p class="text-success mb-0"><i class="bi bi-check-circle-fill me-1"></i>Unlocked on ' + esc(String(r.unlocked_at).split(" ")[0]) +
+            (r.unlocked_by ? " by " + esc(r.unlocked_by) : "") + ". The beneficiaries have view-only access.</p>"
+          : '<button class="btn btn-lg lhp-btn-primary-solid fw-semibold lhp-kh-open" data-id="' + r.id + '" data-title="' + esc(r.title || r.subject_name) + '" data-owner="' + esc(r.owner_name || "the owner") + '">' +
+            '<i class="bi bi-unlock-fill me-2"></i>Unlock for all beneficiaries</button>') +
         "</div>";
     }).join(""));
   }
@@ -6709,7 +6673,8 @@
       // ── Delete profile buttons (owner self / co-owner) ──
       $(document).on("click", "#lhp-delete-my-account", function() {
         var name = $("#ppar-name").val() || "your account";
-        $("#lhp-del-profile-name").text(name);
+        $("#lhp-del-profile-title, #lhp-del-profile-btn").text("Delete Account");
+        $("#lhp-del-profile-name").text("the account for " + name);
         $("#lhp-del-profile-id").val("0");
         $("#lhp-del-profile-detail").text(
           "If you share your Family Lighthouse with a co-owner, it stays with them and only your End of Life Preferences are removed. " +
@@ -6719,6 +6684,7 @@
       });
       $(document).on("click", "#lhp-delete-o2", function() {
         var name = $("#ppar-o2-name").val() || "co-owner";
+        $("#lhp-del-profile-title, #lhp-del-profile-btn").text("Remove Co-Owner");
         $("#lhp-del-profile-name").text(name);
         var o2Id = $(this).data("o2id") || 0;
         $("#lhp-del-profile-id").val(o2Id);

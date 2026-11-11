@@ -55,7 +55,10 @@ class LH_Record
     $post_id = intval($_POST['record_id'] ?? 0);
     if (!$post_id || !LH_Auth::verify_record_access($post_id))
     wp_send_json_error('Access denied.');
-    wp_send_json_success(self::build_record_data($post_id));
+    $data = self::build_record_data($post_id);
+    // Beneficiaries only see what is addressed to them (or to Everyone)
+    if (LH_Viewer::restricted($post_id)) $data = LH_Viewer::filter_record_data($data, $post_id, get_current_user_id());
+    wp_send_json_success($data);
     }
 
     static function build_record_data($post_id)
@@ -639,6 +642,8 @@ class LH_Record
     // Confirm the attachment belongs to this exact record (prevents IDOR).
     $att_post = get_post($att_id);
     if (!$att_post || (int) $att_post->post_parent !== $post_id)
+        wp_send_json_error('Access denied.');
+    if (!LH_Viewer::can_download($post_id, $att_id, get_current_user_id()))
         wp_send_json_error('Access denied.');
 
     $raw_name  = isset($_GET['filename']) && $_GET['filename'] !== '' ? $_GET['filename'] : basename($file_path);

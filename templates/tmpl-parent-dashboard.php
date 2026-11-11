@@ -156,13 +156,7 @@ if ($planner_id) {
               <button class="btn lhp-btn-primary-solid" id="lhp-save-pprofile"><i class="bi bi-check-circle me-2"></i>Save Profile</button>
               <button class="btn btn-outline-secondary" id="lhp-show-pass-form"><i class="bi bi-key-fill me-2"></i>Change Password</button>
             </div>
-            <div class="lhp-profile-danger">
-              <span>No longer need your account?</span>
-              <button class="btn btn-link lhp-danger-link" id="lhp-delete-my-account"><i class="bi bi-trash me-1"></i>Delete My Account</button>
-            </div>
-
-            <div id="ppar-pass-form" style="display:none">
-              <hr class="my-3">
+            <div id="ppar-pass-form" class="lhp-pass-panel" style="display:none">
               <div class="mb-3">
                 <label class="form-label fw-semibold" for="ppar-new-pass">New Password</label>
                 <div class="input-group">
@@ -184,6 +178,11 @@ if ($planner_id) {
               <button class="btn lhp-btn-primary-solid btn-sm" id="lhp-change-pass"><i class="bi bi-lock-fill me-2"></i>Update Password</button>
               <button class="btn btn-outline-secondary btn-sm ms-1" id="lhp-cancel-pass"><i class="bi bi-x me-1"></i>Cancel</button>
             </div>
+            <div class="lhp-profile-danger">
+              <span>No longer need your account?</span>
+              <button class="btn btn-link lhp-danger-link" id="lhp-delete-my-account"><i class="bi bi-trash me-1"></i>Delete My Account</button>
+            </div>
+
           </div>
         </div>
 
@@ -407,12 +406,12 @@ if ($planner_id) {
   </div>
 </div>
 
-<!-- ═══ MODAL: Confirm Delete Profile ═══════════════════ -->
+<!-- ═══ MODAL: Confirm Delete Account / Remove Co-Owner ═══ -->
 <div class="modal fade" id="lhp-confirm-del-profile-modal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-sm">
     <div class="modal-content">
       <div class="modal-header border-0 pb-0">
-        <h5 class="modal-title text-danger"><i class="bi bi-exclamation-triangle me-2"></i>Delete Profile</h5>
+        <h5 class="modal-title text-danger"><i class="bi bi-exclamation-triangle me-2"></i><span id="lhp-del-profile-title">Delete Account</span></h5>
         <button class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
@@ -422,7 +421,7 @@ if ($planner_id) {
       </div>
       <div class="modal-footer">
         <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-danger btn-sm" id="lhp-confirm-del-profile"><i class="bi bi-trash me-1"></i>Delete</button>
+        <button class="btn btn-danger btn-sm" id="lhp-confirm-del-profile"><i class="bi bi-trash me-1"></i><span id="lhp-del-profile-btn">Delete Account</span></button>
       </div>
     </div>
   </div>

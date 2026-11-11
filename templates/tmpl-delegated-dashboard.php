@@ -70,14 +70,10 @@ $lhp_kh_first = $lhp_kh_n && !$lhp_shared_n;
       <div class="lhp-page-header">
         <div>
           <h1 class="lhp-page-title">Keyholder Dashboard</h1>
-          <p class="lhp-page-sub">You hold the KEY to the Family Lighthouse below</p>
+          <p class="lhp-page-sub">You hold the KEY to this Family Lighthouse</p>
         </div>
       </div>
-      <div class="lhp-kh-steps mb-4">
-        <div class="lhp-kh-step"><span class="lhp-kh-step-num">1</span><div><strong>You hold the KEY</strong><span>The owner chose you. Nothing to do for now.</span></div></div>
-        <div class="lhp-kh-step"><span class="lhp-kh-step-num">2</span><div><strong>When the owner passes away</strong><span>Come back here and press Unlock. No death certificate is needed.</span></div></div>
-        <div class="lhp-kh-step"><span class="lhp-kh-step-num">3</span><div><strong>Beneficiaries are invited</strong><span>Each one gets an email and view-only access. You cannot see or change what is inside.</span></div></div>
-      </div>
+      <p class="text-muted mb-4" style="max-width:760px">When the owner passes away, press <strong>Unlock</strong>. Each beneficiary then gets an email and <strong>view-only</strong> access. You cannot see or change what is inside.</p>
       <div id="keyholder-records">
         <div class="text-center py-5 text-muted"><span class="spinner-border spinner-border-sm text-primary me-2"></span>Loading…</div>
       </div>
@@ -170,6 +166,28 @@ $lhp_kh_first = $lhp_kh_n && !$lhp_shared_n;
 
 
 <!-- ═══ MODAL: Welcome (Invite) ═══════════════════════ -->
+<div class="modal fade" id="lhp-kh-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:500px">
+    <div class="modal-content lhp-modal-content">
+      <div class="modal-header lhp-modal-header">
+        <h5 class="modal-title"><i class="bi bi-unlock-fill me-2"></i>Unlock for all beneficiaries</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body lhp-modal-body">
+        <p class="mb-3">You are about to unlock <strong id="lhp-kh-modal-title"></strong>.</p>
+        <p class="text-muted mb-3">Each beneficiary will get an email invitation and <strong>view-only</strong> access. They will only see what the owner addressed to them. This cannot be undone by you.</p>
+        <label class="lhp-kh-confirm-row mb-0"><input type="checkbox" class="form-check-input lhp-kh-confirm" id="lhp-kh-modal-check">
+          <span>I confirm that <strong id="lhp-kh-modal-owner"></strong> has passed away (or asked me to unlock it now).</span></label>
+        <div class="text-danger small mt-2 d-none" id="lhp-kh-modal-error">Please tick the box to confirm.</div>
+      </div>
+      <div class="modal-footer lhp-modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn lhp-btn-primary-solid fw-semibold" id="lhp-kh-modal-unlock" disabled><i class="bi bi-unlock-fill me-1"></i>Unlock</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal fade" id="lhp-welcome-modal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
   <div class="modal-dialog modal-dialog-centered" style="max-width:480px">
     <div class="modal-content lhp-modal-content">

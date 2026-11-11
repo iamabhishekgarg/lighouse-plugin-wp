@@ -646,7 +646,6 @@ class LH_Access
       'access_since'  => $my_entry ? ($my_entry['added_date'] ?? '') : '',
       'unlocked_at'   => get_post_meta($rid, '_flp_unlocked_at', true) ?: '',
       'is_keyholder'  => $is_kh,
-      'kh_people'     => $is_kh ? LH_Keyholder::people_summary($rid) : [],
       'unlocked_by'   => get_post_meta($rid, '_flp_unlocked_by_name', true) ?: '',
     ];
     }
