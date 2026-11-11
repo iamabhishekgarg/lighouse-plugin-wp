@@ -3818,3 +3818,10 @@
   .lhp-danger-actions { grid-template-columns: 1fr; padding: 16px 18px 20px; }
   .lhp-danger-confirm { order: -1; }
 }
+
+/* The theme adds a tick (::before) to every checked checkbox; toggle switches already show their state */
+.lhp-root .form-switch .form-check-input::before,
+.lhp-root .form-switch .form-check-input:checked::before {
+  content: none !important;
+  display: none !important;
+}
