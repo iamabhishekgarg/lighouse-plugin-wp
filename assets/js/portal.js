@@ -6278,44 +6278,72 @@
       $box.html('<div class="lhp-empty-state"><i class="bi bi-key"></i><h3>No Family Lighthouse</h3><p class="text-muted">You are not the Keyholder for any Family Lighthouse right now.</p></div>');
       return;
     }
-    var accessText = {
-      after:   '<span class="text-success"><i class="bi bi-eye-fill me-1"></i>Gets view-only access</span>',
-      anytime: '<span class="text-primary"><i class="bi bi-eye-fill me-1"></i>Already has view-only access</span>',
-      none:    '<span class="text-muted"><i class="bi bi-slash-circle me-1"></i>No access (owner\'s choice)</span>'
-    };
+    function initials(n) {
+      return String(n || "?").trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join("").toUpperCase();
+    }
     $box.html(list.map(function (r) {
       var opened = !!r.unlocked_at;
+      var when = opened ? String(r.unlocked_at).split(" ")[0] : "";
       var people = r.kh_people || [];
-      var getCount = people.filter(function (p) { return p.access === 'after'; }).length;
-      var rows = people.map(function (p) {
-        var what = accessText[p.access] || '';
-        if (p.access === 'after' && opened) what = '<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>View-only access, invited by email</span>';
-        var note = p.access !== 'none' && !p.has_email
-          ? '<div class="small text-warning-emphasis"><i class="bi bi-envelope-exclamation me-1"></i>No email address, so no invitation can be sent</div>' : '';
-        return '<tr><td class="fw-semibold">' + esc(p.name) + '</td><td>' + what + note + '</td></tr>';
-      }).join('');
-      var table = people.length
-        ? '<div class="table-responsive"><table class="table table-sm align-middle mb-3"><thead><tr><th>Beneficiary</th><th>' + (opened ? 'Access' : 'When you unlock') + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
-        : '<p class="text-muted small">The owner has not added any beneficiaries yet.</p>';
-      var action = opened
-        ? '<div class="alert alert-success d-flex gap-2 align-items-start mb-0"><i class="bi bi-unlock-fill fs-5"></i><div><strong>Unlocked</strong>' +
-          (r.unlocked_by ? ' by ' + esc(r.unlocked_by) : '') + ' on ' + esc(String(r.unlocked_at).split(' ')[0]) +
-          '. The beneficiaries can now see the Family Lighthouse (view only). There is nothing more you need to do.</div></div>'
-        : '<div class="p-3 rounded" style="background:#f5f3ff;border:1px solid #ddd6fe">' +
-          '<label class="d-flex gap-2 align-items-start mb-3"><input type="checkbox" class="form-check-input mt-1 lhp-kh-confirm" data-id="' + r.id + '" style="width:20px;height:20px;flex-shrink:0;border:2px solid #6d28d9;border-radius:4px">' +
-          '<span>I confirm that ' + esc(r.owner_name || 'the owner') + ' has passed away (or asked me to unlock it now).</span></label>' +
-          '<button class="btn btn-lg w-100 lhp-btn-primary-solid fw-semibold lhp-kh-activate" data-id="' + r.id + '"' + (getCount ? '' : ' disabled') + '>' +
-          '<i class="bi bi-unlock-fill me-2"></i>Unlock view-only access for all beneficiaries</button>' +
-          (getCount ? '' : '<div class="small text-muted mt-2">No beneficiary is waiting for access, so there is nothing to unlock yet.</div>') +
-          '</div>';
-      return '<div class="lhp-record-card mb-4" style="max-width:820px">' +
-        '<div class="lhp-record-card-head">' +
-        '<div class="lhp-section-icon-wrap" style="width:48px;height:48px;font-size:22px;color:#6d28d9"><i class="bi bi-house-lock-fill"></i></div>' +
-        '<div class="flex-grow-1"><div class="fw-bold fs-5">' + esc(r.title || r.subject_name) + '</div>' +
-        '<div class="text-muted small">Owner: ' + esc(r.owner_name) + '</div></div>' +
-        (opened ? '<span class="badge bg-success"><i class="bi bi-unlock-fill me-1"></i>Unlocked</span>' : '<span class="badge text-white" style="background:#6d28d9"><i class="bi bi-lock-fill me-1"></i>Locked</span>') +
-        '</div>' + table + action + '</div>';
-    }).join(''));
+      var nAfter = people.filter(function (p) { return p.access === "after"; }).length;
+      var nAny = people.filter(function (p) { return p.access === "anytime"; }).length;
+      var nNone = people.filter(function (p) { return p.access === "none"; }).length;
+      var nNoMail = people.filter(function (p) { return p.access === "after" && !p.has_email; }).length;
+
+      var stat = function (num, label, cls) {
+        return '<div class="lhp-kh-stat ' + cls + '"><div class="lhp-kh-stat-num">' + num + '</div><div class="lhp-kh-stat-label">' + label + "</div></div>";
+      };
+      var stats = '<div class="lhp-kh-stats">' +
+        stat(people.length, "Beneficiaries", "") +
+        stat(nAfter, opened ? "Got view-only access" : "Get view-only access when you unlock", "is-green") +
+        stat(nAny, "Already have access", "is-blue") +
+        (nNone ? stat(nNone, "No access (owner's choice)", "is-grey") : "") +
+        "</div>";
+
+      var pill = function (p) {
+        if (p.access === "none") return '<span class="lhp-kh-pill is-grey"><i class="bi bi-slash-circle"></i>No access</span>';
+        if (p.access === "anytime") return '<span class="lhp-kh-pill is-blue"><i class="bi bi-eye-fill"></i>Already has view-only access</span>';
+        if (!p.has_email) return '<span class="lhp-kh-pill is-amber"><i class="bi bi-envelope-exclamation"></i>No email, cannot be invited</span>';
+        return opened
+          ? '<span class="lhp-kh-pill is-green"><i class="bi bi-check-circle-fill"></i>Invited · view-only</span>'
+          : '<span class="lhp-kh-pill is-purple"><i class="bi bi-lock-fill"></i>Waiting for unlock</span>';
+      };
+      var list = people.length
+        ? '<div class="lhp-kh-people">' + people.map(function (p) {
+            return '<div class="lhp-kh-person"><span class="lhp-kh-avatar">' + esc(initials(p.name)) + '</span>' +
+              '<span class="lhp-kh-person-name">' + esc(p.name) + "</span>" + pill(p) + "</div>";
+          }).join("") + "</div>"
+        : '<p class="text-muted mb-0">The owner has not added any beneficiaries yet.</p>';
+
+      var banner = opened
+        ? '<div class="lhp-kh-banner is-open"><div class="lhp-kh-banner-icon"><i class="bi bi-unlock-fill"></i></div><div>' +
+          '<div class="lhp-kh-banner-title">Unlocked on ' + esc(when) + "</div>" +
+          '<div class="lhp-kh-banner-text">' + (r.unlocked_by ? "By " + esc(r.unlocked_by) + ". " : "") +
+          "The beneficiaries can now see this Family Lighthouse (view only). There is nothing more you need to do.</div></div></div>"
+        : '<div class="lhp-kh-banner is-locked"><div class="lhp-kh-banner-icon"><i class="bi bi-lock-fill"></i></div><div>' +
+          '<div class="lhp-kh-banner-title">Locked</div>' +
+          '<div class="lhp-kh-banner-text">Only the people the owner chose can see it right now. Unlock it when the owner passes away.</div></div></div>';
+
+      var action = opened ? "" :
+        '<div class="lhp-kh-action">' +
+        '<label class="lhp-kh-confirm-row"><input type="checkbox" class="form-check-input lhp-kh-confirm" data-id="' + r.id + '">' +
+        "<span>I confirm that <strong>" + esc(r.owner_name || "the owner") + "</strong> has passed away (or asked me to unlock it now).</span></label>" +
+        '<button class="btn btn-lg w-100 lhp-btn-primary-solid fw-semibold lhp-kh-activate" data-id="' + r.id + '"' + (nAfter ? "" : " disabled") + ">" +
+        '<i class="bi bi-unlock-fill me-2"></i>Unlock view-only access for all beneficiaries</button>' +
+        '<div class="lhp-kh-action-note">' + (nAfter
+          ? (nAfter - nNoMail) + " beneficiar" + (nAfter - nNoMail === 1 ? "y" : "ies") + " will get an email invitation" + (nNoMail ? ". " + nNoMail + " without an email will get access but no email" : "") + "."
+          : "No beneficiary is waiting for access, so there is nothing to unlock yet.") + "</div>" +
+        "</div>";
+
+      return '<div class="lhp-kh-card">' +
+        '<div class="lhp-kh-card-head">' +
+        '<div class="lhp-kh-house"><i class="bi bi-house-heart-fill"></i></div>' +
+        '<div class="flex-grow-1 min-w-0"><div class="lhp-kh-title">' + esc(r.title || r.subject_name) + "</div>" +
+        '<div class="lhp-kh-owner"><i class="bi bi-person-fill me-1"></i>Owner: ' + esc(r.owner_name) + "</div></div></div>" +
+        banner + stats +
+        '<div class="lhp-kh-section-label">Beneficiaries</div>' + list + action +
+        "</div>";
+    }).join(""));
   }
 
   function loadDelegatedRecords() {

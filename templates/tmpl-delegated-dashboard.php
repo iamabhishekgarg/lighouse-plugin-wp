@@ -73,12 +73,10 @@ $lhp_kh_first = $lhp_kh_n && !$lhp_shared_n;
           <p class="lhp-page-sub">You hold the KEY to the Family Lighthouse below</p>
         </div>
       </div>
-      <div class="alert d-flex gap-3 mb-4" style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px">
-        <i class="bi bi-key-fill fs-5 flex-shrink-0" style="color:#6d28d9"></i>
-        <div>
-          <strong>Your role as Keyholder</strong><br>
-          <span class="text-muted">The owner trusted you with the KEY. When the owner passes away, press <strong>Unlock</strong>. Each beneficiary then gets an email invitation and <strong>view-only</strong> access. You cannot see or change what is inside. No death certificate is needed.</span>
-        </div>
+      <div class="lhp-kh-steps mb-4">
+        <div class="lhp-kh-step"><span class="lhp-kh-step-num">1</span><div><strong>You hold the KEY</strong><span>The owner chose you. Nothing to do for now.</span></div></div>
+        <div class="lhp-kh-step"><span class="lhp-kh-step-num">2</span><div><strong>When the owner passes away</strong><span>Come back here and press Unlock. No death certificate is needed.</span></div></div>
+        <div class="lhp-kh-step"><span class="lhp-kh-step-num">3</span><div><strong>Beneficiaries are invited</strong><span>Each one gets an email and view-only access. You cannot see or change what is inside.</span></div></div>
       </div>
       <div id="keyholder-records">
         <div class="text-center py-5 text-muted"><span class="spinner-border spinner-border-sm text-primary me-2"></span>Loading…</div>
