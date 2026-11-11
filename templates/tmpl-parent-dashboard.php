@@ -410,21 +410,20 @@ if ($planner_id) {
 </div>
 
 <!-- ═══ MODAL: Confirm Delete Account / Remove Co-Owner ═══ -->
-<div class="modal fade" id="lhp-confirm-del-profile-modal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-sm">
+<div class="modal fade lhp-danger-modal" id="lhp-confirm-del-profile-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
-      <div class="modal-header border-0 pb-0">
-        <h5 class="modal-title text-danger"><i class="bi bi-exclamation-triangle me-2"></i><span id="lhp-del-profile-title">Delete Account</span></h5>
-        <button class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <p>Delete <strong id="lhp-del-profile-name"></strong>? This action <strong>cannot be undone</strong>.</p>
-        <p class="small text-muted mb-0" id="lhp-del-profile-detail"></p>
+      <button type="button" class="btn-close lhp-danger-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      <div class="lhp-danger-body">
+        <div class="lhp-danger-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+        <h5 class="lhp-danger-title" id="lhp-del-profile-title">Delete Account</h5>
+        <p class="lhp-danger-lead">Delete <strong id="lhp-del-profile-name"></strong>?<br>This <strong>cannot be undone</strong>.</p>
+        <div class="lhp-danger-detail"><i class="bi bi-info-circle-fill"></i><span id="lhp-del-profile-detail"></span></div>
         <input type="hidden" id="lhp-del-profile-id">
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-danger btn-sm" id="lhp-confirm-del-profile"><i class="bi bi-trash me-1"></i><span id="lhp-del-profile-btn">Delete Account</span></button>
+      <div class="lhp-danger-actions">
+        <button type="button" class="btn lhp-danger-cancel" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn lhp-danger-confirm" id="lhp-confirm-del-profile"><i class="bi bi-trash3 me-2"></i><span id="lhp-del-profile-btn">Delete Account</span></button>
       </div>
     </div>
   </div>

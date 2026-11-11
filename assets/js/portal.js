@@ -6693,10 +6693,10 @@
       });
       $(document).on("click", "#lhp-confirm-del-profile", function() {
         var $btn = $(this);
-        $btn.prop("disabled", true).html('<span class="spinner-border spinner-border-sm me-1"></span>Deleting…');
+        $btn.prop("disabled", true).html('<span class="spinner-border spinner-border-sm me-2"></span>Deleting…');
         var targetId = parseInt($("#lhp-del-profile-id").val()) || 0;
         ajax("lhp_owner_delete_profile", { user_id: targetId || undefined }, function(r) {
-          $btn.prop("disabled", false).html('<i class="bi bi-trash me-1"></i>Delete');
+          $btn.prop("disabled", false).html('<i class="bi bi-trash3 me-2"></i><span id="lhp-del-profile-btn">' + (targetId ? "Remove Co-Owner" : "Delete Account") + '</span>');
           hideModal("lhp-confirm-del-profile-modal");
           if (r && r.redirect) { window.location.href = r.redirect; return; }
           if (targetId === 0) {
@@ -6716,7 +6716,7 @@
           var rid = parseInt($("#lhp-my-record-id").val()) || 0;
           if (rid) loadMyRecord(rid);
         }, function(m) {
-          $btn.prop("disabled", false).html('<i class="bi bi-trash me-1"></i>Delete');
+          $btn.prop("disabled", false).html('<i class="bi bi-trash3 me-2"></i><span id="lhp-del-profile-btn">' + (targetId ? "Remove Co-Owner" : "Delete Account") + '</span>');
           toast(m, "error");
         });
       });

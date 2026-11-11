@@ -3794,3 +3794,27 @@
 
 /* Change Password opens right under the profile buttons */
 .lhp-pass-panel { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin: 14px 0 6px; }
+
+/* Delete account / remove co-owner confirmation */
+.lhp-danger-modal .modal-dialog { max-width: 460px; }
+.lhp-danger-modal .modal-content { border: 0; border-radius: 18px; box-shadow: 0 20px 60px rgba(15, 23, 42, .25); overflow: hidden; position: relative; }
+.lhp-danger-modal .lhp-danger-close { position: absolute; top: 14px; right: 14px; z-index: 2; width: 34px !important; height: 34px !important; padding: 0 !important; border-radius: 50% !important; background-color: #f1f5f9 !important; background-size: 12px !important; opacity: .8; box-shadow: none !important; border: 0 !important; }
+.lhp-danger-modal .lhp-danger-close:hover { opacity: 1; background-color: #e2e8f0 !important; }
+.lhp-danger-body { padding: 32px 28px 8px; text-align: center; }
+.lhp-danger-icon { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 50%; background: #fee2e2; color: #dc2626; font-size: 28px; display: flex; align-items: center; justify-content: center; }
+.lhp-danger-title { font-size: 22px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
+.lhp-danger-lead { font-size: 16.5px; color: #334155; line-height: 1.5; margin-bottom: 16px; }
+.lhp-danger-detail { display: flex; gap: 10px; text-align: left; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 12px 14px; font-size: 14.5px; line-height: 1.5; color: #7c2d12; }
+.lhp-danger-detail .bi { color: #ea580c; margin-top: 2px; flex-shrink: 0; }
+.lhp-danger-detail:has(#lhp-del-profile-detail:empty) { display: none; }
+.lhp-danger-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 20px 28px 26px; }
+.lhp-danger-actions .btn { height: 48px; border-radius: 12px; font-weight: 600; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; }
+.lhp-danger-cancel { background: #fff !important; border: 1.5px solid #cbd5e1 !important; color: #334155 !important; }
+.lhp-danger-cancel:hover { background: #f1f5f9 !important; }
+.lhp-danger-confirm { background: #dc2626 !important; border: 1.5px solid #dc2626 !important; color: #fff !important; }
+.lhp-danger-confirm:hover { background: #b91c1c !important; border-color: #b91c1c !important; }
+@media (max-width: 420px) {
+  .lhp-danger-body { padding: 28px 18px 4px; }
+  .lhp-danger-actions { grid-template-columns: 1fr; padding: 16px 18px 20px; }
+  .lhp-danger-confirm { order: -1; }
+}
