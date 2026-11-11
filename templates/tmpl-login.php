@@ -35,6 +35,12 @@
           <p>Sign in to your Family Lighthouse portal</p>
         </div>
 
+        <?php if (!empty($_GET['lhp_kh'])) : ?>
+        <div class="alert alert-info d-flex align-items-center gap-2" role="status">
+          <i class="bi bi-key-fill flex-shrink-0"></i>
+          <span>Keyholder: please log in. Your dashboard shows the Family Lighthouse you hold the key for.</span>
+        </div>
+        <?php endif; ?>
         <!-- Alert area -->
         <div id="login-alert" class="alert alert-danger d-none align-items-center gap-2" role="alert">
           <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>

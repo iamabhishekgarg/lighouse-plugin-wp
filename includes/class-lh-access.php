@@ -536,7 +536,7 @@ class LH_Access
       "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_flp_access_people' AND meta_value LIKE %s",
       '%' . $wpdb->esc_like($email) . '%'
     ));
-    $n = 0;
+    $n = count(array_diff(LH_Keyholder::records_for($uid), array_map('intval', $ids)));
     foreach ($ids as $rid) {
       $rid = (int) $rid;
       if ((int) get_post_meta($rid, '_flp_owner_id', true) === $uid || (int) get_post_meta($rid, '_flp_owner2_id', true) === $uid) continue;
@@ -582,6 +582,8 @@ class LH_Access
         }
       }
     }
+    $kh_ids = LH_Keyholder::records_for($uid);
+    foreach ($kh_ids as $kid) if (!in_array($kid, $rec_ids)) $rec_ids[] = $kid;
     $data = [];
     foreach ($rec_ids as $rid) {
     if ((int) get_post_meta($rid, '_flp_owner_id', true) === $uid || (int) get_post_meta($rid, '_flp_owner2_id', true) === $uid) continue;
@@ -614,9 +616,14 @@ class LH_Access
       }
     }
 
-    // Include record if user has access OR has a pending entry (so they know it exists)
-    if (!$has_access && !in_array($my_status, ['pending', 'pending_review'])) continue;
-    if (!$has_access && !$my_entry) continue;
+    $is_kh = in_array((int) $rid, $kh_ids, true);
+    // Include record if user has access, has a pending entry (so they know it exists), or holds its key
+    if (!$is_kh) {
+      if (!$has_access && !in_array($my_status, ['pending', 'pending_review'])) continue;
+      if (!$has_access && !$my_entry) continue;
+    } elseif (!$my_entry && !$has_access) {
+      $my_status = 'keyholder';
+    }
 
     $subject = get_post_meta($rid, '_flp_subject', true) ?: [];
     $owner_id = (int) get_post_meta($rid, '_flp_owner_id', true);
@@ -638,6 +645,8 @@ class LH_Access
       'relationship'  => $my_entry ? ($my_entry['relationship'] ?? '') : '',
       'access_since'  => $my_entry ? ($my_entry['added_date'] ?? '') : '',
       'unlocked_at'   => get_post_meta($rid, '_flp_unlocked_at', true) ?: '',
+      'is_keyholder'  => $is_kh,
+      'unlocked_by'   => get_post_meta($rid, '_flp_unlocked_by_name', true) ?: '',
     ];
     }
     wp_send_json_success($data);

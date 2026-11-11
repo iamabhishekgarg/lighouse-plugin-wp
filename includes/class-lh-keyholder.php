@@ -21,7 +21,8 @@ class LH_Keyholder
     {
         add_action('template_redirect', [__CLASS__, 'handle_link'], 4);
         // Someone who has chosen a password (or logged in with one) is never asked again
-        add_action('wp_set_password', function ($pw, $uid) { self::password_chosen($uid); }, 10, 2);
+        // (not on wp_set_password: WordPress also fires that when an account is created)
+        add_action('after_password_reset', function ($user) { self::password_chosen($user->ID); });
         add_action('wp_login', function ($login, $user) { self::password_chosen($user->ID); }, 10, 2);
     }
 
@@ -123,18 +124,52 @@ class LH_Keyholder
         self::send_key($post_id, $kh);
     }
 
+    /**
+     * The keyholder gets a normal account so they use the dashboard like everyone else.
+     * Owners, planners and admins keep their own account and see it under "Shared with me".
+     */
+    static function ensure_account($post_id, $kh)
+    {
+        $u = get_user_by('email', $kh['email']);
+        if (!$u) {
+            $uid = wp_insert_user([
+                'user_login' => sanitize_user($kh['email'], true), 'user_email' => $kh['email'],
+                'user_pass' => wp_generate_password(24), 'display_name' => $kh['name'],
+                'role' => 'lighthouse_delegated',
+            ]);
+            if (is_wp_error($uid)) return 0;
+            $u = get_userdata($uid);
+        }
+        $uid = (int) $u->ID;
+        $has_primary = (bool) array_intersect((array) $u->roles, ['lighthouse_parent', 'lighthouse_planner', 'administrator']);
+        if (!$has_primary && !in_array('lighthouse_delegated', (array) $u->roles, true)) $u->add_role('lighthouse_delegated');
+        $rec = get_user_meta($uid, '_flp_delegated_record_ids', true) ?: [];
+        if (!in_array($post_id, $rec)) { $rec[] = $post_id; update_user_meta($uid, '_flp_delegated_record_ids', $rec); }
+        return $uid;
+    }
+
+    /** True when this user is the current keyholder of the record. */
+    static function is_keyholder($post_id, $uid)
+    {
+        $info = get_post_meta($post_id, self::META_INFO, true) ?: [];
+        $u = get_userdata($uid);
+        return $u && !empty($info['email']) && strtolower($u->user_email) === strtolower($info['email']);
+    }
+
     /** Make a fresh key (old one stops working) and email it to the keyholder. */
     static function send_key($post_id, $kh = null)
     {
         $kh = $kh ?: self::keyholder($post_id);
         if (!$kh || !$kh['email']) return false;
+        $uid  = self::ensure_account($post_id, $kh);
         $code = self::new_code();
         update_post_meta($post_id, self::META_HASH, self::hash_key($code));
         update_post_meta($post_id, self::META_INFO, [
-            'name' => $kh['name'], 'email' => $kh['email'], 'sent_at' => current_time('mysql'),
+            'name' => $kh['name'], 'email' => $kh['email'], 'uid' => $uid, 'sent_at' => current_time('mysql'),
         ]);
 
         $owner = self::owner_label($post_id);
+        $login = lhp_page_url('login');
         $msg  = "Hello {$kh['name']},\r\n\r\n";
         $msg .= "{$owner} has chosen you as the KEYHOLDER for their Family Lighthouse.\r\n\r\n";
         $msg .= "The Family Lighthouse holds important information, wishes and messages for their family. ";
@@ -143,9 +178,12 @@ class LH_Keyholder
         $msg .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\r\n";
         $msg .= "YOUR KEY: {$code}\r\n";
         $msg .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\r\n\r\n";
+        $msg .= "Your key link:\r\n" . self::link($code) . "\r\n\r\n";
+        $msg .= "The first time you open it, you will be asked to set up a password. ";
+        $msg .= "It then takes you to your Family Lighthouse dashboard, where you will see {$owner}'s Family Lighthouse with a Keyholder card.\r\n\r\n";
         $msg .= "WHEN THE TIME COMES:\r\n";
-        $msg .= "1. Open this link:\r\n   " . self::link($code) . "\r\n";
-        $msg .= "2. Check the name shown and press \"Activate\".\r\n";
+        $msg .= "1. Open your key link, or log in at {$login} with this email ({$kh['email']}).\r\n";
+        $msg .= "2. On the Keyholder card, tick the box and press \"Activate\".\r\n";
         $msg .= "3. Each beneficiary gets an email inviting them into the Family Lighthouse.\r\n\r\n";
         $msg .= "No death certificate is needed. Please keep this email somewhere safe and do not share the key.\r\n";
         $msg .= "If you get a newer key email later, only the newest key works.\r\n\r\n";
@@ -300,67 +338,91 @@ class LH_Keyholder
         ];
     }
 
-    /* ── Public key page (?lhp_key=CODE) ─────────────────── */
+    /* ── Keyholder activates from the dashboard ──────────── */
+
+    static function lhp_keyholder_activate()
+    {
+        LH_Ajax::verify();
+        $post_id = intval($_POST['record_id'] ?? 0);
+        $uid = get_current_user_id();
+        if (!$post_id || !self::is_keyholder($post_id, $uid)) wp_send_json_error('Only the Keyholder can do this.');
+        if (empty($_POST['confirm'])) wp_send_json_error('Please tick the box to confirm.');
+        if (self::is_unlocked($post_id)) wp_send_json_success(['notified' => 0, 'already' => true]);
+        $me = get_userdata($uid);
+        $n = self::unlock($post_id, $me->display_name ?: 'The Keyholder', $uid);
+        wp_send_json_success(['notified' => $n]);
+    }
+
+    /** Records where this user is the current keyholder (other people's Lighthouses only). */
+    static function records_for($uid)
+    {
+        $u = get_userdata($uid);
+        if (!$u) return [];
+        global $wpdb;
+        $ids = $wpdb->get_col($wpdb->prepare(
+            "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value LIKE %s",
+            self::META_INFO, '%' . $wpdb->esc_like(strtolower($u->user_email)) . '%'
+        ));
+        return array_values(array_filter(array_map('intval', $ids), function ($rid) use ($uid) {
+            return self::is_keyholder($rid, $uid);
+        }));
+    }
+
+    /* ── Key link (?lhp_key=CODE): takes the keyholder to their dashboard ── */
 
     static function handle_link()
     {
         if (!isset($_GET['lhp_key'])) return;
         nocache_headers();
-        $code = strtoupper(sanitize_text_field(wp_unslash($_POST['lhp_key_code'] ?? $_GET['lhp_key'])));
+        $code = strtoupper(sanitize_text_field(wp_unslash($_GET['lhp_key'])));
 
         // Slow down guessing: 10 wrong tries per hour per address
         $ip_key = 'lhp_key_try_' . md5($_SERVER['REMOTE_ADDR'] ?? '');
         $tries  = (int) get_transient($ip_key);
         if ($tries >= 10) self::page('Please try again later', '<p>Too many attempts. Please wait an hour and try again.</p>', 429);
 
-        $post_id = $code !== '' ? self::find_record($code) : 0;
-        if ($code !== '' && !$post_id) set_transient($ip_key, $tries + 1, HOUR_IN_SECONDS);
-
+        $post_id = self::find_record($code);
         if (!$post_id) {
-            $err = $code !== '' ? '<p style="color:#b91c1c">That key did not work. Please check it and try again. Only the newest key from your emails works.</p>' : '';
-            self::page('Enter your key', $err .
-                '<p>Type the key from your Keyholder email.</p>' . self::form('', 'Continue', false));
-        }
-
-        $owner = esc_html(self::owner_label($post_id));
-        if (self::is_unlocked($post_id)) {
-            self::page('Already open', "<p>{$owner}'s Family Lighthouse is already open. The beneficiaries were emailed an invitation.</p>");
+            set_transient($ip_key, $tries + 1, HOUR_IN_SECONDS);
+            self::page('This key did not work',
+                '<p>Please use the link in your newest Keyholder email. Only the newest key works.</p>' .
+                '<p>You can also <a href="' . esc_url(lhp_page_url('login')) . '">log in</a> and open your dashboard.</p>', 404);
         }
 
         $info = get_post_meta($post_id, self::META_INFO, true) ?: [];
-        if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['lhp_key_confirm'])) {
-            $n = self::unlock($post_id, $info['name'] ?? 'The Keyholder');
-            self::page('Done — thank you',
-                "<p>{$owner}'s Family Lighthouse is now open for the beneficiaries.</p>" .
-                '<p>' . (int) $n . ' beneficiar' . ($n === 1 ? 'y has' : 'ies have') . ' been emailed an invitation to come in.</p>');
-        }
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $err = !empty($_POST['lhp_key_code']) && empty($_POST['lhp_key_confirm']) && isset($_POST['lhp_key_step'])
-                ? '<p style="color:#b91c1c">Please tick the box to confirm.</p>' : '';
-        } else {
-            $err = '';
+        $kh_user = get_user_by('email', $info['email'] ?? '');
+        if (!$kh_user) $kh_user = get_userdata(self::ensure_account($post_id, ['name' => $info['name'] ?? '', 'email' => $info['email'] ?? '']));
+        if (!$kh_user) self::page('Something went wrong', '<p>Please call us and we will help you.</p>', 500);
+        $dest = self::dashboard_url($kh_user);
+
+        if (is_user_logged_in()) {
+            if (get_current_user_id() === (int) $kh_user->ID) { wp_safe_redirect($dest); exit; }
+            self::page('Please log out first',
+                '<p>You are logged in as a different person. Log out, then open your key link again.</p>' .
+                '<p><a href="' . esc_url(wp_logout_url(self::link($code))) . '">Log out</a></p>');
         }
 
-        self::page('Open the Family Lighthouse',
-            '<p>Hello ' . esc_html($info['name'] ?? '') . ',</p>' .
-            "<p>You are the Keyholder for <strong>{$owner}'s Family Lighthouse</strong>.</p>" .
-            '<p>Pressing <strong>Activate</strong> opens it for every beneficiary the owner chose, and each of them gets an email invitation. No death certificate is needed.</p>' .
-            $err . self::form($code, 'Activate', true));
+        // First visit: the key lets them in once so they can set up their password
+        // (never for owner, planner or admin accounts, which already have a password)
+        $has_primary = (bool) array_intersect((array) $kh_user->roles, ['lighthouse_parent', 'lighthouse_planner', 'administrator']);
+        if (!$has_primary && !get_user_meta($kh_user->ID, '_flp_password_chosen', true)) {
+            update_user_meta($kh_user->ID, '_flp_needs_password', 1);
+            wp_set_current_user($kh_user->ID);
+            wp_set_auth_cookie($kh_user->ID, false);
+            wp_safe_redirect(add_query_arg('lhp_new_invite', '1', $dest));
+            exit;
+        }
+        // After that they log in with their password
+        wp_safe_redirect(add_query_arg('lhp_kh', '1', lhp_page_url('login')));
+        exit;
     }
 
-    private static function form($code, $button, $confirm)
+    static function dashboard_url($user)
     {
-        $h  = '<form method="post" action="' . esc_url(add_query_arg('lhp_key', '', home_url('/'))) . '">';
-        $h .= $confirm
-            ? '<input type="hidden" name="lhp_key_code" value="' . esc_attr($code) . '"><input type="hidden" name="lhp_key_step" value="1">'
-            : '<input type="text" name="lhp_key_code" autocomplete="off" placeholder="XXXX-XXXX-XXXX" style="width:100%;font-size:20px;padding:12px;border:1px solid #cbd5e1;border-radius:8px;letter-spacing:2px;box-sizing:border-box">';
-        if ($confirm) {
-            $h .= '<label style="display:flex;gap:10px;align-items:flex-start;margin:18px 0;font-size:17px">'
-                . '<input type="checkbox" name="lhp_key_confirm" value="1" style="width:22px;height:22px;margin-top:2px">'
-                . '<span>I confirm the owner has passed away (or asked me to open it now).</span></label>';
-        }
-        $h .= '<button type="submit" style="margin-top:16px;background:#1e3a8a;color:#fff;border:0;border-radius:8px;padding:14px 26px;font-size:18px;font-weight:600;cursor:pointer">' . esc_html($button) . '</button>';
-        return $h . '</form>';
+        $roles = (array) $user->roles;
+        // Owners see other people's Lighthouses on the shared page too
+        if (in_array('lighthouse_parent', $roles, true) || in_array('lighthouse_delegated', $roles, true)) return home_url('/delegated-dashboard/');
+        return lhp_page_url('login');
     }
 
     private static function page($title, $body, $code = 200)

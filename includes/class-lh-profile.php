@@ -528,6 +528,7 @@ class LH_Profile
     $pass = $_POST['password'] ?? '';
     if (strlen($pass) < 8) wp_send_json_error('Password must be at least 8 characters.');
     wp_set_password($pass, $uid);
+    LH_Keyholder::password_chosen($uid);
     // Re-authenticate after wp_set_password logs out
     wp_set_current_user($uid);
     wp_set_auth_cookie($uid, true);

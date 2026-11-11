@@ -3392,7 +3392,7 @@
           '<div class="alert alert-light border py-2 mb-4 small">' +
           'Choose a trusted person who will open your Family Lighthouse for your beneficiaries after you pass away. ' +
           'It can be one of your beneficiaries, your attorney, or anyone you trust. ' +
-          'When you save, we email them a private key. When the time comes, they use it to open the Family Lighthouse, and each beneficiary gets an email invitation. No death certificate is needed. ' +
+          'When you save, we email them a private key link. It signs them in to their own Family Lighthouse dashboard, where they see a Keyholder card for your Lighthouse. When the time comes, they press Activate on that card, and each beneficiary gets an email invitation. The Keyholder cannot see what is inside unless you also made them a beneficiary. No death certificate is needed. ' +
           'Beneficiaries you set to &ldquo;can view at any time&rdquo; in Access Privileges do not need the Keyholder. You can change the Keyholder at any time; the old key then stops working.' +
           '</div>' + khStatus + (function () {
             var noMail = currentBeneficiaries.filter(function (b) { return !b.email || b.email === '__optout__'; }).map(function (b) { return b.full_name; });
@@ -6099,6 +6099,16 @@
     });
 
     // Unlock all beneficiaries
+    $(document).off("click.khact").on("click.khact", ".lhp-kh-activate", function () {
+      var $btn = $(this), id = $btn.data("id");
+      if (!$(".lhp-kh-confirm[data-id='" + id + "']").is(":checked")) { toast("Please tick the box to confirm.", "error"); return; }
+      if (!confirm("Open this Family Lighthouse for all the beneficiaries now? Each of them will get an email invitation.")) return;
+      btnLoad($btn, true);
+      ajax("lhp_keyholder_activate", { record_id: id, confirm: 1 }, function (d) {
+        toast(d.already ? "It was already open." : "Done. " + (d.notified || 0) + " beneficiar" + (d.notified === 1 ? "y was" : "ies were") + " emailed an invitation.", "success");
+        loadDelegatedRecords();
+      }, function (m) { btnLoad($btn, false); toast(m, "error"); });
+    });
     $(document).on("click", ".lhp-unlock-all-btn", function () {
       var $btn = $(this);
       var rid  = parseInt($btn.data("id")) || 0;
@@ -6278,9 +6288,20 @@
         }
         var html = records
           .map(function (r) {
+            var isKHOnly        = r.my_status === 'keyholder';
             var isPending       = r.my_status === 'pending';
             var isPendingReview = r.my_status === 'pending_review';
-            var isActive        = !isPending && !isPendingReview;
+            var isActive        = !isPending && !isPendingReview && !isKHOnly;
+            var khBlock = !r.is_keyholder ? '' : r.unlocked_at
+              ? '<div class="alert alert-success py-2 px-3 small mt-2 mb-0"><i class="bi bi-unlock-fill me-1"></i><strong>Opened</strong>' +
+                (r.unlocked_by ? ' by ' + esc(r.unlocked_by) : '') + ' on ' + esc(String(r.unlocked_at).split(' ')[0]) + '. The beneficiaries were emailed an invitation.</div>'
+              : '<div class="lhp-kh-card border rounded p-3 mt-2" style="background:#f5f3ff;border-color:#ddd6fe!important">' +
+                '<div class="fw-semibold mb-1"><i class="bi bi-key-fill me-1" style="color:#6d28d9"></i>You are the Keyholder</div>' +
+                '<p class="small text-muted mb-2">When the owner passes away, open this Family Lighthouse for the beneficiaries. Each of them gets an email invitation. No death certificate is needed.</p>' +
+                '<label class="d-flex gap-2 align-items-start small mb-2"><input type="checkbox" class="form-check-input mt-0 lhp-kh-confirm" style="width:20px;height:20px;flex-shrink:0;border:2px solid #6d28d9" data-id="' + r.id + '">' +
+                '<span>I confirm the owner has passed away (or asked me to open it now).</span></label>' +
+                '<button class="btn w-100 lhp-btn-primary-solid fw-semibold lhp-kh-activate" data-id="' + r.id + '"><i class="bi bi-unlock-fill me-2"></i>Activate for the beneficiaries</button>' +
+                '</div>';
             var isUnlockAll   = r.my_privilege === 'unlock_all';
             var isViewAnytime = r.my_privilege === 'view_anytime';
             var isUnlocked    = !!r.unlocked_at;
@@ -6291,13 +6312,15 @@
                 ? '<span class="badge bg-primary-subtle text-primary border border-primary-subtle"><i class="bi bi-eye-fill me-1"></i>View Anytime</span>'
                 : '<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle"><i class="bi bi-clock me-1"></i>After the owner passes</span>';
 
-            var statusBadge = isPending
+            var statusBadge = isKHOnly
+              ? '<span class="badge text-white" style="background:#6d28d9"><i class="bi bi-key-fill me-1"></i>Keyholder</span>'
+              : isPending
               ? '<span class="badge bg-warning text-dark"><i class="bi bi-key me-1"></i>Waiting for the Keyholder</span>'
               : isPendingReview
                 ? '<span class="badge bg-info text-dark"><i class="bi bi-clock-history me-1"></i>Under Planner Review</span>'
                 : '<span class="badge bg-success-subtle text-success"><i class="bi bi-check-circle me-1"></i>Access Active</span>';
 
-            var actionBtn = isPending
+            var actionBtn = isKHOnly ? '' : isPending
               ? '<div class="lhp-self-activate-wrap" data-rid="' + esc(String(r.id)) + '">' +
                 '<p class="text-muted small mb-0"><i class="bi bi-key-fill me-1"></i>This Family Lighthouse opens for you when the owner\'s <strong>Keyholder</strong> activates it. You will get an email when that happens. You do not need to do anything now.</p>' +
                 '</div>'
@@ -6324,13 +6347,14 @@
               "</div></div>" +
               '<div class="d-flex gap-2 mb-3 flex-wrap">' +
               statusBadge +
-              privBadge +
+              (isKHOnly ? '' : privBadge) +
+              (r.is_keyholder && !isKHOnly ? '<span class="badge text-white" style="background:#6d28d9"><i class="bi bi-key-fill me-1"></i>Keyholder</span>' : '') +
               (r.relationship ? '<span class="badge bg-light text-dark border">' + esc(r.relationship) + "</span>" : "") +
               "</div>" +
-              (!isPending
+              (!isPending && !isKHOnly
                 ? '<div class="lhp-progress-wrap mb-3"><div class="lhp-prog"><div class="lhp-prog-fill" style="width:' + r.completion + '%"></div></div><span class="lhp-prog-pct">' + r.completion + "%</span></div>"
                 : "") +
-              actionBtn +
+              actionBtn + khBlock +
               "</div></div>"
             );
           })

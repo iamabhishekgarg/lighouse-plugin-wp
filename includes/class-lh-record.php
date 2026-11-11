@@ -337,6 +337,11 @@ class LH_Record
       if ($sec === 'unlock_person' && is_array($val)) {
         $kh_email = strtolower(trim($val['email'] ?? ''));
         if ($kh_email !== '' && !is_email($kh_email)) wp_send_json_error('Please enter a valid email address for the Keyholder.');
+        foreach (['_flp_owner_id', '_flp_owner2_id'] as $ok) {
+          $ou = get_userdata((int) get_post_meta($post_id, $ok, true));
+          if ($kh_email !== '' && $ou && strtolower($ou->user_email) === $kh_email)
+            wp_send_json_error('The Keyholder must be someone other than the owners of this Family Lighthouse.');
+        }
         $val = [
           'type'  => ($val['type'] ?? '') === 'custom' ? 'custom' : 'beneficiary',
           'name'  => sanitize_text_field($val['name'] ?? ''),

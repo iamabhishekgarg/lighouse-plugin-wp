@@ -479,7 +479,7 @@ class LH_Planner
 
     $uid = get_current_user_id();
     wp_set_password($pass, $uid);
-    delete_user_meta($uid, '_flp_needs_password');
+    LH_Keyholder::password_chosen($uid);
 
     // wp_set_password logs out the user — re-issue cookie
     wp_set_auth_cookie($uid, true);
