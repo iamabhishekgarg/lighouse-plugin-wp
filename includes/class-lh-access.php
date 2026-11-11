@@ -457,84 +457,9 @@ class LH_Access
     }
     if (!$has_unlock) wp_send_json_error('You do not have unlock privilege on this record.');
 
-    // Load beneficiaries (children)
-    $children   = get_post_meta($post_id, '_flp_children', true) ?: [];
-    $subject    = get_post_meta($post_id, '_flp_subject', true) ?: [];
-    $subject_name = is_array($subject) ? ($subject['full_name'] ?? '') : '';
-    $owner_id   = (int)get_post_meta($post_id, '_flp_owner_id', true);
-    $owner      = $owner_id ? get_userdata($owner_id) : null;
-    $owner_name = $owner ? $owner->display_name : 'The family';
-    $login_url  = lhp_page_url('login');
-    $unlocked_by = get_userdata($uid);
-    $unlocked_name = $unlocked_by ? $unlocked_by->display_name : 'A trusted contact';
-
-    $register_url = lhp_page_url('register');
-    $notified = 0;
-    foreach ($children as $c) {
-    $email = trim($c['email'] ?? '');
-    $name  = $c['full_name'] ?? '';
-    if ($email === '__optout__' || !is_email($email)) continue;
-
-    // Check if beneficiary already has a WP account
-    $existing_user = get_user_by('email', $email);
-
-    $mail_subject = "Family Lighthouse Unlocked — {$subject_name}";
-    $msg  = "Hello {$name},\r\n\r\n";
-    $msg .= "{$unlocked_name} has unlocked the Family Lighthouse for {$owner_name}.\r\n\r\n";
-    $msg .= "As a listed beneficiary, you can now view important family information, final wishes, documents, and messages left for you.\r\n\r\n";
-
-    if ($existing_user) {
-      $msg .= "Login here to view the Family Lighthouse:\r\n{$login_url}\r\n";
-      $msg .= "  Email: {$email}\r\n\r\n";
-      $msg .= "If you don't have an account yet, visit {$login_url} and click \"Create one free\" to register.\r\n\r\n";
-    } else {
-      // Create account and send credentials
-      $temp_pass = wp_generate_password(10, false);
-      $new_uid = wp_insert_user([
-        'user_login'   => sanitize_user($email, true),
-        'user_email'   => $email,
-        'user_pass'    => $temp_pass,
-        'display_name' => $name,
-        'role'         => 'lighthouse_delegated',
-      ]);
-      if (!is_wp_error($new_uid)) {
-        // Give them read-only access to this record
-        $rec_ids = get_user_meta($new_uid, '_flp_delegated_record_ids', true) ?: [];
-        if (!in_array($post_id, $rec_ids)) {
-          $rec_ids[] = $post_id;
-          update_user_meta($new_uid, '_flp_delegated_record_ids', $rec_ids);
-        }
-        // Add them as an active access_people entry
-        $people = get_post_meta($post_id, '_flp_access_people', true) ?: [];
-        $already = false;
-        foreach ($people as $p) { if (trim($p['email'] ?? '') === $email) { $already = true; break; } }
-        if (!$already) {
-          $people[] = [
-            'id' => uniqid('ben_'), 'user_id' => $new_uid, 'full_name' => $name,
-            'email' => $email, 'privilege' => 'view_anytime', 'status' => 'active',
-            'email_sent' => true, 'added_date' => wp_date('M j, Y'),
-          ];
-          update_post_meta($post_id, '_flp_access_people', $people);
-        }
-        $msg .= "Your account has been created:\r\n";
-        $msg .= "  Email:    {$email}\r\n\r\n";
-        $msg .= LH_Email::set_password_text($new_uid) . "\r\n";
-        $msg .= "Login here: {$login_url}\r\n\r\n";
-      } else {
-        $msg .= "If you don't have an account yet, visit {$login_url} and click \"Create one free\" to register.\r\n\r\n";
-      }
-    }
-
-    $msg .= "— Family Lighthouse";
-    wp_mail($email, $mail_subject, $msg);
-    $notified++;
-    }
-
-    // Mark record as unlocked
-    update_post_meta($post_id, '_flp_unlocked_at', current_time('mysql'));
-    update_post_meta($post_id, '_flp_unlocked_by', $uid);
-    LH_Admin::log_activity('lighthouse_unlocked', "Family Lighthouse unlocked by user #{$uid} — {$notified} beneficiaries notified.", $post_id, $uid);
-
+    if (LH_Keyholder::is_unlocked($post_id)) wp_send_json_success(['notified' => 0]);
+    $me = get_userdata($uid);
+    $notified = LH_Keyholder::unlock($post_id, $me ? $me->display_name : 'A trusted contact', $uid);
     wp_send_json_success(['notified' => $notified]);
     }
 
@@ -679,12 +604,14 @@ class LH_Access
 
     // Self-heal: view_after_death entries that were set active without a death cert
     // (caused by old buggy privilege-assignment code) must be treated as pending.
-    if ( $my_entry
-         && ($my_entry['privilege'] ?? '') === 'view_after_death'
-         && $my_status === 'active'
-         && empty($my_entry['death_doc_id']) ) {
-      $my_status = 'pending';
-      $has_access = false;
+    if ( $my_entry && ($my_entry['privilege'] ?? '') === 'view_after_death' ) {
+      if ( LH_Keyholder::is_unlocked($rid) ) {
+        $my_status = 'active';
+        $has_access = true;
+      } elseif ( $my_status === 'active' && empty($my_entry['death_doc_id']) ) {
+        $my_status = 'pending';
+        $has_access = false;
+      }
     }
 
     // Include record if user has access OR has a pending entry (so they know it exists)

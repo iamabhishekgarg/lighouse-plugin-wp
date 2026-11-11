@@ -152,9 +152,8 @@ class LH_Email
       $message .= "You have permanent view access. Log in at any time to view this Family Lighthouse:\r\n{$login_url}\r\n\r\n";
     } elseif ($is_pending) {
       $message .= "IMPORTANT: Your access is currently pending.\r\n";
-      $message .= "When the owner passes, log in and upload a death certificate to request access.\r\n";
-      $message .= "The Family Lighthouse team will review and activate your access.\r\n";
-      $message .= "You do NOT need to do anything right now.\r\n\r\n";
+      $message .= "It opens when the owner's Keyholder activates the Family Lighthouse. You will get an email when that happens.\r\n";
+      $message .= "No death certificate is needed. You do NOT need to do anything right now.\r\n\r\n";
     }
     $message .= "— Family Lighthouse";
 
@@ -249,8 +248,7 @@ class LH_Email
         $message .= "\r\n";
         if ($new_priv === 'view_after_death') {
           $message .= "IMPORTANT: Your access is currently pending.\r\n";
-          $message .= "When the owner passes, log in and upload a death certificate to request access.\r\n";
-          $message .= "The Family Lighthouse team will review and activate your access.\r\n\r\n";
+          $message .= "It opens when the owner's Keyholder activates the Family Lighthouse. You will get an email when that happens.\r\n\r\n";
         } elseif ($new_priv === 'view_anytime') {
           $message .= "You now have permanent view access. Log in at any time to view this Family Lighthouse.\r\n\r\n";
         } elseif ($new_priv === 'unlock_all') {

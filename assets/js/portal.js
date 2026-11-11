@@ -1687,6 +1687,9 @@
   }
 
   function renderPendingAccessPanel(accessPeople, recordId) {
+    // Death-certificate review is no longer used: the Keyholder opens the Lighthouse
+    $("#ms-3-pending-panel").hide().html('');
+    return;
     var pending = accessPeople.filter(function(p) {
       return p.privilege === 'view_after_death' && p.status !== 'active' && p.user_id;
     });
@@ -2576,6 +2579,33 @@
           $('#unlock-custom-panel').hide();
         }
       });
+    $(document)
+      .off("change.unlockbenef")
+      .on("change.unlockbenef", '#unlock-beneficiary-name', function() {
+        $('#unlock-benef-email').val($(this).find('option:selected').data('email') || '');
+      });
+    $(document)
+      .off("click.khrelock")
+      .on("click.khrelock", '.lhp-kh-relock', function() {
+        var $b = $(this);
+        if (!confirm("Lock your Family Lighthouse again? Beneficiaries set to \"after I pass away\" will no longer be able to see it.")) return;
+        $b.prop('disabled', true);
+        ajax("lhp_keyholder_relock", { record_id: $b.data('rid') }, function () {
+          toast("Your Family Lighthouse is locked again.", "success");
+          $b.closest('.alert').replaceWith('<div class="alert alert-secondary py-2 mb-3"><i class="bi bi-lock-fill me-1"></i>Locked again.</div>');
+        }, function (m) { $b.prop('disabled', false); toast(m, "error"); });
+      });
+    $(document)
+      .off("click.khresend")
+      .on("click.khresend", '.lhp-kh-resend', function() {
+        var $b = $(this);
+        if (!confirm("Email the Keyholder a new key? The old key will stop working.")) return;
+        $b.prop('disabled', true);
+        ajax("lhp_keyholder_resend", { record_id: $b.data('rid') }, function (st) {
+          toast("A new key was emailed to " + (st.key_sent_to || "the Keyholder") + ".", "success");
+          $b.prop('disabled', false);
+        }, function (m) { $b.prop('disabled', false); toast(m, "error"); });
+      });
 
     // ── NEW: "Review Full Family Lighthouse" button (parent) ──────
     $(document).on("click", "#lhp-parent-review-btn", function () {
@@ -2787,9 +2817,9 @@
       example: "Mary Smith &middot; Can view after I have passed away",
     },
     unlock: {
-      what: "Name one trusted person who can open your Family Lighthouse for all your beneficiaries after you pass away.",
-      steps: ["Choose one of your beneficiaries, or pick &ldquo;someone else&rdquo; and type their details.", "Good choices are an adult child, a close friend or your estate attorney."],
-      example: "John Smith &middot; Son &middot; 555-123-4567",
+      what: "Name your KEYHOLDER: one trusted person who opens your Family Lighthouse for your beneficiaries after you pass away. No death certificate is needed.",
+      steps: ["Choose one of your beneficiaries, or pick &ldquo;Enter a different person&rdquo; and type their details.", "Check their email address. When you save, we email them the key.", "Good choices are an adult child, a close friend or your attorney. You can change the Keyholder at any time."],
+      example: "John Smith &middot; Son &middot; john@example.com",
     },
     personal_items: {
       what: "Special belongings and who you would like to have them. Things with a story are just as important as things with value.",
@@ -3332,18 +3362,39 @@
         var up = (data.unlock_person && !Array.isArray(data.unlock_person)) ? data.unlock_person : {};
         var unlockType = up.type || 'beneficiary';
         var benefOpts = currentBeneficiaries.map(function(b) { return b.full_name || ''; }).filter(Boolean);
+        var benefEmail = function (n) {
+          var b = currentBeneficiaries.find(function (x) { return (x.full_name || '').trim() === n; });
+          var e = b && b.email && b.email !== '__optout__' ? b.email : '';
+          return e;
+        };
+        var khEmail = unlockType === 'beneficiary' ? (up.email || benefEmail(up.name || '')) : '';
+        var kh = data.keyholder || {};
+        var khStatus = '';
+        if (kh.unlocked_at) {
+          khStatus = '<div class="alert alert-success d-flex flex-wrap align-items-center gap-2 py-2 mb-3">' +
+            '<div class="flex-grow-1"><i class="bi bi-unlock-fill me-1"></i><strong>Opened</strong> by ' + esc(kh.unlocked_by || 'the Keyholder') +
+            ' on ' + esc(String(kh.unlocked_at).split(' ')[0]) + '. Your beneficiaries can see your Family Lighthouse.</div>' +
+            '<button type="button" class="btn btn-sm btn-outline-danger lhp-kh-relock" data-rid="' + esc(String(data.id || '')) + '"><i class="bi bi-lock-fill me-1"></i>Lock again</button></div>';
+        } else if (kh.key_sent_to) {
+          khStatus = '<div class="alert alert-info d-flex flex-wrap align-items-center gap-2 py-2 mb-3">' +
+            '<div class="flex-grow-1"><i class="bi bi-envelope-check-fill me-1"></i>The key was emailed to <strong>' + esc(kh.key_sent_to) + '</strong>' +
+            (kh.key_sent_at ? ' on ' + esc(String(kh.key_sent_at).split(' ')[0]) : '') + '.</div>' +
+            '<button type="button" class="btn btn-sm btn-outline-primary lhp-kh-resend" data-rid="' + esc(String(data.id || '')) + '"><i class="bi bi-arrow-repeat me-1"></i>Send a new key</button></div>';
+        }
         var benefSel = '<select class="form-select" id="unlock-beneficiary-name">' +
           '<option value="">— Select a beneficiary —</option>' +
           benefOpts.map(function(n) {
-            return '<option value="' + esc(n) + '"' + ((unlockType === 'beneficiary' && up.name === n) ? ' selected' : '') + '>' + esc(n) + '</option>';
+            return '<option value="' + esc(n) + '" data-email="' + esc(benefEmail(n)) + '"' + ((unlockType === 'beneficiary' && up.name === n) ? ' selected' : '') + '>' + esc(n) + '</option>';
           }).join('') +
           '</select>';
         return (
-          '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>This is the person entrusted with the KEY to the Family Lighthouse.</p>' +
+          '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>This is the <strong>KEYHOLDER</strong>: the person entrusted with the KEY to your Family Lighthouse.</p>' +
           '<div class="alert alert-light border py-2 mb-4 small">' +
-          'We need to specify a trusted person who can unlock your Family Lighthouse for all of the listed beneficiaries after you pass away. ' +
-          'This can be one of your beneficiaries OR it might be your estate attorney OR anyone that you trust with this responsibility.' +
-          '</div>' +
+          'Choose a trusted person who will open your Family Lighthouse for your beneficiaries after you pass away. ' +
+          'It can be one of your beneficiaries, your attorney, or anyone you trust. ' +
+          'When you save, we email them a private key. When the time comes, they use it to open the Family Lighthouse, and each beneficiary gets an email invitation. No death certificate is needed. ' +
+          'Beneficiaries you set to &ldquo;can view at any time&rdquo; in Access Privileges do not need the Keyholder. You can change the Keyholder at any time; the old key then stops working.' +
+          '</div>' + khStatus +
           '<div class="mb-3">' +
           '<div class="d-flex gap-3 mb-3">' +
           '<label class="d-flex align-items-center gap-2 cursor-pointer">' +
@@ -3353,6 +3404,9 @@
           '</div>' +
           '<div id="unlock-benef-panel"' + (unlockType === 'custom' ? ' style="display:none"' : '') + '>' +
           benefSel +
+          '<label class="form-label fw-semibold mt-3">Keyholder\'s email <span class="text-danger">*</span></label>' +
+          '<input type="email" class="form-control" id="unlock-benef-email" value="' + esc(khEmail) + '" placeholder="email@example.com">' +
+          '<div class="form-text">The key is sent to this email.</div>' +
           '</div>' +
           '<div id="unlock-custom-panel"' + (unlockType !== 'custom' ? ' style="display:none"' : '') + '>' +
           '<div class="row g-3">' +
@@ -3996,6 +4050,7 @@
         var unlockPerson = { type: unlockType };
         if (unlockType === 'beneficiary') {
           unlockPerson.name = $('#unlock-beneficiary-name').val() || '';
+          unlockPerson.email = ($('#unlock-benef-email').val() || '').trim();
         } else {
           unlockPerson.name  = $('#unlock-custom-name').val().trim();
           unlockPerson.role  = $('#unlock-custom-role').val().trim();
@@ -4004,25 +4059,26 @@
         }
         if (!unlockPerson.name) {
           if (unlockType === 'beneficiary') {
-            toast("Please select a beneficiary as the unlock person.", "error");
+            toast("Please choose the Keyholder from your beneficiaries.", "error");
             $('#unlock-beneficiary-name').addClass('is-invalid').focus();
           } else {
-            toast("Please enter the full name of the unlock person.", "error");
+            toast("Please enter the Keyholder's full name.", "error");
             $('#unlock-custom-name').addClass('is-invalid').focus();
           }
           return;
         }
-        if (unlockType === 'custom' && !unlockPerson.email) {
-          toast("Please enter an email address for the unlock person.", "error");
-          $('#unlock-custom-email').addClass('is-invalid').focus();
+        var $khEmail = unlockType === 'custom' ? $('#unlock-custom-email') : $('#unlock-benef-email');
+        if (!unlockPerson.email) {
+          toast("Please enter the Keyholder's email address. We send the key there.", "error");
+          $khEmail.addClass('is-invalid').focus();
           return;
         }
-        if (unlockType === 'custom' && unlockPerson.email && !isEmail(unlockPerson.email)) {
-          toast("Please enter a valid email address for the unlock person.", "error");
-          $('#unlock-custom-email').addClass('is-invalid').focus();
+        if (!isEmail(unlockPerson.email)) {
+          toast("Please enter a valid email address for the Keyholder.", "error");
+          $khEmail.addClass('is-invalid').focus();
           return;
         }
-        $('#unlock-beneficiary-name, #unlock-custom-name, #unlock-custom-email').removeClass('is-invalid');
+        $('#unlock-beneficiary-name, #unlock-custom-name, #unlock-custom-email, #unlock-benef-email').removeClass('is-invalid');
         p.unlock_person = JSON.stringify(unlockPerson);
         break;
       }
@@ -5042,7 +5098,7 @@
     var up = (d.unlock_person && !Array.isArray(d.unlock_person)) ? d.unlock_person : {};
     var unlockBlock = up.name
       ? '<div class="row g-2">' +
-        '<div class="col-sm-4">' + field("bi-person-fill", "Name", up.name) + '</div>' +
+        '<div class="col-sm-4">' + field("bi-key-fill", "Keyholder", up.name) + '</div>' +
         (up.role ? '<div class="col-sm-4">' + field("bi-briefcase", "Role", up.role) + '</div>' : '') +
         (up.email ? '<div class="col-sm-4">' + field("bi-envelope", "Email", up.email) + '</div>' : '') +
         (up.phone ? '<div class="col-sm-4">' + field("bi-telephone", "Phone", up.phone) + '</div>' : '') +
@@ -6229,19 +6285,17 @@
               ? '<span class="badge bg-danger-subtle text-danger border border-danger-subtle"><i class="bi bi-unlock-fill me-1"></i>Can Unlock for All</span>'
               : isViewAnytime
                 ? '<span class="badge bg-primary-subtle text-primary border border-primary-subtle"><i class="bi bi-eye-fill me-1"></i>View Anytime</span>'
-                : '<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle"><i class="bi bi-clock me-1"></i>View After Death</span>';
+                : '<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle"><i class="bi bi-clock me-1"></i>After the owner passes</span>';
 
             var statusBadge = isPending
-              ? '<span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i>Pending Activation</span>'
+              ? '<span class="badge bg-warning text-dark"><i class="bi bi-key me-1"></i>Waiting for the Keyholder</span>'
               : isPendingReview
                 ? '<span class="badge bg-info text-dark"><i class="bi bi-clock-history me-1"></i>Under Planner Review</span>'
                 : '<span class="badge bg-success-subtle text-success"><i class="bi bi-check-circle me-1"></i>Access Active</span>';
 
             var actionBtn = isPending
               ? '<div class="lhp-self-activate-wrap" data-rid="' + esc(String(r.id)) + '">' +
-                '<p class="text-muted small mb-2"><i class="bi bi-info-circle me-1"></i>The owner has passed? Upload a death certificate + verify your email to activate your access.</p>' +
-                '<button class="btn w-100 lhp-btn-primary-solid lhp-self-activate-btn" data-rid="' + esc(String(r.id)) + '">' +
-                '<i class="bi bi-file-earmark-medical me-2"></i>Request Access — Upload Verification</button>' +
+                '<p class="text-muted small mb-0"><i class="bi bi-key-fill me-1"></i>This Family Lighthouse opens for you when the owner\'s <strong>Keyholder</strong> activates it. You will get an email when that happens. You do not need to do anything now.</p>' +
                 '</div>'
               : isPendingReview
                 ? '<div class="alert alert-info py-2 px-3 small mb-0"><i class="bi bi-shield-check me-1"></i><strong>Document submitted.</strong> Awaiting review. You will be notified when access is approved.</div>'
@@ -6263,9 +6317,6 @@
               '<div class="flex-grow-1">' +
               '<div class="fw-bold">' + esc(r.subject_name || r.title) + "</div>" +
               '<div class="text-muted small">Owner: ' + esc(r.owner_name) + "</div>" +
-              (r.planner_name && r.planner_name !== "—"
-                ? '<div class="text-muted small">Estate Planner: ' + esc(r.planner_name) + "</div>"
-                : "") +
               "</div></div>" +
               '<div class="d-flex gap-2 mb-3 flex-wrap">' +
               statusBadge +

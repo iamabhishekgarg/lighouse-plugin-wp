@@ -298,15 +298,10 @@ class LH_Auth {
                 $status = $p['status']    ?? 'pending';
 
                 if ( $priv === 'view_after_death' ) {
-                    // Active is only valid if EP approved a death certificate (death_doc_id is set).
-                    // If status is active but no death doc exists, the privilege was set directly
-                    // by old buggy code — self-heal the DB entry and deny access.
-                    if ( $status === 'active' && empty($p['death_doc_id']) ) {
-                        $p['status'] = 'pending';
-                        update_post_meta($post_id, '_flp_access_people', $access_people);
-                        return false;
-                    }
-                    return $status === 'active';
+                    // Opens when the Keyholder activates the Lighthouse (no death certificate).
+                    // Older records approved through the death-certificate review still work.
+                    if ( LH_Keyholder::is_unlocked($post_id) ) return true;
+                    return $status === 'active' && !empty($p['death_doc_id']);
                 }
 
                 // view_anytime or unlock_all — active means immediate access

@@ -78,6 +78,7 @@ class LH_Record
     'docs' => LH_Files::docs_with_urls(get_post_meta($post_id, '_flp_docs', true) ?: [], $post_id),
     'owner2' => get_post_meta($post_id, '_flp_owner2', true) ?: [],
     'unlock_person' => get_post_meta($post_id, '_flp_unlock_person', true) ?: [],
+    'keyholder' => LH_Auth::can_edit_record($post_id) ? LH_Keyholder::status($post_id) : null,
     'owner2_id' => (int) get_post_meta($post_id, '_flp_owner2_id', true),
     'owner2_name' => LH_Profile::get_owner2_name($post_id),
     'delegated_users' => get_post_meta($post_id, '_flp_delegated_users', true) ?: [],
@@ -333,6 +334,17 @@ class LH_Record
         }
         unset($row);
       }
+      if ($sec === 'unlock_person' && is_array($val)) {
+        $kh_email = strtolower(trim($val['email'] ?? ''));
+        if ($kh_email !== '' && !is_email($kh_email)) wp_send_json_error('Please enter a valid email address for the Keyholder.');
+        $val = [
+          'type'  => ($val['type'] ?? '') === 'custom' ? 'custom' : 'beneficiary',
+          'name'  => sanitize_text_field($val['name'] ?? ''),
+          'email' => $kh_email,
+          'role'  => sanitize_text_field($val['role'] ?? ''),
+          'phone' => sanitize_text_field($val['phone'] ?? ''),
+        ];
+      }
       update_post_meta($post_id, "_flp_{$sec}", $val);
       // #19 — when beneficiaries saved, clear personal_items recipients no longer in the list
       if ($sec === 'children' && is_array($val)) {
@@ -410,9 +422,8 @@ class LH_Record
             // Any downgrade from a higher privilege (view_anytime/unlock_all) must reset to pending
             // so they are forced back through the death certificate verification flow.
             $was_same_pathway = in_array($old_priv, ['view_after_death', '']);
-            $row['status'] = ($was_same_pathway && in_array($prev_status, ['active', 'approved']))
-              ? $prev_status
-              : 'pending';
+            $row['status'] = LH_Keyholder::is_unlocked($post_id) ? 'active'
+              : (($was_same_pathway && in_array($prev_status, ['active', 'approved'])) ? $prev_status : 'pending');
           } else {
             // view_anytime or unlock_all — immediately active, no death certificate needed
             $row['status'] = 'active';
@@ -429,6 +440,9 @@ class LH_Record
       }
     }
     }
+
+    // Keyholder: email a new key when the keyholder is new or was changed
+    LH_Keyholder::sync($post_id);
 
     // Scalar fields
     if (isset($_POST['access_grant']))

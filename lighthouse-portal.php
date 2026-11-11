@@ -3,14 +3,14 @@
  * Plugin Name:  Lighthouse Portal
  * Plugin URI:   https://lighthouse.reckoningitsol.com
  * Description:  Role-based frontend portal for Estate Planners and Parent/Family Members.
- * Version:      1.9.12
+ * Version:      1.9.13
  * Author:       Reckoning IT Solutions
  * Text Domain:  lighthouse-portal
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'LHP_VERSION',  '1.9.12' );
+define( 'LHP_VERSION',  '1.9.13' );
 define( 'LHP_DIR',      plugin_dir_path( __FILE__ ) );
 define( 'LHP_URL',      plugin_dir_url( __FILE__ ) );
 define( 'LHP_FILE',     __FILE__ );
@@ -32,6 +32,7 @@ require_once LHP_DIR . 'includes/class-lh-admin.php';
 require_once LHP_DIR . 'includes/class-lh-files.php';
 require_once LHP_DIR . 'includes/class-lh-record.php';
 require_once LHP_DIR . 'includes/class-lh-access.php';
+require_once LHP_DIR . 'includes/class-lh-keyholder.php';
 require_once LHP_DIR . 'includes/class-lh-profile.php';
 require_once LHP_DIR . 'includes/class-lh-planner.php';
 require_once LHP_DIR . 'includes/class-lh-ajax.php';
@@ -57,6 +58,7 @@ add_action( 'init', [ 'LH_CPT',        'register' ] );
 add_action( 'init', [ 'LH_Auth',       'init'     ] );
 add_action( 'init', [ 'LH_Shortcodes', 'init'     ] );
 add_action( 'init', [ 'LH_Reminders',  'init'     ] );
+add_action( 'init', [ 'LH_Keyholder',  'init'     ] );
 add_action( 'init', [ 'LH_Files',      'init'     ] );
 add_action( 'init', 'lhp_rewrite_rules' );
 add_action( 'init', 'lhp_check_rewrite_rules' );
