@@ -178,13 +178,16 @@ class LH_Keyholder
         $msg .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\r\n";
         $msg .= "YOUR KEY: {$code}\r\n";
         $msg .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\r\n\r\n";
+        $u = $uid ? get_userdata($uid) : null;
+        $has_login = $u && (array_intersect((array) $u->roles, ['lighthouse_parent', 'lighthouse_planner', 'administrator']) || get_user_meta($uid, '_flp_password_chosen', true));
         $msg .= "Your key link:\r\n" . self::link($code) . "\r\n\r\n";
-        $msg .= "The first time you open it, you will be asked to set up a password. ";
-        $msg .= "It then takes you to your Family Lighthouse dashboard, where you will see {$owner}'s Family Lighthouse with a Keyholder card.\r\n\r\n";
+        $msg .= $has_login
+            ? "The link opens the login page. Log in with your usual email ({$kh['email']}) and password, and you will see {$owner}'s Family Lighthouse on your Keyholder page.\r\n\r\n"
+            : "The first time you open it, you will be asked to set up a password. It then takes you to your Keyholder page, where you will see {$owner}'s Family Lighthouse.\r\n\r\n";
         $msg .= "WHEN THE TIME COMES:\r\n";
         $msg .= "1. Open your key link, or log in at {$login} with this email ({$kh['email']}).\r\n";
-        $msg .= "2. On the Keyholder card, tick the box and press \"Activate\".\r\n";
-        $msg .= "3. Each beneficiary gets an email inviting them into the Family Lighthouse.\r\n\r\n";
+        $msg .= "2. Press \"Unlock for all beneficiaries\", tick the box to confirm, and press \"Unlock\".\r\n";
+        $msg .= "3. Each beneficiary gets an email invitation and view-only access.\r\n\r\n";
         $msg .= "No death certificate is needed. Please keep this email somewhere safe and do not share the key.\r\n";
         $msg .= "If you get a newer key email later, only the newest key works.\r\n\r\n";
         $msg .= "— Family Lighthouse";

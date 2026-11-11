@@ -665,7 +665,7 @@
       btnLoad($btn, true);
       ajax(
         "lhp_login",
-        { email: email, password: pass },
+        { email: email, password: pass, keyholder: /[?&]lhp_kh=1/.test(window.location.search) ? 1 : 0 },
         function (data) {
           _loginInFlight = false;
           toast("Signed in. Redirecting…");

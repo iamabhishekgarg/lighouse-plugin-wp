@@ -422,6 +422,10 @@ class LH_Ajax
     } else {
         $redirect = home_url('/dashboard');
     }
+    // Came from a Keyholder key link: go straight to the Keyholder page
+    if (!empty($_POST['keyholder']) && $role !== 'lighthouse_planner' && LH_Keyholder::records_for($user->ID)) {
+        $redirect = home_url('/delegated-dashboard/');
+    }
 
     wp_send_json_success(['redirect' => $redirect]);
     }
