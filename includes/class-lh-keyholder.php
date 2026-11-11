@@ -20,6 +20,15 @@ class LH_Keyholder
     static function init()
     {
         add_action('template_redirect', [__CLASS__, 'handle_link'], 4);
+        // Someone who has chosen a password (or logged in with one) is never asked again
+        add_action('wp_set_password', function ($pw, $uid) { self::password_chosen($uid); }, 10, 2);
+        add_action('wp_login', function ($login, $user) { self::password_chosen($user->ID); }, 10, 2);
+    }
+
+    static function password_chosen($uid)
+    {
+        update_user_meta($uid, '_flp_password_chosen', 1);
+        delete_user_meta($uid, '_flp_needs_password');
     }
 
     /* ── Key helpers ─────────────────────────────────────── */
@@ -219,10 +228,12 @@ class LH_Keyholder
                 $msg .= "Log in with your usual email and password:\r\n{$login}\r\n";
                 $msg .= "Then choose \"Shared with me\".\r\n\r\n";
             } else {
-                $msg .= "Click to enter (link works for 72 hours):\r\n" . LH_Email::generate_magic_link($uid, $login) . "\r\n\r\n";
-                $msg .= "Or log in at {$login} with this email: {$email}\r\n";
-                if ($is_new) $msg .= "\r\n" . LH_Email::set_password_text($uid);
-                $msg .= "\r\n";
+                // First entry: the link logs them in and they are asked to set up a password
+                if ($is_new || !get_user_meta($uid, '_flp_password_chosen', true)) update_user_meta($uid, '_flp_needs_password', 1);
+                $msg .= "Click here to enter the Family Lighthouse (link works for 7 days):\r\n" . LH_Email::generate_magic_link($uid, $login, 7 * 24) . "\r\n\r\n";
+                $msg .= "The first time you enter, you will be asked to set up a password. ";
+                $msg .= "After that, log in at {$login} with this email ({$email}) and your password.\r\n";
+                $msg .= "If the link has expired, use \"Forgot password\" on the login page.\r\n\r\n";
             }
             $msg .= "— Family Lighthouse";
             if (wp_mail($email, "You are invited into {$owner}'s Family Lighthouse", $msg)) $notified++;

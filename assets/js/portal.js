@@ -3394,7 +3394,11 @@
           'It can be one of your beneficiaries, your attorney, or anyone you trust. ' +
           'When you save, we email them a private key. When the time comes, they use it to open the Family Lighthouse, and each beneficiary gets an email invitation. No death certificate is needed. ' +
           'Beneficiaries you set to &ldquo;can view at any time&rdquo; in Access Privileges do not need the Keyholder. You can change the Keyholder at any time; the old key then stops working.' +
-          '</div>' + khStatus +
+          '</div>' + khStatus + (function () {
+            var noMail = currentBeneficiaries.filter(function (b) { return !b.email || b.email === '__optout__'; }).map(function (b) { return b.full_name; });
+            return noMail.length ? '<div class="alert alert-warning py-2 mb-3 small"><i class="bi bi-envelope-exclamation me-1"></i>' +
+              'No email address for: <strong>' + esc(noMail.join(', ')) + '</strong>. The invitation is sent by email, so add their email in Beneficiaries if they should be invited when the Keyholder opens your Family Lighthouse.</div>' : '';
+          })() +
           '<div class="mb-3">' +
           '<div class="d-flex gap-3 mb-3">' +
           '<label class="d-flex align-items-center gap-2 cursor-pointer">' +

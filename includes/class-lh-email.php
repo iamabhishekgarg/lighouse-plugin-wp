@@ -23,12 +23,12 @@ class LH_Email
     /**
      * Generate a magic login token for a user, store it, and return the magic URL.
      */
-    public static function generate_magic_link($uid, $login_url)
+    public static function generate_magic_link($uid, $login_url, $hours = 72)
     {
         $magic_token = wp_generate_password(40, false, false);
         update_user_meta($uid, '_flp_magic_token', [
             'token'   => hash('sha256', $magic_token),
-            'expires' => time() + 72 * 3600,
+            'expires' => time() + (int) $hours * 3600,
         ]);
         return add_query_arg(['lhp_al' => $magic_token, 'uid' => $uid], $login_url);
     }
