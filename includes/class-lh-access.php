@@ -526,7 +526,7 @@ class LH_Access
     }
 
     /** Number of other people's Lighthouses this user was added to (any privilege except "no access"). */
-    static function shared_record_count($uid)
+    static function shared_record_count($uid, $include_kh = true)
     {
     $user = get_userdata($uid);
     if (!$user) return 0;
@@ -536,7 +536,7 @@ class LH_Access
       "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_flp_access_people' AND meta_value LIKE %s",
       '%' . $wpdb->esc_like($email) . '%'
     ));
-    $n = count(array_diff(LH_Keyholder::records_for($uid), array_map('intval', $ids)));
+    $n = $include_kh ? count(array_diff(LH_Keyholder::records_for($uid), array_map('intval', $ids))) : 0;
     foreach ($ids as $rid) {
       $rid = (int) $rid;
       if ((int) get_post_meta($rid, '_flp_owner_id', true) === $uid || (int) get_post_meta($rid, '_flp_owner2_id', true) === $uid) continue;
@@ -646,6 +646,7 @@ class LH_Access
       'access_since'  => $my_entry ? ($my_entry['added_date'] ?? '') : '',
       'unlocked_at'   => get_post_meta($rid, '_flp_unlocked_at', true) ?: '',
       'is_keyholder'  => $is_kh,
+      'kh_people'     => $is_kh ? LH_Keyholder::people_summary($rid) : [],
       'unlocked_by'   => get_post_meta($rid, '_flp_unlocked_by_name', true) ?: '',
     ];
     }

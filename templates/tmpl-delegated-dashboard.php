@@ -6,6 +6,12 @@ $first_name = get_user_meta($user->ID,'first_name',true) ?: explode(' ',trim($us
 $lhp_invited_by    = esc_js( get_user_meta($user->ID,'_flp_invited_by_name',true) ?: '' );
 $lhp_needs_pass    = (int) get_user_meta($user->ID,'_flp_needs_password',true);
 $lhp_is_new_invite = isset($_GET['lhp_new_invite']) ? 1 : 0;
+// Keyholder: holds the key to someone else's Lighthouse (can only unlock it)
+$lhp_kh_n     = count(array_filter(LH_Keyholder::records_for($user->ID), function ($rid) use ($user) {
+  return (int) get_post_meta($rid, '_flp_owner_id', true) !== $user->ID && (int) get_post_meta($rid, '_flp_owner2_id', true) !== $user->ID;
+}));
+$lhp_shared_n = LH_Access::shared_record_count($user->ID, false);
+$lhp_kh_first = $lhp_kh_n && !$lhp_shared_n;
 ?>
 <div class="lhp-root">
 <div class="lhp-toast-container position-fixed top-0 end-0 p-3" style="z-index:11000"></div>
@@ -21,13 +27,22 @@ $lhp_is_new_invite = isset($_GET['lhp_new_invite']) ? 1 : 0;
         <div class="lhp-avatar-sm"><?php echo esc_html($initials); ?></div>
         <div class="lhp-sidebar-user-info">
           <div class="lhp-sidebar-user-name lhp-text-truncate"><?php echo esc_html($user->display_name); ?></div>
+          <?php if ($lhp_kh_first) : ?>
+          <div class="lhp-sidebar-badge"><i class="bi bi-key-fill me-1"></i>Keyholder</div>
+          <?php else : ?>
           <div class="lhp-sidebar-badge"><i class="bi bi-eye-fill me-1"></i>Delegated Access</div>
+          <?php endif; ?>
         </div>
       </div>
     </div>
     <nav class="lhp-sidebar-nav">
       <div class="lhp-sidebar-nav-label">Navigation</div>
-      <a href="#" class="lhp-nav-item active" data-view="shared"><i class="bi bi-folder-symlink-fill"></i><span>Shared Family Lighthouses</span></a>
+      <?php if ($lhp_kh_n) : ?>
+      <a href="#" class="lhp-nav-item active" data-view="keyholder"><i class="bi bi-key-fill"></i><span>Keyholder</span></a>
+      <?php endif; ?>
+      <?php if ($lhp_shared_n || !$lhp_kh_n) : ?>
+      <a href="#" class="lhp-nav-item<?php echo $lhp_kh_n ? '' : ' active'; ?>" data-view="shared"><i class="bi bi-folder-symlink-fill"></i><span>Shared Family Lighthouses</span></a>
+      <?php endif; ?>
       <?php if (in_array('lighthouse_parent', (array) wp_get_current_user()->roles, true)) : ?>
         <a href="<?php echo esc_url(home_url('/dashboard/')); ?>" class="lhp-nav-item"><i class="bi bi-house-heart-fill"></i><span>Back to my Lighthouse</span></a>
       <?php else : ?>
@@ -43,14 +58,36 @@ $lhp_is_new_invite = isset($_GET['lhp_new_invite']) ? 1 : 0;
   <div class="lhp-sidebar-backdrop d-xl-none" id="lhp-sidebar-backdrop"></div>
   <div class="lhp-topbar d-xl-none">
     <button class="lhp-topbar-menu" id="lhp-sidebar-open"><i class="bi bi-list"></i></button>
-    <div class="lhp-topbar-brand"><i class="bi bi-house-heart-fill"></i> Shared Access</div>
+    <div class="lhp-topbar-brand"><i class="bi bi-<?php echo $lhp_kh_first ? 'key-fill' : 'house-heart-fill'; ?>"></i> <?php echo $lhp_kh_first ? 'Keyholder' : 'Shared Access'; ?></div>
     <div class="lhp-avatar-sm"><?php echo esc_html($initials); ?></div>
   </div>
 
   <main class="lhp-main-content">
 
+    <!-- ── KEYHOLDER ──────────────────────────────────────── -->
+    <?php if ($lhp_kh_n) : ?>
+    <div class="lhp-view active" id="view-keyholder">
+      <div class="lhp-page-header">
+        <div>
+          <h1 class="lhp-page-title">Keyholder Dashboard</h1>
+          <p class="lhp-page-sub">You hold the KEY to the Family Lighthouse below</p>
+        </div>
+      </div>
+      <div class="alert d-flex gap-3 mb-4" style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px">
+        <i class="bi bi-key-fill fs-5 flex-shrink-0" style="color:#6d28d9"></i>
+        <div>
+          <strong>Your role as Keyholder</strong><br>
+          <span class="text-muted">The owner trusted you with the KEY. When the owner passes away, press <strong>Unlock</strong>. Each beneficiary then gets an email invitation and <strong>view-only</strong> access. You cannot see or change what is inside. No death certificate is needed.</span>
+        </div>
+      </div>
+      <div id="keyholder-records">
+        <div class="text-center py-5 text-muted"><span class="spinner-border spinner-border-sm text-primary me-2"></span>Loading…</div>
+      </div>
+    </div>
+    <?php endif; ?>
+
     <!-- ── SHARED RECORDS ────────────────────────────────── -->
-    <div class="lhp-view active" id="view-shared">
+    <div class="lhp-view<?php echo $lhp_kh_n ? '' : ' active'; ?>" id="view-shared">
       <div class="lhp-page-header">
         <div>
           <h1 class="lhp-page-title">Shared Family Lighthouses</h1>

@@ -6102,10 +6102,10 @@
     $(document).off("click.khact").on("click.khact", ".lhp-kh-activate", function () {
       var $btn = $(this), id = $btn.data("id");
       if (!$(".lhp-kh-confirm[data-id='" + id + "']").is(":checked")) { toast("Please tick the box to confirm.", "error"); return; }
-      if (!confirm("Open this Family Lighthouse for all the beneficiaries now? Each of them will get an email invitation.")) return;
+      if (!confirm("Unlock view-only access for all beneficiaries now? Each of them will get an email invitation.")) return;
       btnLoad($btn, true);
       ajax("lhp_keyholder_activate", { record_id: id, confirm: 1 }, function (d) {
-        toast(d.already ? "It was already open." : "Done. " + (d.notified || 0) + " beneficiar" + (d.notified === 1 ? "y was" : "ies were") + " emailed an invitation.", "success");
+        toast(d.already ? "It was already unlocked." : "Unlocked. " + (d.notified || 0) + " beneficiar" + (d.notified === 1 ? "y was" : "ies were") + " emailed an invitation.", "success");
         loadDelegatedRecords();
       }, function (m) { btnLoad($btn, false); toast(m, "error"); });
     });
@@ -6271,6 +6271,53 @@
     });
   }
 
+  function renderKeyholderRecords(list) {
+    var $box = $("#keyholder-records");
+    if (!$box.length) return;
+    if (!list.length) {
+      $box.html('<div class="lhp-empty-state"><i class="bi bi-key"></i><h3>No Family Lighthouse</h3><p class="text-muted">You are not the Keyholder for any Family Lighthouse right now.</p></div>');
+      return;
+    }
+    var accessText = {
+      after:   '<span class="text-success"><i class="bi bi-eye-fill me-1"></i>Gets view-only access</span>',
+      anytime: '<span class="text-primary"><i class="bi bi-eye-fill me-1"></i>Already has view-only access</span>',
+      none:    '<span class="text-muted"><i class="bi bi-slash-circle me-1"></i>No access (owner\'s choice)</span>'
+    };
+    $box.html(list.map(function (r) {
+      var opened = !!r.unlocked_at;
+      var people = r.kh_people || [];
+      var getCount = people.filter(function (p) { return p.access === 'after'; }).length;
+      var rows = people.map(function (p) {
+        var what = accessText[p.access] || '';
+        if (p.access === 'after' && opened) what = '<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>View-only access, invited by email</span>';
+        var note = p.access !== 'none' && !p.has_email
+          ? '<div class="small text-warning-emphasis"><i class="bi bi-envelope-exclamation me-1"></i>No email address, so no invitation can be sent</div>' : '';
+        return '<tr><td class="fw-semibold">' + esc(p.name) + '</td><td>' + what + note + '</td></tr>';
+      }).join('');
+      var table = people.length
+        ? '<div class="table-responsive"><table class="table table-sm align-middle mb-3"><thead><tr><th>Beneficiary</th><th>' + (opened ? 'Access' : 'When you unlock') + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+        : '<p class="text-muted small">The owner has not added any beneficiaries yet.</p>';
+      var action = opened
+        ? '<div class="alert alert-success d-flex gap-2 align-items-start mb-0"><i class="bi bi-unlock-fill fs-5"></i><div><strong>Unlocked</strong>' +
+          (r.unlocked_by ? ' by ' + esc(r.unlocked_by) : '') + ' on ' + esc(String(r.unlocked_at).split(' ')[0]) +
+          '. The beneficiaries can now see the Family Lighthouse (view only). There is nothing more you need to do.</div></div>'
+        : '<div class="p-3 rounded" style="background:#f5f3ff;border:1px solid #ddd6fe">' +
+          '<label class="d-flex gap-2 align-items-start mb-3"><input type="checkbox" class="form-check-input mt-1 lhp-kh-confirm" data-id="' + r.id + '" style="width:20px;height:20px;flex-shrink:0;border:2px solid #6d28d9;border-radius:4px">' +
+          '<span>I confirm that ' + esc(r.owner_name || 'the owner') + ' has passed away (or asked me to unlock it now).</span></label>' +
+          '<button class="btn btn-lg w-100 lhp-btn-primary-solid fw-semibold lhp-kh-activate" data-id="' + r.id + '"' + (getCount ? '' : ' disabled') + '>' +
+          '<i class="bi bi-unlock-fill me-2"></i>Unlock view-only access for all beneficiaries</button>' +
+          (getCount ? '' : '<div class="small text-muted mt-2">No beneficiary is waiting for access, so there is nothing to unlock yet.</div>') +
+          '</div>';
+      return '<div class="lhp-record-card mb-4" style="max-width:820px">' +
+        '<div class="lhp-record-card-head">' +
+        '<div class="lhp-section-icon-wrap" style="width:48px;height:48px;font-size:22px;color:#6d28d9"><i class="bi bi-house-lock-fill"></i></div>' +
+        '<div class="flex-grow-1"><div class="fw-bold fs-5">' + esc(r.title || r.subject_name) + '</div>' +
+        '<div class="text-muted small">Owner: ' + esc(r.owner_name) + '</div></div>' +
+        (opened ? '<span class="badge bg-success"><i class="bi bi-unlock-fill me-1"></i>Unlocked</span>' : '<span class="badge text-white" style="background:#6d28d9"><i class="bi bi-lock-fill me-1"></i>Locked</span>') +
+        '</div>' + table + action + '</div>';
+    }).join(''));
+  }
+
   function loadDelegatedRecords() {
     var $grid = $("#delegated-records-grid");
     $grid.html(
@@ -6279,7 +6326,9 @@
     ajax(
       "lhp_get_my_delegated_records",
       {},
-      function (records) {
+      function (allRecords) {
+        renderKeyholderRecords(allRecords.filter(function (r) { return r.is_keyholder; }));
+        var records = allRecords.filter(function (r) { return r.my_status !== 'keyholder'; });
         if (!records.length) {
           $grid.html(
             '<div class="col-12"><div class="lhp-empty-state"><i class="bi bi-folder-symlink"></i><h3>No Shared Records</h3><p class="text-muted">You have not been granted access to any Family Lighthouse records yet.</p></div></div>',
@@ -6292,16 +6341,6 @@
             var isPending       = r.my_status === 'pending';
             var isPendingReview = r.my_status === 'pending_review';
             var isActive        = !isPending && !isPendingReview && !isKHOnly;
-            var khBlock = !r.is_keyholder ? '' : r.unlocked_at
-              ? '<div class="alert alert-success py-2 px-3 small mt-2 mb-0"><i class="bi bi-unlock-fill me-1"></i><strong>Opened</strong>' +
-                (r.unlocked_by ? ' by ' + esc(r.unlocked_by) : '') + ' on ' + esc(String(r.unlocked_at).split(' ')[0]) + '. The beneficiaries were emailed an invitation.</div>'
-              : '<div class="lhp-kh-card border rounded p-3 mt-2" style="background:#f5f3ff;border-color:#ddd6fe!important">' +
-                '<div class="fw-semibold mb-1"><i class="bi bi-key-fill me-1" style="color:#6d28d9"></i>You are the Keyholder</div>' +
-                '<p class="small text-muted mb-2">When the owner passes away, open this Family Lighthouse for the beneficiaries. Each of them gets an email invitation. No death certificate is needed.</p>' +
-                '<label class="d-flex gap-2 align-items-start small mb-2"><input type="checkbox" class="form-check-input mt-0 lhp-kh-confirm" style="width:20px;height:20px;flex-shrink:0;border:2px solid #6d28d9" data-id="' + r.id + '">' +
-                '<span>I confirm the owner has passed away (or asked me to open it now).</span></label>' +
-                '<button class="btn w-100 lhp-btn-primary-solid fw-semibold lhp-kh-activate" data-id="' + r.id + '"><i class="bi bi-unlock-fill me-2"></i>Activate for the beneficiaries</button>' +
-                '</div>';
             var isUnlockAll   = r.my_privilege === 'unlock_all';
             var isViewAnytime = r.my_privilege === 'view_anytime';
             var isUnlocked    = !!r.unlocked_at;
@@ -6354,7 +6393,7 @@
               (!isPending && !isKHOnly
                 ? '<div class="lhp-progress-wrap mb-3"><div class="lhp-prog"><div class="lhp-prog-fill" style="width:' + r.completion + '%"></div></div><span class="lhp-prog-pct">' + r.completion + "%</span></div>"
                 : "") +
-              actionBtn + khBlock +
+              actionBtn +
               "</div></div>"
             );
           })

@@ -194,6 +194,37 @@ class LH_Keyholder
         return true;
     }
 
+    /**
+     * What each beneficiary gets when the Keyholder unlocks (names only, no contact details):
+     * access = after (gets view-only access), anytime (already has it), none (owner said no).
+     */
+    static function people_summary($post_id)
+    {
+        $rows = [];
+        foreach (get_post_meta($post_id, '_flp_access_people', true) ?: [] as $p) {
+            $n = strtolower(trim($p['full_name'] ?? ''));
+            if ($n !== '') $rows[$n] = $p;
+        }
+        $out = []; $seen = [];
+        $add = function ($name, $email, $row) use (&$out, &$seen) {
+            $k = strtolower(trim($name));
+            if ($k === '' || isset($seen[$k])) return;
+            $seen[$k] = true;
+            $priv = $row['privilege'] ?? 'view_after_death';
+            $em = strtolower(trim($row['email'] ?? '')) ?: strtolower(trim($email));
+            $out[] = [
+                'name'      => trim($name),
+                'access'    => $priv === 'no_access' ? 'none' : ($priv === 'view_after_death' ? 'after' : 'anytime'),
+                'has_email' => (bool) is_email($em),
+            ];
+        };
+        foreach (get_post_meta($post_id, '_flp_children', true) ?: [] as $c) {
+            $add($c['full_name'] ?? '', $c['email'] ?? '', $rows[strtolower(trim($c['full_name'] ?? ''))] ?? []);
+        }
+        foreach ($rows as $r) $add($r['full_name'] ?? '', '', $r);
+        return $out;
+    }
+
     /* ── Activation ──────────────────────────────────────── */
 
     /**
