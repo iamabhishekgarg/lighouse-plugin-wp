@@ -549,6 +549,36 @@ class LH_Profile
     return $legacy['full_name'] ?? '';
     }
 
+    /**
+     * An owner account with no Family Lighthouse of its own (its record was removed, or the
+     * account was first made for a beneficiary / keyholder) gets a fresh empty one, just like
+     * at registration. Being a keyholder or beneficiary of other records doesn't matter.
+     */
+    public static function ensure_own_record($uid)
+    {
+    $u = get_userdata($uid);
+    if (!$u || !in_array('lighthouse_parent', (array) $u->roles, true)) return 0;
+    $lock = 'flp_create_lock_' . $uid;
+    if (get_transient($lock)) return 0;
+    set_transient($lock, 1, 10);
+    $name = trim($u->display_name) ?: $u->user_email;
+    $record_id = wp_insert_post([
+        'post_type'   => 'lh_record',
+        'post_title'  => $name . "'s Family Lighthouse",
+        'post_status' => 'publish',
+        'post_author' => $uid,
+    ]);
+    if (is_wp_error($record_id) || !$record_id) { delete_transient($lock); return 0; }
+    update_post_meta($record_id, '_flp_owner_id', $uid);
+    update_post_meta($record_id, '_flp_planner_id', 0);
+    update_post_meta($record_id, '_flp_status', 'draft');
+    update_post_meta($record_id, '_flp_completion', 0);
+    update_user_meta($uid, '_flp_record_id', $record_id);
+    delete_transient($lock);
+    LH_Admin::log_activity('record_created', "Record '{$name}'s Family Lighthouse' created (owner had none).", $record_id);
+    return (int) $record_id;
+    }
+
     /** True when the record still points at a co-owner account that no longer exists. */
     public static function owner2_is_stale($post_id)
     {

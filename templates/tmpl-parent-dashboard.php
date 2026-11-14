@@ -24,7 +24,13 @@ foreach ($all_recs as $rec) {
 }
 if (!$record_id && !empty($all_recs)) $record_id = $all_recs[0]->ID;
 // Fall back to legacy meta
-if (!$record_id) $record_id = (int)get_user_meta($user->ID,'_flp_record_id',true);
+if (!$record_id) {
+    $legacy_rid = (int)get_user_meta($user->ID,'_flp_record_id',true);
+    $legacy_rec = $legacy_rid ? get_post($legacy_rid) : null;
+    if ($legacy_rec && $legacy_rec->post_type === 'lh_record' && $legacy_rec->post_status === 'publish') $record_id = $legacy_rid;
+}
+// An owner with no Family Lighthouse of their own gets a fresh empty one
+if (!$record_id && in_array('lighthouse_parent', (array)$user->roles, true)) $record_id = LH_Profile::ensure_own_record($user->ID);
 
 $lhp_invited_by   = esc_js( get_user_meta($user->ID,'_flp_invited_by_name',true) ?: '' );
 $lhp_needs_pass   = (int) get_user_meta($user->ID,'_flp_needs_password',true);
