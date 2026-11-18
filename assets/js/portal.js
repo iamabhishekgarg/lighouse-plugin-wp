@@ -361,6 +361,39 @@
     $('.lhp-nav-item[data-view="my-billing"]').addClass("active");
   }
 
+  /* Plan picker: PMS prints one radio per plan; make each plan a clickable pricing card,
+     mark the selected one, and show what the yearly plan saves against 12 monthly payments. */
+  function lhpPlanCards() {
+    $(".lhp-ms-pms .pms-field-subscriptions").each(function () {
+      var $plans = $(this).find(".pms-subscription-plan");
+      var month = $plans.find('input[data-duration_unit="month"][data-duration="1"]').data("price");
+      $plans.each(function () {
+        var $p = $(this), $in = $p.find('input[type="radio"]');
+        if ($in.data("duration_unit") === "year" && month) {
+          var yearly = parseFloat($in.data("price")), full = parseFloat(month) * 12;
+          if (yearly > 0 && full > yearly) {
+            var pct = Math.round((1 - yearly / full) * 100);
+            if (pct > 0 && !$p.find(".lhp-plan-save").length) $p.prepend('<span class="lhp-plan-save">Save ' + pct + '%</span>');
+            var cur = $.trim($p.find(".pms-subscription-plan-currency").first().text());
+            if (!$p.find(".lhp-plan-equiv").length) $p.find(".pms-subscription-plan-price").after('<span class="lhp-plan-equiv">Works out to ' + (yearly / 12).toFixed(2) + cur + ' a month</span>');
+          }
+        }
+        if ($in.data("duration_unit") === "month" && !$p.find(".lhp-plan-equiv").length) $p.find(".pms-subscription-plan-price").after('<span class="lhp-plan-equiv">Pay monthly, cancel any time</span>');
+        var unit = $in.data("duration_unit"), dur = parseInt($in.data("duration"), 10);
+        if (dur === 1 && (unit === "year" || unit === "month")) $p.find(".pms-subscription-plan-duration").text(unit);
+        $p.find(".pms-subscription-plan-trial").text(function (i, t) { return $.trim(t).replace(/^with a /i, "").replace(/(\d+) days free trial/i, "$1-day free trial"); });
+      });
+      function mark() { $plans.each(function () { $(this).toggleClass("lhp-plan-selected", $(this).find('input[type="radio"]').is(":checked")); }); }
+      $plans.off("click.lhpplan").on("click.lhpplan", function (e) {
+        var $in = $(this).find('input[type="radio"]');
+        if (!$in.is(":checked")) { $in.prop("checked", true).trigger("change").trigger("click"); }
+        mark();
+      });
+      $plans.find('input[type="radio"]').off("change.lhpplan").on("change.lhpplan", mark);
+      mark();
+    });
+  }
+
   function switchView(viewName) {
     $(".lhp-view").removeClass("active");
     $("#view-" + viewName).addClass("active");
@@ -2389,6 +2422,7 @@
       lhpBillingFirst = true;
     }
     $(document).on("click", ".lhp-ms-go-billing", function (e) { e.preventDefault(); showBilling(); });
+    lhpPlanCards();
     // After a billing step is done, drop its one-time link from the address bar so a refresh doesn't reopen it
     if (/[?&]pms-action=/.test(location.search) && !$("#view-my-billing .lhp-ms-step").length && window.history.replaceState) {
       try { history.replaceState(null, "", location.pathname); } catch (e) {}

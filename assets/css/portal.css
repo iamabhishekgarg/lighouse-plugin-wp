@@ -3867,3 +3867,38 @@
 .lhp-ms-step .lhp-ms-pms #pms-cancel-subscription-form { flex-direction: row; flex-wrap: wrap; align-items: center; }
 .lhp-ms-step .lhp-ms-pms #pms-cancel-subscription-form p { flex-basis: 100%; margin: 0; }
 .lhp-ms-step .lhp-ms-pms #pms-cancel-subscription-form input[name="pms_confirm_cancel_subscription"] { background: var(--lhp-danger); }
+
+/* ── Plan picker as pricing cards (PMS markup, styled; the radio still drives checkout) ── */
+.lhp-ms-pms .pms-form-fields-wrapper { list-style: none; margin: 0; padding: 0; }
+.lhp-ms-pms .pms-field-subscriptions { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 0 0 20px; padding: 0; }
+.lhp-ms-pms .pms-subscription-plan {
+  position: relative; display: flex; flex-direction: column; gap: 6px; margin: 0 !important;
+  padding: 24px 22px 20px !important; border: 2px solid var(--lhp-border) !important; border-radius: 16px !important;
+  background: #fff; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.lhp-ms-pms .pms-subscription-plan:hover { border-color: #c7d2fe !important; box-shadow: 0 6px 18px rgba(79, 70, 229, .08); }
+.lhp-ms-pms .pms-subscription-plan.lhp-plan-selected { border-color: var(--lhp-primary) !important; box-shadow: 0 8px 24px rgba(79, 70, 229, .16); background: #fafaff; }
+.lhp-ms-pms .pms-subscription-plan label { display: flex; flex-direction: column; gap: 4px; margin: 0; cursor: pointer; font-weight: 400; }
+.lhp-ms-pms .pms-subscription-plan input[type="radio"] { position: absolute; top: 22px; right: 20px; width: 20px; height: 20px; margin: 0; accent-color: var(--lhp-primary); cursor: pointer; }
+.lhp-ms-pms .pms-subscription-plan-name { font-size: 15px; font-weight: 700; color: #4b5563; text-transform: uppercase; letter-spacing: .06em; padding-right: 32px; }
+.lhp-ms-pms .pms-subscription-plan-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px; color: #111827; }
+.lhp-ms-pms .pms-subscription-plan-price .pms-divider:not(.pms-duration-divider) { display: none; }
+.lhp-ms-pms .pms-subscription-plan-price-value { font-size: 40px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; order: 1; }
+.lhp-ms-pms .pms-subscription-plan-currency { font-size: 22px; font-weight: 700; order: 2; margin-right: 4px; }
+.lhp-ms-pms .pms-duration-divider { order: 3; color: #6b7280; }
+.lhp-ms-pms .pms-subscription-plan-duration { order: 4; color: #6b7280; font-size: 15px; }
+.lhp-ms-pms .pms-subscription-plan-trial {
+  align-self: flex-start; margin-top: 8px; padding: 4px 10px; border-radius: 999px;
+  background: #dcfce7; color: #166534; font-size: 12px; font-weight: 600;
+}
+.lhp-ms-pms .pms-subscription-plan-sign-up-fee:empty { display: none; }
+.lhp-ms-pms .pms-subscription-plan-description { margin-top: 6px; padding-top: 12px; border-top: 1px dashed var(--lhp-border); color: #6b7280; font-size: 13px; font-style: normal; }
+.lhp-ms-pms .lhp-plan-save {
+  position: absolute; top: -12px; left: 20px; padding: 3px 12px; border-radius: 999px;
+  background: var(--lhp-primary); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .02em;
+}
+.lhp-ms-pms .lhp-plan-equiv { color: #6b7280; font-size: 13px; }
+.lhp-ms-pms input[name="pms_new_subscription"], .lhp-ms-pms input[type="submit"]:first-of-type { min-width: 200px; }
+@media (max-width: 520px) { .lhp-ms-pms input[type="submit"] { width: 100%; } }
+.lhp-ms-pms .pms-subscription-plan, .lhp-ms-pms .pms-subscription-plan * { text-align: left; }
+.lhp-ms-pms .pms-subscription-plan .pms-subscription-plan-description { padding-left: 0 !important; margin-left: 0 !important; }
