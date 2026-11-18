@@ -364,7 +364,7 @@
   /* Plan picker: PMS prints one radio per plan; make each plan a clickable pricing card,
      mark the selected one, and show what the yearly plan saves against 12 monthly payments. */
   function lhpPlanCards() {
-    $(".lhp-ms-pms .pms-field-subscriptions").each(function () {
+    $(".lhp-ms-pms").each(function () {
       var $plans = $(this).find(".pms-subscription-plan");
       var month = $plans.find('input[data-duration_unit="month"][data-duration="1"]').data("price");
       $plans.each(function () {
@@ -2418,13 +2418,13 @@
     initSidebar();
     var msState = $(".lhp-root").attr("data-membership") || "off";
     if ($("#view-my-billing").length && (msState === "none" || msState === "pending" ||
-        /[?&](pms-action|pmsscscd|pms_gateway_payment_id|pms-subscription-id|subscription_id|pmsrfr)=/.test(location.search))) {
+        /[?&](pms-action|pmsscscd|pms_gateway_payment_id|pms-subscription-id|subscription_id|pmsrfr|lhp_view)=/.test(location.search))) {
       lhpBillingFirst = true;
     }
     $(document).on("click", ".lhp-ms-go-billing", function (e) { e.preventDefault(); showBilling(); });
     lhpPlanCards();
     // After a billing step is done, drop its one-time link from the address bar so a refresh doesn't reopen it
-    if (/[?&]pms-action=/.test(location.search) && !$("#view-my-billing .lhp-ms-step").length && window.history.replaceState) {
+    if (/[?&](pms-action|lhp_view)=/.test(location.search) && !$("#view-my-billing .lhp-ms-step").length && window.history.replaceState) {
       try { history.replaceState(null, "", location.pathname); } catch (e) {}
     }
     initParentMultiRecords();

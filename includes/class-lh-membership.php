@@ -30,6 +30,8 @@ class LH_Membership
         add_action('admin_init', [__CLASS__, 'install']);
         if (!self::available()) return;
         foreach (self::WRITE_ACTIONS as $a) add_action("wp_ajax_{$a}", [__CLASS__, 'guard'], 1);
+        // Clearer button labels on PMS's own step forms
+        add_filter('pms_cancel_subscription_button_value', function () { return 'Yes, cancel my plan'; });
     }
 
     static function available()
@@ -293,7 +295,7 @@ class LH_Membership
             if (!$id || is_wp_error($id)) continue;
             $meta = [
                 '_lhp_plan'                                  => $key,
-                'pms_subscription_plan_description'          => $key === 'yearly' ? 'Billed once a year. Starts with a 14-day free trial.' : 'Billed every month. Starts with a 14-day free trial.',
+                'pms_subscription_plan_description'          => $key === 'yearly' ? 'Billed once a year.' : 'Billed every month.',
                 'pms_subscription_plan_price'                => $d[1],
                 'pms_subscription_plan_duration'             => '1',
                 'pms_subscription_plan_duration_unit'        => $d[2],
