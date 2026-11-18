@@ -363,6 +363,7 @@
 
   /* Plan picker: PMS prints one radio per plan; make each plan a clickable pricing card,
      mark the selected one, and show what the yearly plan saves against 12 monthly payments. */
+  window.lhpPlanCards = function () { lhpPlanCards(); };
   function lhpPlanCards() {
     $(".lhp-ms-pms").each(function () {
       var $plans = $(this).find(".pms-subscription-plan");

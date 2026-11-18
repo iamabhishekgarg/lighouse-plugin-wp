@@ -62,8 +62,27 @@ if (in_array($ms['state'], ['trial', 'active'], true) && LH_Membership::format_d
 if ($ms['state'] === 'canceled' && LH_Membership::format_date($ms['expires'] ?? '')) $facts[] = ['Full access until', LH_Membership::format_date($ms['expires'])];
 if (!in_array($ms['state'], ['none', 'pending'], true)) $facts[] = ['Paid by', $is_mine ? 'You' : $ms['payer_name']];
 $other = LH_Membership::other_plan($ms);
+$cards = $is_mine && !in_array($ms['state'], ['none', 'pending'], true) ? LH_Billing::cards_for_view($ms) : [];
+$popup = $is_mine && $cards; // pop-ups need a Stripe customer with at least one saved card
+$plans_js = [];
+foreach (LH_Membership::plans() as $k => $pid) {
+    $pp = pms_get_subscription_plan($pid);
+    if ($pp) $plans_js[] = ['key' => $k, 'name' => $pp->name, 'price' => $plain(LH_Membership::format_amount($pp->price, $ms['currency'] ?? 'USD')), 'per' => $pp->duration_unit === 'year' ? 'year' : 'month'];
+}
+$ms_js = $popup ? [
+    'state'   => $ms['state'],
+    'plan'    => $ms['plan_key'] ?? '',
+    'planName'=> $ms['plan'] ?? '',
+    'amount'  => $plain($amount),
+    'per'     => $per,
+    'next'    => LH_Membership::format_date($ms['next_payment'] ?? ''),
+    'expires' => LH_Membership::format_date($ms['expires'] ?? ''),
+    'trialEnd'=> $ms['state'] === 'trial' ? LH_Membership::format_date($ms['trial_end'] ?? '') : '',
+    'plans'   => $plans_js,
+    'cards'   => $cards,
+] : null;
 ?>
-<div class="lhp-view" id="view-my-billing">
+<div class="lhp-view" id="view-my-billing"<?php echo $ms_js ? ' data-ms="' . esc_attr(wp_json_encode($ms_js)) . '"' : ''; ?>>
   <div class="lhp-page-header"><div>
     <h1 class="lhp-page-title">Billing</h1>
     <p class="lhp-page-sub">Your plan, card and payments</p>
@@ -180,7 +199,19 @@ $other = LH_Membership::other_plan($ms);
           </dl>
         <?php endif; ?>
 
-        <?php if ($is_mine && ($b || $sv)) : ?>
+        <?php if ($popup) : ?>
+          <div class="lhp-ms-actions">
+            <?php if ($ms['state'] === 'canceled') : ?>
+              <button type="button" class="btn lhp-btn-primary-solid" data-ms-open="resume"><i class="bi bi-arrow-counterclockwise me-1"></i>Resume plan</button>
+            <?php elseif ($ms['state'] === 'ended' && !empty($sv['renew'])) : ?>
+              <button type="button" class="btn lhp-btn-primary-solid" data-ms-open="renew"><i class="bi bi-arrow-repeat me-1"></i>Renew plan</button>
+            <?php endif; ?>
+            <?php if (in_array($ms['state'], ['trial', 'active'], true)) : ?>
+              <button type="button" class="btn lhp-btn-primary-solid" data-ms-open="plan"><i class="bi bi-arrow-left-right me-1"></i>Change plan</button>
+              <button type="button" class="btn lhp-ms-btn-link-danger" data-ms-open="cancel"><i class="bi bi-x-circle me-1"></i>Cancel plan</button>
+            <?php endif; ?>
+          </div>
+        <?php elseif ($is_mine && ($b || $sv)) : ?>
           <div class="lhp-ms-actions">
             <?php if (!empty($sv['resume'])) : ?>
               <a class="btn lhp-btn-primary-solid" href="<?php echo esc_url($sv['resume']); ?>"><i class="bi bi-arrow-counterclockwise me-1"></i>Resume <?php echo esc_html($ms['plan']); ?></a>
@@ -203,27 +234,34 @@ $other = LH_Membership::other_plan($ms);
 
       <?php if ($is_mine) : ?>
         <div class="lhp-card lhp-ms-cardbox">
-          <span class="lhp-ms-eyebrow">Payment card</span>
-          <?php if ($card) : ?>
+          <div class="lhp-ms-section-head">
+            <span class="lhp-ms-eyebrow">Payment methods</span>
+            <?php if ($popup) : ?><button type="button" class="lhp-ms-linkbtn" data-ms-open="addcard"><i class="bi bi-plus-lg"></i>Add card</button><?php endif; ?>
+          </div>
+          <?php if ($cards) : ?>
+            <ul class="lhp-ms-cards">
+              <?php foreach ($cards as $c) : ?>
+                <li class="lhp-ms-cardli<?php echo $c['active'] ? ' is-default' : ''; ?>">
+                  <span class="lhp-ms-brand lhp-ms-brand-<?php echo esc_attr(strtolower($c['brand'])); ?>"><?php echo esc_html(strtoupper($c['brand'])); ?></span>
+                  <span class="lhp-ms-cardtxt"><strong>•••• <?php echo esc_html($c['last4']); ?></strong><small>Expires <?php echo esc_html($c['expires']); ?></small></span>
+                  <?php if ($c['active']) : ?>
+                    <span class="lhp-ms-default">Default</span>
+                  <?php else : ?>
+                    <button type="button" class="lhp-ms-linkbtn" data-ms-default="<?php echo esc_attr($c['id']); ?>">Make default</button>
+                    <button type="button" class="lhp-ms-iconbtn" data-ms-delete="<?php echo esc_attr($c['id']); ?>" title="Remove this card" aria-label="Remove card ending in <?php echo esc_attr($c['last4']); ?>"><i class="bi bi-trash3"></i></button>
+                  <?php endif; ?>
+                </li>
+              <?php endforeach; ?>
+            </ul>
+            <p class="lhp-ms-fine">Your plan is charged on the default card.<br><i class="bi bi-shield-lock me-1"></i>Cards are kept by Stripe, not on this website.</p>
+          <?php elseif ($card) : ?>
             <div class="lhp-ms-cardrow">
-              <div class="lhp-ms-cc" aria-hidden="true">
-                <span class="lhp-ms-cc-chip"></span>
-                <span class="lhp-ms-cc-brand"><?php echo esc_html(strtoupper($card['brand'])); ?></span>
-                <span class="lhp-ms-cc-num">•••• <?php echo esc_html($card['last4']); ?></span>
-              </div>
-              <div class="lhp-ms-cardinfo">
-                <strong><?php echo esc_html($card['brand']); ?> ending in <?php echo esc_html($card['last4']); ?></strong>
-                <?php if ($card['expires']) : ?><span>Expires <?php echo esc_html($card['expires']); ?></span><?php endif; ?>
-                <span class="lhp-ms-saved"><i class="bi bi-check-circle-fill"></i>Saved for renewals and plan changes</span>
-              </div>
+              <div class="lhp-ms-cardinfo"><strong><?php echo esc_html($card['brand']); ?> ending in <?php echo esc_html($card['last4']); ?></strong><?php if ($card['expires']) : ?><span>Expires <?php echo esc_html($card['expires']); ?></span><?php endif; ?></div>
             </div>
+            <?php if (!empty($b['card'])) : ?><a class="btn lhp-ms-btn-soft btn-sm mt-3" href="<?php echo esc_url($b['card']); ?>"><i class="bi bi-arrow-repeat me-1"></i>Replace card</a><?php endif; ?>
           <?php else : ?>
             <div class="lhp-ms-empty mt-2"><i class="bi bi-credit-card-2-front"></i><span>No card saved yet</span></div>
           <?php endif; ?>
-          <?php if (!empty($b['card'])) : ?>
-            <a class="btn lhp-ms-btn-soft btn-sm mt-3" href="<?php echo esc_url($b['card']); ?>"><i class="bi bi-arrow-repeat me-1"></i>Replace card</a>
-          <?php endif; ?>
-          <p class="lhp-ms-fine"><i class="bi bi-shield-lock me-1"></i>Kept by Stripe, not on this website.</p>
         </div>
       <?php endif; ?>
     </div>
@@ -264,5 +302,24 @@ $other = LH_Membership::other_plan($ms);
         <?php endif; ?>
       </div>
     <?php endif; ?>
+  <?php endif; ?>
+
+  <?php if ($popup) : ?>
+    <div class="modal fade lhp-ms-modal" id="lhp-ms-modal" tabindex="-1" aria-labelledby="lhp-ms-modal-title" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="lhp-ms-modal-title">Billing</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body" id="lhp-ms-modal-body"></div>
+          <div class="modal-footer">
+            <div class="lhp-ms-modal-error" role="alert"></div>
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            <button type="button" class="btn lhp-btn-primary-solid" id="lhp-ms-modal-go">Continue</button>
+          </div>
+        </div>
+      </div>
+    </div>
   <?php endif; ?>
 </div>

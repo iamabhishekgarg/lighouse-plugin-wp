@@ -4076,3 +4076,68 @@
 #view-my-billing .lhp-ms-submit { font-size: 15px !important; padding: 11px 22px !important; border-radius: 10px !important; }
 .lhp-ms-alt { font-size: 14px; font-weight: 600; color: #161c52; text-decoration: underline; }
 .lhp-ms-step .lhp-ms-points { margin-bottom: 16px; }
+
+/* ── Billing pop-ups & saved cards ───────────────────────────────── */
+.lhp-ms-linkbtn { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font-size: 13px; font-weight: 600; color: #161c52; cursor: pointer; }
+.lhp-ms-linkbtn:hover { text-decoration: underline; }
+.lhp-ms-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 1px solid transparent; border-radius: 8px; background: none; color: #9ca3af; cursor: pointer; }
+.lhp-ms-iconbtn:hover { color: var(--lhp-danger); background: #fef2f2; border-color: #fecaca; }
+.lhp-ms-cards { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lhp-ms-cardli { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--lhp-border); border-radius: 10px; }
+.lhp-ms-cardli.is-default { border-color: #161c52; background: #f7f8fc; }
+.lhp-ms-cardli .lhp-ms-cardtxt { flex: 1; }
+.lhp-ms-brand { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 28px; padding: 0 6px; border-radius: 6px; background: #161c52; color: #fff; font-size: 10px; font-weight: 800; font-style: italic; letter-spacing: .03em; }
+.lhp-ms-brand-mastercard { background: #1f2937; }
+.lhp-ms-brand-amex { background: #2563eb; }
+.lhp-ms-cardtxt { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.lhp-ms-cardtxt strong { font-size: 14px; color: #111827; letter-spacing: .04em; }
+.lhp-ms-cardtxt small { font-size: 12px; color: #6b7280; }
+.lhp-ms-default { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #e0e7ff; color: #161c52; }
+
+.lhp-ms-modal .modal-content { border: 0; border-radius: 16px; }
+.lhp-ms-modal .modal-header { border-bottom: 0; padding: 20px 22px 6px; }
+.lhp-ms-modal .modal-title { font-size: 18px; font-weight: 800; color: #111827; }
+.lhp-ms-modal .modal-body { padding: 8px 22px 6px; }
+.lhp-ms-modal .modal-footer { border-top: 0; padding: 10px 22px 20px; gap: 8px; flex-wrap: wrap; }
+.lhp-ms-modal .modal-footer .btn { font-size: 14px !important; padding: 9px 18px !important; border-radius: 10px !important; }
+.lhp-ms-modal .lhp-ms-go-danger { background: var(--lhp-danger) !important; border-color: var(--lhp-danger) !important; }
+.lhp-ms-modal-error { display: none; flex-basis: 100%; padding: 8px 12px; border-radius: 8px; background: #fef2f2; color: #991b1b; font-size: 13px; }
+.lhp-ms-sec { margin-bottom: 16px; }
+.lhp-ms-sec-title { font-size: 12px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+.lhp-ms-radios { display: flex; flex-direction: column; gap: 8px; }
+.lhp-ms-radio { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 12px; border: 1.5px solid var(--lhp-border); border-radius: 10px; cursor: pointer; font-weight: 400; }
+.lhp-ms-radio:has(input:checked) { border-color: #161c52; background: #f7f8fc; }
+.lhp-ms-radio input { width: 16px; height: 16px; margin: 0; accent-color: #161c52; flex-shrink: 0; }
+.lhp-ms-radio .lhp-ms-cardtxt { flex: 1; }
+.lhp-ms-plus { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 28px; border-radius: 6px; border: 1.5px dashed #9ca3af; color: #6b7280; }
+.lhp-ms-newcard { margin-top: 2px; }
+.lhp-ms-card-el { padding: 12px 14px; border: 1.5px solid var(--lhp-border); border-radius: 10px; background: #fff; min-height: 46px; }
+.lhp-ms-planpick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lhp-ms-planopt { position: relative; display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 12px 14px; border: 1.5px solid var(--lhp-border); border-radius: 10px; cursor: pointer; font-weight: 400; }
+.lhp-ms-planopt input { position: absolute; top: 12px; right: 12px; width: 16px; height: 16px; margin: 0; accent-color: #161c52; }
+.lhp-ms-planopt:has(input:checked) { border-color: #161c52; background: #f7f8fc; }
+.lhp-ms-planopt.is-current { cursor: default; opacity: .7; background: #f9fafb; }
+.lhp-ms-planopt-name { font-size: 13px; font-weight: 700; color: #374151; }
+.lhp-ms-planopt-name em { font-style: normal; font-size: 11px; font-weight: 600; color: #6b7280; margin-left: 4px; }
+.lhp-ms-planopt-price { font-size: 18px; font-weight: 800; color: #111827; }
+.lhp-ms-planopt-price small { font-size: 12px; font-weight: 500; color: #6b7280; }
+.lhp-ms-summary-line { display: flex; align-items: flex-start; margin: 0 0 6px; padding: 10px 12px; border-radius: 10px; background: #f9fafb; font-size: 13px; color: #374151; }
+.lhp-ms-check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 400; color: #374151; }
+.lhp-ms-check input { accent-color: #161c52; }
+.lhp-ms-modal .lhp-ms-points { list-style: none; margin: 0 0 8px; padding: 14px; border-radius: 10px; background: #f9fafb; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.lhp-ms-modal .lhp-ms-points i { color: #059669; margin-right: 8px; }
+@media (max-width: 420px) { .lhp-ms-planpick { grid-template-columns: 1fr; } }
+/* Theme styles every <button>; keep our link-style buttons plain */
+.lhp-root button.lhp-ms-linkbtn, .lhp-root button.lhp-ms-iconbtn, .lhp-root button.lhp-ms-btn-link-danger {
+  background: transparent !important; box-shadow: none !important; text-transform: none !important; letter-spacing: 0 !important; min-height: 0 !important;
+}
+.lhp-root button.lhp-ms-linkbtn { border: 0 !important; padding: 0 !important; color: #161c52 !important; font-size: 13px !important; font-weight: 600 !important; }
+.lhp-root button.lhp-ms-linkbtn:hover { text-decoration: underline; background: transparent !important; }
+.lhp-root button.lhp-ms-iconbtn { border: 1px solid transparent !important; padding: 0 !important; width: 30px; height: 30px; color: #9ca3af !important; }
+.lhp-root button.lhp-ms-iconbtn:hover { color: var(--lhp-danger) !important; background: #fef2f2 !important; border-color: #fecaca !important; }
+.lhp-root button.lhp-ms-btn-link-danger { border: 1px solid transparent !important; color: var(--lhp-danger) !important; }
+.lhp-root button.lhp-ms-btn-link-danger:hover { background: #fef2f2 !important; }
+.lhp-ms-modal .btn-outline-secondary { background: #fff !important; color: #374151 !important; border: 1px solid var(--lhp-border) !important; box-shadow: none !important; }
+.lhp-ms-modal .btn-close { background-color: transparent !important; box-shadow: none !important; border: 0 !important; padding: 8px !important; }
+@media (max-width: 991px) { .lhp-ms-grid { grid-template-columns: 1fr !important; } }
+@media (max-width: 575px) { .lhp-ms-modal .modal-dialog { margin: 12px; } .lhp-ms-modal .modal-footer .btn { flex: 1; } }

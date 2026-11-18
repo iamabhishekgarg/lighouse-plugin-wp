@@ -3,14 +3,14 @@
  * Plugin Name:  Lighthouse Portal
  * Plugin URI:   https://lighthouse.reckoningitsol.com
  * Description:  Role-based frontend portal for Estate Planners and Parent/Family Members.
- * Version:      1.10.7
+ * Version:      1.11.3
  * Author:       Reckoning IT Solutions
  * Text Domain:  lighthouse-portal
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'LHP_VERSION',  '1.10.7' );
+define( 'LHP_VERSION',  '1.11.3' );
 define( 'LHP_DIR',      plugin_dir_path( __FILE__ ) );
 define( 'LHP_URL',      plugin_dir_url( __FILE__ ) );
 define( 'LHP_FILE',     __FILE__ );
@@ -34,6 +34,7 @@ require_once LHP_DIR . 'includes/class-lh-record.php';
 require_once LHP_DIR . 'includes/class-lh-access.php';
 require_once LHP_DIR . 'includes/class-lh-keyholder.php';
 require_once LHP_DIR . 'includes/class-lh-membership.php';
+require_once LHP_DIR . 'includes/class-lh-billing.php';
 require_once LHP_DIR . 'includes/class-lh-viewer.php';
 require_once LHP_DIR . 'includes/class-lh-profile.php';
 require_once LHP_DIR . 'includes/class-lh-planner.php';
@@ -62,6 +63,7 @@ add_action( 'init', [ 'LH_Shortcodes', 'init'     ] );
 add_action( 'init', [ 'LH_Reminders',  'init'     ] );
 add_action( 'init', [ 'LH_Keyholder',  'init'     ] );
 add_action( 'init', [ 'LH_Membership', 'init'     ] );
+add_action( 'init', [ 'LH_Billing',    'init'     ] );
 add_action( 'deleted_user', [ 'LH_Profile', 'on_deleted_user' ] );
 add_action( 'init', [ 'LH_Files',      'init'     ] );
 add_action( 'init', 'lhp_rewrite_rules' );
@@ -1213,6 +1215,8 @@ function lhp_enqueue_assets() {
     // Portal
     wp_enqueue_style(  'lhp-style',  LHP_URL . 'assets/css/portal.css', [ 'bootstrap', 'bootstrap-icons' ], LHP_VERSION );
     wp_enqueue_script( 'lhp-script', LHP_URL . 'assets/js/portal.js',   [ 'jquery', 'bootstrap-js' ],       LHP_VERSION, true );
+    // Billing pop-ups (change plan, cards) – only does something on the owner Billing view
+    wp_enqueue_script( 'lhp-billing', LHP_URL . 'assets/js/billing.js', [ 'jquery', 'bootstrap-js', 'lhp-script' ], LHP_VERSION, true );
 
     // Localize
     wp_localize_script( 'lhp-script', 'LHP', lhp_get_config() );

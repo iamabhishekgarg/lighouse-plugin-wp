@@ -242,23 +242,34 @@ class LH_Membership
         $do = sanitize_key($_POST['lhp_ms_do'] ?? '');
         if (!$do || !is_user_logged_in()) return;
         if (!wp_verify_nonce(sanitize_text_field($_POST['lhp_ms_nonce'] ?? ''), 'lhp_ms_' . $do)) return;
-        $uid = get_current_user_id();
-        $back = function ($arg, $val) { wp_safe_redirect(add_query_arg(['lhp_view' => 'billing', $arg => $val], lhp_page_url('parent'))); exit; };
+        $r = self::perform(get_current_user_id(), $do);
+        $arg = strpos($r, 'err:') === 0 ? ['lhp_ms_err' => substr($r, 4)] : ['lhp_ms_done' => $r];
+        wp_safe_redirect(add_query_arg(['lhp_view' => 'billing'] + $arg, lhp_page_url('parent')));
+        exit;
+    }
+
+    /**
+     * Carry out switch / resume / renew for this user's own plan with the card saved on it.
+     * Returns 'switched' | 'resumed' | 'renewed', or 'err:<code>'. Used by the form post above
+     * and by the Billing pop-ups (LH_Billing).
+     */
+    static function perform($uid, $do)
+    {
         $ms = self::status(self::record_for_user($uid));
         $steps = self::saved_card_steps($ms);
-        if (empty($steps[$do])) $back('lhp_ms_err', 'not_allowed');
+        if (empty($steps[$do])) return 'err:not_allowed';
         $sub = pms_get_member_subscription($ms['sub_id']);
 
         if ($do === 'switch') {
             $p = self::other_plan($ms);
-            if (!$p) $back('lhp_ms_err', 'not_allowed');
+            if (!$p) return 'err:not_allowed';
             $sub->update([
                 'subscription_plan_id'  => $p->id,
                 'billing_amount'        => $p->price,
                 'billing_duration'      => $p->duration,
                 'billing_duration_unit' => $p->duration_unit,
             ]);
-            $back('lhp_ms_done', 'switched');
+            return 'switched';
         }
 
         if ($do === 'resume') {
@@ -273,13 +284,13 @@ class LH_Membership
                 'billing_duration_unit' => $sub->billing_duration_unit ?: $p->duration_unit,
             ]);
             pms_update_member_subscription_meta($sub->id, 'pms_retry_payment', 'inactive');
-            $back('lhp_ms_done', 'resumed');
+            return 'resumed';
         }
 
         if ($do === 'renew') {
             $p  = pms_get_subscription_plan($sub->subscription_plan_id);
             $gw = function_exists('pms_get_payment_gateway') ? pms_get_payment_gateway($sub->payment_gateway) : null;
-            if (!$p || !$gw) $back('lhp_ms_err', 'renew_failed');
+            if (!$p || !$gw) return 'err:renew_failed';
             // Expired plans lose their billing terms in PMS; put the plan's back so the charge and next date are right
             $sub->update(['billing_amount' => $p->price, 'billing_duration' => $p->duration, 'billing_duration_unit' => $p->duration_unit]);
             $sub = pms_get_member_subscription($sub->id);
@@ -290,7 +301,7 @@ class LH_Membership
                 'type' => 'subscription_renewal_payment', 'member_subscription_id' => $sub->id,
             ]);
             $ok = $gw->process_payment($payment->id, $sub->id);
-            if (!$ok) $back('lhp_ms_err', 'card_declined');
+            if (!$ok) return 'err:card_declined';
             $sub->update([
                 'status'               => 'active',
                 'expiration_date'      => '0000-00-00 00:00:00',
@@ -299,8 +310,9 @@ class LH_Membership
                 'billing_next_payment' => date('Y-m-d H:i:s', strtotime('+' . $p->duration . ' ' . $p->duration_unit)),
             ]);
             pms_update_member_subscription_meta($sub->id, 'pms_retry_payment', 'inactive');
-            $back('lhp_ms_done', 'renewed');
+            return 'renewed';
         }
+        return 'err:not_allowed';
     }
 
     /** The saved card on the plan: brand, last 4 digits, expiry. */
