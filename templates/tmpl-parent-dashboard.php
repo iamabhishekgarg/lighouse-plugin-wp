@@ -85,7 +85,7 @@ if ($planner_id) {
     </div>
     <nav class="lhp-sidebar-nav">
       <div class="lhp-sidebar-nav-label">Navigation</div>
-      <a href="#" class="lhp-nav-item active" data-view="my-records"><i class="bi bi-collection-fill"></i><span>My Family Lighthouses</span></a>
+      <a href="#" class="lhp-nav-item active" data-view="my-records"><i class="bi bi-collection-fill"></i><span>My Family Lighthouse</span></a>
       <a href="#" class="lhp-nav-item" data-view="my-profile"><i class="bi bi-person-circle"></i><span>My Profile</span></a>
       <?php if ($lhp_ms['state'] !== 'off') : ?>
         <a href="#" class="lhp-nav-item" data-view="my-billing"><i class="bi bi-credit-card-fill"></i><span>Billing</span></a>
