@@ -150,6 +150,91 @@ class LH_Membership
         return $st;
     }
 
+    /* ── Billing view helpers (current user = the payer) ── */
+
+    /** Links for our Billing buttons. Each opens PMS's own step for that action on the dashboard. */
+    static function billing_actions($ms)
+    {
+        if (empty($ms['sub_id'])) return [];
+        $sub = pms_get_member_subscription($ms['sub_id']);
+        if (!$sub || (int) $sub->user_id !== get_current_user_id()) return [];
+        $dash = lhp_page_url('parent');
+        $base = ['subscription_id' => $sub->id];
+        $out  = [];
+        $live = in_array($ms['state'], ['trial', 'active'], true) && $sub->status === 'active';
+        if ($live && $sub->is_auto_renewing()) {
+            $out['cancel'] = wp_nonce_url(add_query_arg($base + ['pms-action' => 'cancel_subscription'], $dash), 'pms_member_nonce', 'pmstkn');
+            if (function_exists('pms_payment_gateways_support') && pms_payment_gateways_support([$sub->payment_gateway], 'update_payment_method')) {
+                $out['card'] = wp_nonce_url(add_query_arg($base + ['pms-action' => 'update_payment_method'], $dash), 'pms_update_payment_method', 'pmstkn');
+            }
+        }
+        if ($live) {
+            $plans = self::plans();
+            $other = ($ms['plan_key'] ?? '') === 'yearly' ? 'monthly' : 'yearly';
+            if (!empty($plans[$other])) {
+                $p = pms_get_subscription_plan($plans[$other]);
+                // Yearly is the top of the group, so Monthly → Yearly is an upgrade and Yearly → Monthly a downgrade
+                $url = function_exists('pms_get_change_url') ? pms_get_change_url($plans[$other]) : false;
+                if (!$url) $url = wp_nonce_url(add_query_arg($base + [
+                    'pms-action'               => 'change_subscription',
+                    'subscription_plan'        => $sub->subscription_plan_id,
+                    'subscription_target_plan' => $plans[$other],
+                    'current_context'          => $other === 'yearly' ? 'upgrade' : 'downgrade',
+                ], $dash), 'pms_member_nonce', 'pmstkn');
+                $out['switch'] = ['name' => $p ? $p->name : ucfirst($other), 'url' => $url];
+            }
+        }
+        if (in_array($sub->status, ['canceled', 'expired'], true)) {
+            $out['renew'] = wp_nonce_url(add_query_arg($base + ['pms-action' => 'renew_subscription', 'subscription_plan' => $sub->subscription_plan_id], $dash), 'pms_member_nonce', 'pmstkn');
+        }
+        return $out;
+    }
+
+    /** The saved card on the plan: brand, last 4 digits, expiry. */
+    static function card($ms)
+    {
+        if (empty($ms['sub_id']) || !function_exists('pms_get_member_subscription_payment_method_details')) return [];
+        $d = pms_get_member_subscription_payment_method_details($ms['sub_id']);
+        if (empty($d['pms_payment_method_number'])) return [];
+        $m = $d['pms_payment_method_expiration_month'] ?? '';
+        $y = $d['pms_payment_method_expiration_year'] ?? '';
+        return [
+            'brand'   => ucfirst($d['pms_payment_method_brand'] ?? ($d['pms_payment_method_type'] ?? 'Card')),
+            'last4'   => substr(preg_replace('/\D/', '', $d['pms_payment_method_number']), -4),
+            'expires' => $m && $y ? sprintf('%02d/%s', (int) $m, $y) : '',
+        ];
+    }
+
+    /** This user's payments for our plans, newest first. */
+    static function payment_history($uid, $limit = 24)
+    {
+        if (!function_exists('pms_get_payments')) return [];
+        $chips = ['completed' => ['Paid', 'lhp-ms-chip-ok'], 'pending' => ['Pending', 'lhp-ms-chip-warn'], 'failed' => ['Failed', 'lhp-ms-chip-bad'], 'refunded' => ['Refunded', 'lhp-ms-chip-muted']];
+        $out = [];
+        foreach (pms_get_payments(['user_id' => $uid, 'number' => $limit]) as $p) {
+            if (!in_array((int) $p->subscription_id, self::plan_ids(), true)) continue;
+            $plan = pms_get_subscription_plan($p->subscription_id);
+            [$label, $chip] = $chips[$p->status] ?? [ucfirst($p->status), 'lhp-ms-chip-muted'];
+            $out[] = [
+                'date'   => self::format_date($p->date),
+                'plan'   => $plan ? $plan->name : '',
+                'amount' => self::format_amount($p->amount, $p->currency ?: (function_exists('pms_get_active_currency') ? pms_get_active_currency() : 'USD')),
+                'status' => $label,
+                'chip'   => $chip,
+            ];
+        }
+        return $out;
+    }
+
+    /** PMS success / error messages from the last action (cancel, change...). */
+    static function notices()
+    {
+        $out = [];
+        if (function_exists('pms_success')) foreach ((array) pms_success()->get_messages('subscription_plans') as $m) $out[] = ['type' => 'success', 'text' => $m];
+        if (function_exists('pms_errors')) foreach ((array) pms_errors()->get_error_messages('subscription_plans') as $m) $out[] = ['type' => 'error', 'text' => $m];
+        return $out;
+    }
+
     static function format_date($d)
     {
         return $d && strtotime($d) > 0 ? date_i18n('j F Y', strtotime($d)) : '';

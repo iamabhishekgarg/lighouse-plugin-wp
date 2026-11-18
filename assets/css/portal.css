@@ -3856,3 +3856,14 @@
 }
 .lhp-ms-pms a { color: var(--lhp-primary); }
 .lhp-ms-pms .pms-account-subscription-action-link { margin-right: 12px; }
+.lhp-ms-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--lhp-border); }
+.lhp-ms-card { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1px solid var(--lhp-border); border-radius: 10px; background: #f9fafb; }
+.lhp-ms-card > i { font-size: 28px; color: var(--lhp-primary); }
+.lhp-ms-history { font-size: 14px; }
+.lhp-ms-history th { font-size: 12px; color: #6b7280; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.lhp-ms-history td { font-variant-numeric: tabular-nums; vertical-align: middle; }
+.lhp-ms-step .lhp-ms-pms form { display: flex; flex-direction: column; gap: 12px; }
+.lhp-ms-step .lhp-ms-pms input[type="submit"] + input[type="submit"] { background: #fff; color: #374151; border: 1px solid var(--lhp-border); }
+.lhp-ms-step .lhp-ms-pms #pms-cancel-subscription-form { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.lhp-ms-step .lhp-ms-pms #pms-cancel-subscription-form p { flex-basis: 100%; margin: 0; }
+.lhp-ms-step .lhp-ms-pms #pms-cancel-subscription-form input[name="pms_confirm_cancel_subscription"] { background: var(--lhp-danger); }

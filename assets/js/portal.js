@@ -2389,6 +2389,10 @@
       lhpBillingFirst = true;
     }
     $(document).on("click", ".lhp-ms-go-billing", function (e) { e.preventDefault(); showBilling(); });
+    // After a billing step is done, drop its one-time link from the address bar so a refresh doesn't reopen it
+    if (/[?&]pms-action=/.test(location.search) && !$("#view-my-billing .lhp-ms-step").length && window.history.replaceState) {
+      try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    }
     initParentMultiRecords();
     loadParentProfile();
     // Also init delegated step for parent forms
