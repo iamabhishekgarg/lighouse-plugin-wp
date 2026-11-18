@@ -2418,7 +2418,7 @@
     initSidebar();
     var msState = $(".lhp-root").attr("data-membership") || "off";
     if ($("#view-my-billing").length && (msState === "none" || msState === "pending" ||
-        /[?&](pms-action|pmsscscd|pms_gateway_payment_id|pms-subscription-id|subscription_id|pmsrfr|lhp_view)=/.test(location.search))) {
+        /[?&](pms-action|pmsscscd|pms_gateway_payment_id|pms-subscription-id|subscription_id|pmsrfr|lhp_view|lhp_ms)=/.test(location.search))) {
       lhpBillingFirst = true;
     }
     $(document).on("click", ".lhp-ms-go-billing", function (e) { e.preventDefault(); showBilling(); });

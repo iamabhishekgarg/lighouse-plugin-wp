@@ -32,6 +32,8 @@ class LH_Membership
         foreach (self::WRITE_ACTIONS as $a) add_action("wp_ajax_{$a}", [__CLASS__, 'guard'], 1);
         // Clearer button labels on PMS's own step forms
         add_filter('pms_cancel_subscription_button_value', function () { return 'Yes, cancel my plan'; });
+        // Switch / resume / renew with the card already saved on the plan (no card form)
+        add_action('init', [__CLASS__, 'handle_saved_card_action'], 20);
     }
 
     static function available()
@@ -70,12 +72,19 @@ class LH_Membership
         return array_values(array_unique(array_filter($ids)));
     }
 
+    /** PMS writes "0000-00-00 00:00:00" for "no date"; treat that like empty. */
+    static function real_date($d)
+    {
+        return $d && strpos((string) $d, '0000-00-00') !== 0 && strtotime($d) > 0 ? $d : '';
+    }
+
     private static function sub_state($s)
     {
-        $expired = !empty($s->expiration_date) && strtotime($s->expiration_date) < time();
+        $exp = self::real_date($s->expiration_date);
+        $expired = $exp && strtotime($exp) < time();
         if ($s->status === 'active' && !$expired) return method_exists($s, 'is_trial_period') && $s->is_trial_period() ? 'trial' : 'active';
         // A cancelled plan stays usable until its paid period ends; with no end date it has ended
-        if ($s->status === 'canceled' && !$expired && !empty($s->expiration_date)) return 'canceled';
+        if ($s->status === 'canceled' && !$expired && $exp) return 'canceled';
         if ($s->status === 'pending') return 'pending';
         return 'ended';
     }
@@ -190,6 +199,108 @@ class LH_Membership
             $out['renew'] = wp_nonce_url(add_query_arg($base + ['pms-action' => 'renew_subscription', 'subscription_plan' => $sub->subscription_plan_id], $dash), 'pms_member_nonce', 'pmstkn');
         }
         return $out;
+    }
+
+    /** The Family Lighthouse this user owns or co-owns (0 when none). */
+    static function record_for_user($uid)
+    {
+        $ids = get_posts(['post_type' => 'lh_record', 'post_status' => 'publish', 'numberposts' => 1, 'fields' => 'ids',
+            'meta_query' => ['relation' => 'OR', ['key' => '_flp_owner_id', 'value' => $uid], ['key' => '_flp_owner2_id', 'value' => $uid]]]);
+        return $ids ? (int) $ids[0] : 0;
+    }
+
+    /** Our own one-click steps that use the saved card: switch, resume, renew. */
+    static function saved_card_steps($ms)
+    {
+        if (empty($ms['sub_id']) || (int) ($ms['payer_id'] ?? 0) !== get_current_user_id() || !self::card($ms)) return [];
+        $sub = pms_get_member_subscription($ms['sub_id']);
+        if (!$sub || $sub->payment_gateway !== 'stripe_connect') return [];
+        $dash = lhp_page_url('parent');
+        $out = [];
+        if (in_array($ms['state'], ['trial', 'active'], true)) $out['switch'] = add_query_arg('lhp_ms', 'switch', $dash);
+        if ($ms['state'] === 'canceled') $out['resume'] = add_query_arg('lhp_ms', 'resume', $dash);
+        if ($ms['state'] === 'ended' && in_array($sub->status, ['canceled', 'expired'], true)) $out['renew'] = add_query_arg('lhp_ms', 'renew', $dash);
+        return $out;
+    }
+
+    /** The other plan (Monthly ↔ Yearly) as a PMS plan object. */
+    static function other_plan($ms)
+    {
+        $plans = self::plans();
+        $other = ($ms['plan_key'] ?? '') === 'yearly' ? 'monthly' : 'yearly';
+        return !empty($plans[$other]) ? pms_get_subscription_plan($plans[$other]) : null;
+    }
+
+    /**
+     * Form posts from our confirm steps. Each one works on the current user's own plan only:
+     *  switch – Monthly ↔ Yearly; nothing is charged now, the new price applies from the next payment date
+     *  resume – undo a cancellation while the paid period is still running; nothing is charged now
+     *  renew  – the plan has ended; charge the saved card now through PMS's own renewal payment
+     */
+    static function handle_saved_card_action()
+    {
+        $do = sanitize_key($_POST['lhp_ms_do'] ?? '');
+        if (!$do || !is_user_logged_in()) return;
+        if (!wp_verify_nonce(sanitize_text_field($_POST['lhp_ms_nonce'] ?? ''), 'lhp_ms_' . $do)) return;
+        $uid = get_current_user_id();
+        $back = function ($arg, $val) { wp_safe_redirect(add_query_arg(['lhp_view' => 'billing', $arg => $val], lhp_page_url('parent'))); exit; };
+        $ms = self::status(self::record_for_user($uid));
+        $steps = self::saved_card_steps($ms);
+        if (empty($steps[$do])) $back('lhp_ms_err', 'not_allowed');
+        $sub = pms_get_member_subscription($ms['sub_id']);
+
+        if ($do === 'switch') {
+            $p = self::other_plan($ms);
+            if (!$p) $back('lhp_ms_err', 'not_allowed');
+            $sub->update([
+                'subscription_plan_id'  => $p->id,
+                'billing_amount'        => $p->price,
+                'billing_duration'      => $p->duration,
+                'billing_duration_unit' => $p->duration_unit,
+            ]);
+            $back('lhp_ms_done', 'switched');
+        }
+
+        if ($do === 'resume') {
+            $next = self::real_date($sub->expiration_date);
+            $p = pms_get_subscription_plan($sub->subscription_plan_id);
+            $sub->update([
+                'status'                => 'active',
+                'billing_next_payment'  => $next,
+                'expiration_date'       => '0000-00-00 00:00:00',
+                'billing_amount'        => $sub->billing_amount ?: $p->price,
+                'billing_duration'      => $sub->billing_duration ?: $p->duration,
+                'billing_duration_unit' => $sub->billing_duration_unit ?: $p->duration_unit,
+            ]);
+            pms_update_member_subscription_meta($sub->id, 'pms_retry_payment', 'inactive');
+            $back('lhp_ms_done', 'resumed');
+        }
+
+        if ($do === 'renew') {
+            $p  = pms_get_subscription_plan($sub->subscription_plan_id);
+            $gw = function_exists('pms_get_payment_gateway') ? pms_get_payment_gateway($sub->payment_gateway) : null;
+            if (!$p || !$gw) $back('lhp_ms_err', 'renew_failed');
+            // Expired plans lose their billing terms in PMS; put the plan's back so the charge and next date are right
+            $sub->update(['billing_amount' => $p->price, 'billing_duration' => $p->duration, 'billing_duration_unit' => $p->duration_unit]);
+            $sub = pms_get_member_subscription($sub->id);
+            $payment = new PMS_Payment();
+            $payment->insert([
+                'user_id' => $uid, 'subscription_plan_id' => $p->id, 'date' => date('Y-m-d H:i:s'), 'amount' => $p->price,
+                'payment_gateway' => $sub->payment_gateway, 'currency' => pms_get_active_currency(), 'status' => 'pending',
+                'type' => 'subscription_renewal_payment', 'member_subscription_id' => $sub->id,
+            ]);
+            $ok = $gw->process_payment($payment->id, $sub->id);
+            if (!$ok) $back('lhp_ms_err', 'card_declined');
+            $sub->update([
+                'status'               => 'active',
+                'expiration_date'      => '0000-00-00 00:00:00',
+                'trial_end'            => '',  // paid now, so no trial is left
+                'billing_last_payment' => date('Y-m-d H:i:s'),
+                'billing_next_payment' => date('Y-m-d H:i:s', strtotime('+' . $p->duration . ' ' . $p->duration_unit)),
+            ]);
+            pms_update_member_subscription_meta($sub->id, 'pms_retry_payment', 'inactive');
+            $back('lhp_ms_done', 'renewed');
+        }
     }
 
     /** The saved card on the plan: brand, last 4 digits, expiry. */

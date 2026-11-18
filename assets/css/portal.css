@@ -4028,3 +4028,51 @@
 .lhp-ms-pms .lhp-plan-save { top: -10px; left: 14px; padding: 2px 10px; font-size: 11px; background: #161c52; }
 #view-my-billing .lhp-ms-choose .lhp-ms-pms input[type="submit"] { min-width: 160px; padding: 10px 22px !important; font-size: 14px !important; border-radius: 8px !important; background: #161c52 !important; }
 #view-my-billing .lhp-ms-choose > p { font-size: 14px; margin-bottom: 16px !important; }
+/* PMS section headings inside Billing (e.g. "Payment Details" above the Stripe card form) */
+#view-my-billing .lhp-ms-pms .pms-field-type-heading h3,
+#view-my-billing .lhp-ms-pms .pms-field-type-heading h4 { font-size: 12px !important; font-weight: 700 !important; letter-spacing: .08em !important; text-transform: uppercase !important; color: #6b7280 !important; margin: 4px 0 10px !important; line-height: 1.4 !important; }
+#view-my-billing .lhp-ms-pms .pms-field-type-heading { list-style: none; padding: 14px 0 0; border-top: 1px solid var(--lhp-border); }
+
+/* ── Billing v3: compact plan + card, saved-card steps ── */
+.lhp-ms-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
+.lhp-ms-hero { padding: 20px 22px !important; gap: 0; }
+.lhp-ms-hero-top { align-items: flex-start; }
+.lhp-ms-hero-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
+.lhp-ms-hero-name { font-size: 22px; font-weight: 800; color: #111827; line-height: 1.2; }
+.lhp-ms-hero-price { font-size: 22px; font-weight: 700; color: #111827; letter-spacing: 0; }
+.lhp-ms-hero-price small { font-size: 13px; font-weight: 500; color: #6b7280; margin-left: 4px; }
+.lhp-ms-hero .lhp-ms-callout { margin-top: 14px; padding: 10px 12px; font-size: 13px; }
+.lhp-ms-facts2 { display: flex; flex-wrap: wrap; gap: 0; margin: 16px 0 0; padding: 0; border: 1px solid var(--lhp-border); border-radius: 10px; overflow: hidden; }
+.lhp-ms-facts2 > div { flex: 1 1 140px; padding: 10px 14px; border-right: 1px solid var(--lhp-border); min-width: 0; }
+.lhp-ms-facts2 > div:last-child { border-right: 0; }
+.lhp-ms-facts2 dt { font-size: 11px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: .05em; }
+.lhp-ms-facts2 dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; color: #111827; }
+@media (max-width: 575px) { .lhp-ms-facts2 > div { flex-basis: 100%; border-right: 0; border-bottom: 1px solid var(--lhp-border); } .lhp-ms-facts2 > div:last-child { border-bottom: 0; } }
+#view-my-billing .lhp-ms-hero .lhp-ms-actions { margin-top: 16px; padding-top: 0; }
+#view-my-billing .lhp-ms-actions .btn { padding: 8px 16px; }
+
+.lhp-ms-cardbox { padding: 20px 22px !important; gap: 0; }
+.lhp-ms-cardrow { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+.lhp-ms-cardbox .lhp-ms-cc {
+  position: relative; flex: 0 0 auto; width: 132px; height: 84px; aspect-ratio: auto; padding: 10px 12px; border-radius: 10px;
+  display: block; box-shadow: 0 6px 14px rgba(22, 28, 82, .25); background: linear-gradient(135deg, #161c52 0%, #2f3a8f 60%, #4f46e5 100%);
+}
+.lhp-ms-cc-chip { position: absolute; left: 12px; top: 14px; width: 22px; height: 16px; border-radius: 4px; background: linear-gradient(135deg, #f5d27a, #c9a24a); }
+.lhp-ms-cardbox .lhp-ms-cc-brand { position: absolute; right: 12px; top: 10px; font-size: 13px; font-weight: 800; font-style: italic; color: #fff; }
+.lhp-ms-cardbox .lhp-ms-cc-num { position: absolute; left: 12px; bottom: 10px; font-size: 13px; letter-spacing: .12em; color: #fff; font-variant-numeric: tabular-nums; display: inline; }
+.lhp-ms-cardinfo { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; color: #6b7280; }
+.lhp-ms-cardinfo strong { font-size: 15px; color: #111827; }
+.lhp-ms-saved { color: #059669 !important; font-weight: 600; margin-top: 4px; }
+.lhp-ms-saved i { margin-right: 4px; }
+.lhp-ms-cardbox .btn-sm { font-size: 13px !important; padding: 6px 12px !important; align-self: flex-start; }
+.lhp-ms-cardbox .lhp-ms-fine { margin-top: 10px; }
+@media (max-width: 400px) { .lhp-ms-cardrow { flex-direction: column; align-items: flex-start; } }
+
+.lhp-ms-paywith { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; padding: 12px 14px; border: 1.5px solid #161c52; border-radius: 10px; background: #f7f8fc; }
+.lhp-ms-paywith > i { font-size: 22px; color: #161c52; }
+.lhp-ms-paywith span { display: block; font-size: 12px; color: #6b7280; }
+.lhp-ms-paywith strong { font-size: 14px; color: #111827; }
+.lhp-ms-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+#view-my-billing .lhp-ms-submit { font-size: 15px !important; padding: 11px 22px !important; border-radius: 10px !important; }
+.lhp-ms-alt { font-size: 14px; font-weight: 600; color: #161c52; text-decoration: underline; }
+.lhp-ms-step .lhp-ms-points { margin-bottom: 16px; }
