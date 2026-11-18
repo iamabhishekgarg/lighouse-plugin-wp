@@ -351,6 +351,16 @@
   }
 
   /* ── switchView: show a named view panel ─────────────── */
+  /* Owner membership: the dashboard root carries lhp-readonly when the plan has ended
+     (or none was chosen yet); the server refuses every change in that state too. */
+  function lhpReadOnly() { return $(".lhp-root.lhp-readonly").length > 0; }
+  var lhpBillingFirst = false;
+  function showBilling() {
+    switchView("my-billing");
+    $(".lhp-nav-item").removeClass("active");
+    $('.lhp-nav-item[data-view="my-billing"]').addClass("active");
+  }
+
   function switchView(viewName) {
     $(".lhp-view").removeClass("active");
     $("#view-" + viewName).addClass("active");
@@ -2373,6 +2383,12 @@
 
   function initParentDashboard() {
     initSidebar();
+    var msState = $(".lhp-root").attr("data-membership") || "off";
+    if ($("#view-my-billing").length && (msState === "none" || msState === "pending" ||
+        /[?&](pms-action|pmsscscd|pms_gateway_payment_id|pms-subscription-id|subscription_id|pmsrfr)=/.test(location.search))) {
+      lhpBillingFirst = true;
+    }
+    $(document).on("click", ".lhp-ms-go-billing", function (e) { e.preventDefault(); showBilling(); });
     initParentMultiRecords();
     loadParentProfile();
     // Also init delegated step for parent forms
@@ -2770,6 +2786,7 @@
         var btnCls = "lhp-btn-primary-solid";
         var btnIcon = filled ? "bi-pencil-square" : "bi-plus-circle-fill";
         var btnLbl = filled ? "Edit" : "Add Info";
+        if (lhpReadOnly()) { btnIcon = "bi-eye"; btnLbl = "View"; }
         return (
           '<div class="col-sm-6 col-xl-3"><div class="lhp-section-card h-100' + (startHere ? ' lhp-section-card--start' : '') + '"' +
           (sectionGuides[def.key] ? ' title="' + esc($("<div>").html(sectionGuides[def.key].what).text()) + '"' : '') + '>' +
@@ -3044,6 +3061,10 @@
   });
 
   function openSectionModal(section) {
+    if (lhpReadOnly()) {
+      $("#lhp-parent-review-btn").trigger("click");
+      return;
+    }
     // #lhp-section-modal is reused across sections — drop any leftover
     // "Add New Beneficiary" popup from a previous section before reopening.
     var stalePopup = document.getElementById('lhp-add-benef-popup-wrap');
@@ -5946,8 +5967,8 @@
       // If _singleRecord is null (multiple records), let the default handler run
     });
 
-    // Immediately show record view with loading skeleton
-    switchView("my-record");
+    // Immediately show record view with loading skeleton (or Billing, see initParentDashboard)
+    if (lhpBillingFirst) showBilling(); else switchView("my-record");
     $("#lhp-sections-grid").html(
       '<div class="col-12 text-center py-5 text-muted"><span class="spinner-border spinner-border-sm text-primary me-2"></span>Loading…</div>'
     );
@@ -6014,7 +6035,7 @@
     } else {
       $("#active-record-created").hide();
     }
-    switchView("my-record");
+    if (lhpBillingFirst) { lhpBillingFirst = false; showBilling(); } else switchView("my-record");
     loadMyRecord(id, function () {
       if (myData) {
         var o1First = (myData.owner_name || '').split(' ')[0];
@@ -6677,8 +6698,8 @@
         $("#lhp-del-profile-name").text("the account for " + name);
         $("#lhp-del-profile-id").val("0");
         $("#lhp-del-profile-detail").text(
-          "If you share your Family Lighthouse with a co-owner, it stays with them and only your End of Life Preferences are removed. " +
-          "Otherwise your Family Lighthouse and every file uploaded to it are permanently deleted."
+          "Your Family Lighthouse, every file uploaded to it and your plan are permanently deleted, even if you share it with a co-owner. Nothing is passed on. " +
+          "(If you are the co-owner of someone else's Lighthouse, only your login and your End of Life Preferences are removed.)"
         );
         showModal("lhp-confirm-del-profile-modal");
       });

@@ -375,8 +375,9 @@ class LH_Profile
             }
         }
 
-        // Records this user is the primary owner of: hand them to the co-owner if there
-        // is one, otherwise delete them and their uploaded files permanently.
+        // Records this user is the primary owner of are deleted with their files, even when
+        // there is a co-owner: nothing is handed over. A co-owner who was paying for the
+        // record has that plan cancelled, so they are not charged for a deleted Lighthouse.
         $o1_records = get_posts([
             'post_type' => 'lh_record',
             'post_status' => 'any',
@@ -384,44 +385,40 @@ class LH_Profile
             'fields' => 'ids',
             'meta_query' => [['key' => '_flp_owner_id', 'value' => $target_id]],
         ]);
-        $handed_over = [];
+        $co_removed = [];
         foreach ($o1_records as $rid) {
             $co_id = (int) get_post_meta($rid, '_flp_owner2_id', true);
             if ($co_id && $co_id !== $target_id && get_userdata($co_id)) {
-                wp_update_post(['ID' => $rid, 'post_author' => $co_id]);
-                // Remove the departing owner's own End of Life Preferences
-                $burial = get_post_meta($rid, '_flp_burial', true) ?: [];
-                if (is_array($burial)) {
-                    unset($burial['owner1'], $burial['preference']);
-                    update_post_meta($rid, '_flp_burial', $burial);
-                }
-                $handed_over[$co_id][] = $rid;
-            } else {
-                LH_Record::purge_record($rid);
-                LH_Admin::log_activity('record_deleted', "Record #{$rid} permanently deleted with its owner's account ({$target_name}).");
+                $co_removed[$co_id][] = $rid;
+                LH_Membership::cancel_user_plans($co_id);
+                delete_user_meta($co_id, '_flp_record_id');
             }
+            LH_Record::purge_record($rid);
+            LH_Admin::log_activity('record_deleted', "Record #{$rid} permanently deleted with its owner's account ({$target_name}).");
         }
 
-        return ['o2_ids' => $o2_ids_q, 'handed_over' => $handed_over];
+        return ['o2_ids' => $o2_ids_q, 'co_removed' => $co_removed];
     }
 
     /**
-     * Tell each co-owner that a record was handed to them because the other owner's
-     * account was deleted. $by_admin only changes who is said to have deleted it.
+     * Tell each co-owner that the Family Lighthouse they shared was deleted together with
+     * the owner's account. $by_admin only changes who is said to have deleted it.
      */
-    static function notify_handed_over($handed_over, $target_name, $by_admin = false)
+    static function notify_co_owner_removed($co_removed, $target_name, $by_admin = false)
     {
-        foreach ($handed_over as $co_id => $rids) {
+        foreach ($co_removed as $co_id => $rids) {
             $co = get_userdata($co_id);
             if (!$co || !$co->user_email) continue;
             $message  = "Hello {$co->display_name},\r\n\r\n";
             $message .= $by_admin
-                ? "{$target_name}'s account has been deleted by a Family Lighthouse administrator. Your Family Lighthouse is still here and you can keep using it as before.\r\n\r\n"
-                : "{$target_name} has deleted their account. Your Family Lighthouse is still here and you can keep using it as before.\r\n\r\n";
-            $message .= "Their End of Life Preferences have been removed from the record.\r\n\r\n";
+                ? "{$target_name}'s account has been deleted by a Family Lighthouse administrator.\r\n\r\n"
+                : "{$target_name} has deleted their account.\r\n\r\n";
+            $message .= "The Family Lighthouse you shared as co-owner was deleted with it, together with all of its information and files.";
+            $message .= " If you were paying for it, that plan has been cancelled and you will not be charged again.\r\n\r\n";
+            $message .= "Your own login still works. If you log in, you can start a new Family Lighthouse of your own.\r\n\r\n";
             $message .= "Log in: " . lhp_page_url('login') . "\r\n\r\n";
             $message .= "— The " . get_bloginfo('name') . " Team";
-            wp_mail($co->user_email, "Family Lighthouse — Owner Account Deleted", $message);
+            wp_mail($co->user_email, "Family Lighthouse — Shared Lighthouse Deleted", $message);
         }
     }
 
@@ -461,18 +458,18 @@ class LH_Profile
 
         require_once ABSPATH . 'wp-admin/includes/user.php';
 
-        // Detach the user from every household (co-owner removal, hand-over, purge)
+        // Detach the user from every household (co-owner removal, purge of their own Lighthouse)
         $detached    = self::detach_user_from_records($target_id, $target_name);
         $o2_ids      = $detached['o2_ids'];
-        $handed_over = $detached['handed_over'];
+        $co_removed  = $detached['co_removed'];
 
         // Anything else the user authored (e.g. planner-created records) goes to the admin
         $admin_id = get_users(['role' => 'administrator', 'number' => 1, 'fields' => 'ID']);
         $reassign = !empty($admin_id) ? (int) $admin_id[0] : 0;
         wp_delete_user($target_id, $reassign);
 
-        // Let the co-owner know they now look after the record on their own
-        self::notify_handed_over($handed_over, $target_name);
+        // Let the co-owner know the shared Lighthouse is gone
+        self::notify_co_owner_removed($co_removed, $target_name);
 
         LH_Admin::log_activity('user_deleted', "Profile deleted: {$target_name} (ID {$target_id})" . ($is_self ? ' [self]' : ' by ' . wp_get_current_user()->display_name));
 

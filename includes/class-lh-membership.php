@@ -1,0 +1,260 @@
+<?php
+/**
+ * Owner memberships, run by the Paid Member Subscriptions (PMS) plugin with Stripe.
+ *
+ * - Two plans, Monthly and Yearly, both with a 14-day trial. They are tagged with the
+ *   post meta _lhp_plan = monthly|yearly so we can find them whatever their titles.
+ * - A Family Lighthouse is paid for when its owner OR its co-owner has one of those plans.
+ * - Without a plan the owner picks one first; when the plan has ended the owner can still
+ *   read everything but cannot change anything (every write AJAX call is refused here).
+ * - Beneficiaries, keyholders, planners and admins are never asked to pay.
+ * - Everything switches off when PMS is not active or the plans are missing.
+ */
+class LH_Membership
+{
+    const ROLE = 'lhp_member';
+    const INSTALL_VERSION = '1';
+
+    /** AJAX actions that change a record. They all post the record as record_id. */
+    const WRITE_ACTIONS = [
+        'lhp_save_record', 'lhp_delete_record', 'lhp_save_note',
+        'lhp_upload_file', 'lhp_delete_file', 'lhp_upload_item_photo', 'lhp_delete_item_photo',
+        'lhp_save_delegated_user', 'lhp_remove_delegated_user', 'lhp_save_owner2', 'lhp_invite_parent',
+        'lhp_keyholder_resend', 'lhp_unlock_all_beneficiaries',
+        'lhp_activate_delegated_access', 'lhp_approve_access_person', 'lhp_reject_access_person',
+    ];
+
+    static function init()
+    {
+        if (!get_role(self::ROLE)) add_role(self::ROLE, 'Lighthouse Member', ['read' => true]);
+        add_action('admin_init', [__CLASS__, 'install']);
+        if (!self::available()) return;
+        foreach (self::WRITE_ACTIONS as $a) add_action("wp_ajax_{$a}", [__CLASS__, 'guard'], 1);
+    }
+
+    static function available()
+    {
+        return function_exists('pms_get_member_subscriptions') && function_exists('pms_get_subscription_plan');
+    }
+
+    static function enabled()
+    {
+        return self::available() && count(self::plan_ids()) > 0;
+    }
+
+    /** ['monthly' => id, 'yearly' => id] for the plans that exist and are active. */
+    static function plans()
+    {
+        static $cache = null;
+        if ($cache !== null) return $cache;
+        $cache = [];
+        foreach (get_posts(['post_type' => 'pms-subscription', 'post_status' => 'any', 'numberposts' => -1, 'meta_key' => '_lhp_plan']) as $p) {
+            if (get_post_meta($p->ID, 'pms_subscription_plan_status', true) !== 'active') continue;
+            $cache[get_post_meta($p->ID, '_lhp_plan', true)] = (int) $p->ID;
+        }
+        return $cache;
+    }
+
+    static function plan_ids()
+    {
+        return array_values(self::plans());
+    }
+
+    /** User ids that may pay for this record: the owner and the co-owner. */
+    static function payers($post_id)
+    {
+        $ids = [(int) get_post_meta($post_id, '_flp_owner_id', true)];
+        if (!LH_Profile::owner2_is_stale($post_id)) $ids[] = (int) get_post_meta($post_id, '_flp_owner2_id', true);
+        return array_values(array_unique(array_filter($ids)));
+    }
+
+    private static function sub_state($s)
+    {
+        $expired = !empty($s->expiration_date) && strtotime($s->expiration_date) < time();
+        if ($s->status === 'active' && !$expired) return method_exists($s, 'is_trial_period') && $s->is_trial_period() ? 'trial' : 'active';
+        // A cancelled plan stays usable until its paid period ends; with no end date it has ended
+        if ($s->status === 'canceled' && !$expired && !empty($s->expiration_date)) return 'canceled';
+        if ($s->status === 'pending') return 'pending';
+        return 'ended';
+    }
+
+    /**
+     * Membership of a record.
+     * state: off (no billing), none (never subscribed), pending (checkout not finished),
+     *        trial, active, canceled (still paid up), ended.
+     */
+    static function status($post_id)
+    {
+        $out = ['state' => 'off', 'can_write' => true];
+        if (!self::enabled() || !$post_id) return $out;
+        $rank = ['trial' => 5, 'active' => 5, 'canceled' => 4, 'pending' => 2, 'ended' => 1];
+        $best = null; $best_state = 'none'; $best_uid = 0;
+        foreach (self::payers($post_id) as $uid) {
+            foreach (pms_get_member_subscriptions(['user_id' => $uid]) as $s) {
+                if (!in_array((int) $s->subscription_plan_id, self::plan_ids(), true)) continue;
+                $st = self::sub_state($s);
+                $better = !$best || $rank[$st] > $rank[$best_state] || ($rank[$st] === $rank[$best_state] && strtotime($s->start_date) > strtotime($best->start_date));
+                if ($better) { $best = $s; $best_state = $st; $best_uid = $uid; }
+            }
+        }
+        $out['state'] = $best_state;
+        $out['can_write'] = in_array($best_state, ['trial', 'active', 'canceled'], true);
+        if (!$best) return $out;
+        $plan = pms_get_subscription_plan($best->subscription_plan_id);
+        $payer = get_userdata($best_uid);
+        $out += [
+            'sub_id'       => (int) $best->id,
+            'plan_id'      => (int) $best->subscription_plan_id,
+            'plan'         => $plan ? $plan->name : '',
+            'plan_key'     => get_post_meta($best->subscription_plan_id, '_lhp_plan', true),
+            'payer_id'     => $best_uid,
+            'payer_name'   => $payer ? $payer->display_name : '',
+            'trial_end'    => $best->trial_end,
+            'next_payment' => $best->billing_next_payment,
+            'expires'      => $best->expiration_date,
+            'amount'       => $best->billing_amount !== null && $best->billing_amount !== '' ? (float) $best->billing_amount : ($plan ? (float) $plan->price : 0),
+            'currency'     => function_exists('pms_get_active_currency') ? pms_get_active_currency() : 'USD',
+        ];
+        return $out;
+    }
+
+    static function can_write($post_id)
+    {
+        return self::status($post_id)['can_write'];
+    }
+
+    /** True when $uid is the owner or co-owner of the record (planners, admins and viewers are never billed). */
+    static function is_payer($post_id, $uid)
+    {
+        return in_array((int) $uid, self::payers($post_id), true);
+    }
+
+    /** Runs before every write AJAX handler; stops owners of a record whose plan has ended. */
+    static function guard()
+    {
+        $rid = intval($_POST['record_id'] ?? 0);
+        if (!$rid || !self::is_payer($rid, get_current_user_id())) return;
+        if (self::can_write($rid)) return;
+        LH_Ajax::verify();
+        $st = self::status($rid)['state'];
+        wp_send_json_error($st === 'ended'
+            ? 'Your membership has ended, so this Family Lighthouse is read-only. Renew your plan in Billing to make changes.'
+            : 'Choose a plan in Billing to start your 14-day free trial and make changes.');
+    }
+
+    /** What the dashboard needs to know, for the current user's record. */
+    static function for_dashboard($post_id, $uid)
+    {
+        $st = self::status($post_id);
+        if ($st['state'] === 'off' || !self::is_payer($post_id, $uid)) return ['state' => 'off', 'can_write' => true];
+        return $st;
+    }
+
+    static function format_date($d)
+    {
+        return $d && strtotime($d) > 0 ? date_i18n('j F Y', strtotime($d)) : '';
+    }
+
+    static function format_amount($amount, $currency)
+    {
+        return function_exists('pms_format_price') ? pms_format_price($amount, $currency) : $currency . ' ' . number_format((float) $amount, 2);
+    }
+
+    /**
+     * Stop a user's Lighthouse plans so they are not charged again (used when the
+     * Lighthouse they were paying for is deleted). PMS renews from its own scheduler,
+     * so marking the subscription cancelled is enough to stop future payments.
+     */
+    static function cancel_user_plans($uid)
+    {
+        if (!self::enabled()) return;
+        foreach (pms_get_member_subscriptions(['user_id' => (int) $uid]) as $s) {
+            if (!in_array((int) $s->subscription_plan_id, self::plan_ids(), true)) continue;
+            if (!in_array($s->status, ['active', 'pending'], true)) continue;
+            $data = ['status' => 'canceled'];
+            if (!empty($s->billing_next_payment)) { $data['expiration_date'] = $s->billing_next_payment; $data['billing_next_payment'] = ''; }
+            $s->update($data);
+            if (function_exists('pms_confirm_cancel_member_subscription')) pms_confirm_cancel_member_subscription($s);
+            if (function_exists('pms_add_member_subscription_log')) pms_add_member_subscription_log($s->id, 'subscription_canceled_user_deletion', ['who' => get_current_user_id()]);
+        }
+    }
+
+    /* ── One-time setup ─────────────────────────────────── */
+
+    /**
+     * Creates the two plans (14-day trial, auto-renew, placeholder prices to set in
+     * Paid Member Subscriptions → Subscription Plans) and points PMS's account and
+     * register pages at the owner dashboard. Safe to run again.
+     */
+    static function install()
+    {
+        if (!self::available() || !current_user_can('manage_options')) return;
+        if (get_option('lhp_membership_installed') === self::INSTALL_VERSION) return;
+        $plans = self::plans_any_status();
+        $defs = [
+            'yearly'  => ['Yearly',  '99',   'year',  0],
+            'monthly' => ['Monthly', '9.99', 'month', 1],
+        ];
+        foreach ($defs as $key => $d) {
+            if (!empty($plans[$key])) continue;
+            $id = wp_insert_post([
+                'post_type'   => 'pms-subscription',
+                'post_title'  => $d[0],
+                'post_status' => 'publish',
+                'menu_order'  => $d[3],
+                // Monthly sits under Yearly so owners can switch between them
+                'post_parent' => $key === 'monthly' ? (int) ($plans['yearly'] ?? 0) : 0,
+            ]);
+            if (!$id || is_wp_error($id)) continue;
+            $meta = [
+                '_lhp_plan'                                  => $key,
+                'pms_subscription_plan_description'          => $key === 'yearly' ? 'Billed once a year. Starts with a 14-day free trial.' : 'Billed every month. Starts with a 14-day free trial.',
+                'pms_subscription_plan_price'                => $d[1],
+                'pms_subscription_plan_duration'             => '1',
+                'pms_subscription_plan_duration_unit'        => $d[2],
+                'pms_subscription_plan_trial_duration'       => '14',
+                'pms_subscription_plan_trial_duration_unit'  => 'day',
+                'pms_subscription_plan_sign_up_fee'          => '0',
+                'pms_subscription_plan_recurring'            => '2',
+                'pms_subscription_plan_status'               => 'active',
+                'pms_subscription_plan_type'                 => 'regular',
+                'pms_subscription_plan_user_role'            => self::ROLE,
+                'pms_subscription_plan_allow_renew'          => 'yes',
+            ];
+            foreach ($meta as $k => $v) update_post_meta($id, $k, $v);
+            $plans[$key] = $id;
+        }
+        // Monthly and Yearly in one group so "Change plan" works
+        if (!empty($plans['monthly']) && !empty($plans['yearly'])) {
+            wp_update_post(['ID' => $plans['monthly'], 'post_parent' => $plans['yearly']]);
+            update_post_meta($plans['yearly'], 'pms_subscription_plan_top_parent', $plans['yearly']);
+            update_post_meta($plans['monthly'], 'pms_subscription_plan_top_parent', $plans['yearly']);
+        }
+        $dash = self::dashboard_page_id();
+        if ($dash) {
+            $gs = get_option('pms_general_settings', []) ?: [];
+            $gs['account_page']  = $dash;
+            $gs['register_page'] = $dash;
+            update_option('pms_general_settings', $gs);
+        }
+        $ps = get_option('pms_payments_settings', []) ?: [];
+        $ps['allow-change'] = 1;
+        update_option('pms_payments_settings', $ps);
+        update_option('lhp_membership_installed', self::INSTALL_VERSION);
+    }
+
+    private static function plans_any_status()
+    {
+        $out = [];
+        foreach (get_posts(['post_type' => 'pms-subscription', 'post_status' => 'any', 'numberposts' => -1, 'meta_key' => '_lhp_plan']) as $p) {
+            $out[get_post_meta($p->ID, '_lhp_plan', true)] = (int) $p->ID;
+        }
+        return $out;
+    }
+
+    static function dashboard_page_id()
+    {
+        $url = lhp_page_url('parent');
+        return $url ? (int) url_to_postid($url) : 0;
+    }
+}

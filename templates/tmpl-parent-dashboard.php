@@ -35,6 +35,8 @@ if (!$record_id && in_array('lighthouse_parent', (array)$user->roles, true)) $re
 $lhp_invited_by   = esc_js( get_user_meta($user->ID,'_flp_invited_by_name',true) ?: '' );
 $lhp_needs_pass   = (int) get_user_meta($user->ID,'_flp_needs_password',true);
 $lhp_is_new_invite = isset($_GET['lhp_new_invite']) ? 1 : 0;
+// Owner membership (Paid Member Subscriptions); state 'off' when billing is not set up
+$lhp_ms = LH_Membership::for_dashboard($record_id, $user->ID);
 
 // Planner co-branding
 $planner_id       = $record_id ? (int) get_post_meta($record_id, '_flp_planner_id', true) : 0;
@@ -49,7 +51,7 @@ if ($planner_id) {
     $planner_logo_bg = get_user_meta($planner_id, '_flp_logo_bg', true) ?: 'light';
 }
 ?>
-<div class="lhp-root">
+<div class="lhp-root<?php echo $lhp_ms['can_write'] ? '' : ' lhp-readonly'; ?>" data-membership="<?php echo esc_attr($lhp_ms['state']); ?>">
 <div class="lhp-toast-container position-fixed top-0 end-0 p-3" style="z-index:11000"></div>
 
 <div class="lhp-portal-layout">
@@ -85,6 +87,9 @@ if ($planner_id) {
       <div class="lhp-sidebar-nav-label">Navigation</div>
       <a href="#" class="lhp-nav-item active" data-view="my-records"><i class="bi bi-collection-fill"></i><span>My Family Lighthouses</span></a>
       <a href="#" class="lhp-nav-item" data-view="my-profile"><i class="bi bi-person-circle"></i><span>My Profile</span></a>
+      <?php if ($lhp_ms['state'] !== 'off') : ?>
+        <a href="#" class="lhp-nav-item" data-view="my-billing"><i class="bi bi-credit-card-fill"></i><span>Billing</span></a>
+      <?php endif; ?>
       <?php if (LH_Keyholder::records_for($user->ID)) : ?>
         <a href="<?php echo esc_url(home_url('/delegated-dashboard/')); ?>" class="lhp-nav-item"><i class="bi bi-key-fill"></i><span>Keyholder</span></a>
       <?php endif; ?>
@@ -112,6 +117,19 @@ if ($planner_id) {
 
   <main class="lhp-main-content">
     <input type="hidden" id="lhp-my-record-id" value="<?php echo esc_attr($record_id); ?>">
+    <?php if ($lhp_ms['state'] === 'ended') : ?>
+      <div class="lhp-ms-banner" role="status">
+        <i class="bi bi-lock-fill"></i>
+        <div><strong>Your membership has ended.</strong> Your Family Lighthouse is read-only. Renew to add or change anything. Nothing has been deleted.</div>
+        <button type="button" class="btn lhp-btn-primary-solid btn-sm lhp-ms-go-billing">Renew</button>
+      </div>
+    <?php elseif (in_array($lhp_ms['state'], ['none', 'pending'], true)) : ?>
+      <div class="lhp-ms-banner lhp-ms-banner-start" role="status">
+        <i class="bi bi-stars"></i>
+        <div><strong>Choose a plan to start your 14-day free trial.</strong> You can look around, but you can add or change things only once your trial has started.</div>
+        <button type="button" class="btn lhp-btn-primary-solid btn-sm lhp-ms-go-billing">Choose plan</button>
+      </div>
+    <?php endif; ?>
 
     <!-- ── MY RECORDS LIST ───────────────────────────────── -->
     <div class="lhp-view active" id="view-my-records">
@@ -226,6 +244,8 @@ if ($planner_id) {
 
       </div>
     </div>
+
+    <?php include LHP_DIR . 'templates/tmpl-billing.php'; ?>
 
   </main>
 </div>
