@@ -189,6 +189,9 @@
     $sel.replaceWith($wrap);
     $inp.focus();
   }
+  // People added through "Other" wait here and are saved with the section when the user clicks Save Changes
+  var pendingBeneficiaries = [];
+
   function showAddBeneficiaryPopup(onSave) {
     if (document.getElementById('lhp-add-benef-popup-wrap')) return;
     var wrap = document.createElement('div');
@@ -217,7 +220,8 @@
       '<h5 style="margin:0;font-size:17px;font-weight:700;color:#1e1b4b">Add New Beneficiary</h5>' +
       '<button id="lhp-add-benef-close" type="button" style="background:none;border:none;cursor:pointer;font-size:18px;color:#6b7280;padding:0;line-height:1"><i class="bi bi-x-lg"></i></button>' +
       '</div>' +
-      '<p style="font-size:13px;color:#6b7280;margin-bottom:16px">Add a new person to your beneficiaries list. They will be available to select as a recipient.</p>' +
+      '<p style="font-size:13px;color:#6b7280;margin-bottom:10px">Add a new person to your beneficiaries list. They will be available to select as a recipient.</p>' +
+      '<div style="background:#fff4cf;border:1px solid #f0c040;color:#5c4400;border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.4;margin-bottom:16px"><strong>Please note:</strong> this person joins your Beneficiaries list only when you click <strong>Save Changes</strong>. If you cancel or close without saving, they are not added.</div>' +
       '<div style="margin-bottom:12px"><label style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">Full Name <span style="color:#dc2626">*</span></label>' +
       '<input type="text" id="lhp-add-benef-name" class="form-control" placeholder="Full name" style="font-size:14px"></div>' +
       '<div style="margin-bottom:12px"><label style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">Relationship <span style="color:#dc2626">*</span></label>' +
@@ -318,33 +322,12 @@
         document.getElementById('lhp-add-benef-name').focus();
         return;
       }
-      // Disable button to prevent double-submit
-      btnSave.disabled = true;
-      if (!myData.children) myData.children = [];
-      var recordId = parseInt($("#lhp-my-record-id").val()) || 0;
-      function onPersisted() {
-        myData.children.push(newEntry);
-        currentBeneficiaries = myData.children;
-        rebuildBeneficiarySelects();
-        closePopup();
-        if (onSave) onSave(name);
-      }
-      if (recordId) {
-        // Push a temporary copy to save; only commit to myData on success
-        var toSave = (myData.children || []).concat([newEntry]);
-        var _popupPayload = { record_id: recordId, children: JSON.stringify(toSave) };
-        if (myData && myData._updated_at) _popupPayload.client_updated_at = myData._updated_at;
-        ajax("lhp_save_record", _popupPayload, function(data) {
-          if (data && data.updated_at) myData._updated_at = data.updated_at;
-          onPersisted();
-        }, function(m) {
-          btnSave.disabled = false;
-          err.textContent = m || 'Save failed. Please try again.';
-          err.style.display = 'block';
-        });
-      } else {
-        onPersisted();
-      }
+      // Nothing is saved yet: the person joins the Beneficiaries list only when Save Changes is clicked
+      pendingBeneficiaries.push(newEntry);
+      currentBeneficiaries = (myData.children || []).concat(pendingBeneficiaries);
+      rebuildBeneficiarySelects();
+      closePopup();
+      if (onSave) onSave(name);
     });
 
     requestAnimationFrame(function(){ document.getElementById('lhp-add-benef-name').focus(); });
@@ -639,6 +622,12 @@
 
   document.addEventListener("shown.bs.modal", function (e) {
     if (e.target && e.target.id === "lhp-section-modal") sectionBaseline = sectionSignature();
+  });
+  document.addEventListener("hidden.bs.modal", function (e) {
+    if (e.target && e.target.id === "lhp-section-modal" && pendingBeneficiaries.length) {
+      pendingBeneficiaries = [];
+      currentBeneficiaries = (myData.children || []).filter(function (b) { return (b.full_name || "").trim() !== ""; });
+    }
   });
 
   /* Shared alert: icon on top, centred text, clear buttons with icons */
@@ -2133,9 +2122,9 @@
         var ownerVal = $owner.val();
         var rowHasAny = instVal !== "" || typeVal !== "" || lfVal !== "" || (ownerVal !== "" && ownerVal !== null);
         if (!rowHasAny) { $inst.removeClass("is-invalid"); $type.removeClass("is-invalid"); $otherType.removeClass("is-invalid"); $lf.removeClass("is-invalid"); $owner.removeClass("is-invalid"); return; }
-        if (!instVal || !/^(?=.*[A-Za-z])[A-Za-z0-9 .,&'\-]{3,60}$/.test(instVal)) {
+        if (!instVal || !/^(?=.*[A-Za-z])[A-Za-z0-9 .,&'\-]{1,60}$/.test(instVal)) {
           $inst.addClass("is-invalid"); bankValid = false;
-          if (!firstErr) firstErr = "Bank Name must be 3 to 60 characters and include letters (numbers, spaces and . , & ' - are fine).";
+          if (!firstErr) firstErr = "Bank Name must be 1 to 60 characters and include a letter (numbers, spaces and . , & ' - are fine).";
         } else {
           $inst.removeClass("is-invalid");
         }
@@ -2710,7 +2699,15 @@
         });
         return;
       }
-      doRemove();
+      if (!rowHasData) { doRemove(); return; }
+      lhpDialog({
+        id: "lhp-clear-row-wrap", tone: "danger", icon: "bi-trash3-fill", title: "Delete this row?",
+        message: "All the information in this row will be removed. This cannot be undone.",
+        buttons: [
+          { kind: "ghost", icon: "bi-arrow-left-circle", label: "No, keep it" },
+          { kind: "danger", icon: "bi-trash3-fill", label: "Yes, delete row", onClick: doRemove }
+        ]
+      });
     });
     $(document).on(
       "change",
@@ -4137,6 +4134,7 @@
     var $btn = $("#lhp-save-section"); // ← moved before switch
     var p = { record_id: recordId };
     if (myData && myData._updated_at) p.client_updated_at = myData._updated_at;
+    if (lhpSpaceOnlyBlock()) return;
     switch (currentSection) {
       case "subject":
         // Relationship required
@@ -4178,6 +4176,7 @@
         });
         break;
       case "children":
+        if (lhpEmptyRowBlock("children-body")) return;
         var anyRowFilled = false;
         $("#children-body tr").each(function () {
           if ($(this).find("[data-field]").filter(function () { return $(this).val().trim() !== ""; }).length > 0 ||
@@ -4302,6 +4301,7 @@
         }
         break;
       case "access":
+        if (lhpEmptyRowBlock("access-body")) return;
         var accessCheck = validateAccessRows("access-body");
         if (!accessCheck.valid) {
           toast(accessCheck.messages[0] || "Please complete all required Access fields.", "error");
@@ -4390,6 +4390,7 @@
         break;
       }
       case "personal_items": {
+        if (lhpEmptyRowBlock("items-body")) return;
         var itemsValid = true;
         $("#items-body tr").each(function () {
           var $desc = $(this).find('[data-field="description"]');
@@ -4431,6 +4432,7 @@
         break;
       }
       case "bank_accounts":
+        if (lhpEmptyRowBlock("bank-body")) return;
         var bankValid = true;
         var firstErrorMsg = "";
         $("#bank-body tr").each(function () {
@@ -4447,9 +4449,9 @@
           var ownerVal = $owner.val();
           var rowHasAny = instVal !== "" || typeVal !== "" || lv !== "" || (ownerVal !== "" && ownerVal !== null);
           if (!rowHasAny) { $inst.removeClass("is-invalid"); $type.removeClass("is-invalid"); $otherType.removeClass("is-invalid"); $lf.removeClass("is-invalid"); $owner.removeClass("is-invalid"); return; }
-          if (!instVal || !/^(?=.*[A-Za-z])[A-Za-z0-9 .,&'\-]{3,60}$/.test(instVal)) {
+          if (!instVal || !/^(?=.*[A-Za-z])[A-Za-z0-9 .,&'\-]{1,60}$/.test(instVal)) {
             $inst.addClass("is-invalid"); bankValid = false;
-            if (!firstErrorMsg) firstErrorMsg = "Bank Name must be 3 to 60 characters and include letters (numbers, spaces and . , & ' - are fine).";
+            if (!firstErrorMsg) firstErrorMsg = "Bank Name must be 1 to 60 characters and include a letter (numbers, spaces and . , & ' - are fine).";
           } else {
             $inst.removeClass("is-invalid");
           }
@@ -4489,6 +4491,7 @@
         }));
         break;
       case "life_insurance":
+        if (lhpEmptyRowBlock("insurance-body")) return;
         var insValid = true;
         var insErr = "";
         $("#insurance-body tr").each(function () {
@@ -4528,6 +4531,7 @@
         }));
         break;
       case "letters":
+        if (lhpEmptyGroupBlock("let-docs-list")) return;
         var letterValid = true;
         var letterErr = "";
         lhpSyncDocGroups();
@@ -4571,6 +4575,7 @@
         p.docs = JSON.stringify(updatedDocs);
         break;
       case "documents": {
+        if (lhpEmptyGroupBlock("sec-docs-list")) return;
         lhpSyncDocGroups();
         var updatedDocs = (myData.docs || []).map(function(doc) {
           var $recipInp = $(".lhp-recip-value[data-doc-id='" + doc.id + "']");
@@ -4591,6 +4596,10 @@
         p.additional_wishes = $("#sec-additional-wishes").val();
         break;
     }
+    // People added through "Other" are saved together with this section
+    if (pendingBeneficiaries.length && currentSection !== "children") {
+      p.children = JSON.stringify((myData.children || []).concat(pendingBeneficiaries));
+    }
     $btn
       .addClass('lhp-btn-saving')
       .html('<span class="spinner-border spinner-border-sm me-2"></span>Saving Record…');
@@ -4600,6 +4609,7 @@
       function (data) {
         $btn.removeClass('lhp-btn-saving').html('<i class="bi bi-check-circle me-2"></i>Save Changes');
         toast("Section saved.");
+        pendingBeneficiaries = [];
         itemUploadsUnsaved = [];
         updateRings(data.completion);
         if (data.updated_at && myData) myData._updated_at = data.updated_at;
@@ -5271,7 +5281,7 @@
     function burialOwnerHtml(ownerLabel, bOwner) {
       if (!bOwner || !bOwner.preference) return '';
       var rows = '<div class="col-12 mb-1"><span class="fw-semibold small text-uppercase text-muted lhp-owner-tag"><i class="bi bi-person-fill me-1"></i>' + esc(ownerLabel) + '</span></div>' +
-        '<div class="col-sm-3">' + field("bi-flower1", "Method", bOwner.preference) + '</div>';
+        '<div class="col-sm-3">' + field("bi-flower1", "Method", String(bOwner.preference).charAt(0).toUpperCase() + String(bOwner.preference).slice(1)) + '</div>';
       if (bOwner.preference === 'cremation' && bOwner.ashes) rows += '<div class="col-sm-3">' + field("bi-wind", "Ashes", bOwner.ashes) + '</div>';
       if (bOwner.funeral_home) rows += '<div class="col-sm-3">' + field("bi-building", "Funeral Home", bOwner.funeral_home) + '</div>';
       if (bOwner.donation) rows += '<div class="col-sm-3">' + field("bi-heart", "Donations", bOwner.donation) + '</div>';
@@ -7363,6 +7373,60 @@
     sel.parentNode.insertBefore(btn, sel.nextSibling);
     cselSync(btn);
   }
+  // Letters / Documents: a completely empty row next to other rows is not silently ignored
+  function lhpEmptyGroupBlock(listId) {
+    var $g = $("#" + listId + " .lhp-docgrp");
+    if ($g.length < 2) return false;
+    lhpSyncDocGroups();
+    var bad = null;
+    $g.each(function () {
+      var $r = $(this);
+      var rec = $r.find(".lhp-docgrp-bar .lhp-recip-value").val() || "";
+      var own = $r.find(".doc-grp-owner").val() || "";
+      var msg = ($r.find(".lhp-docgrp-msg").val() || "").trim();
+      if (!rec && !own && !msg && !$r.find(".lhp-chip").length) { bad = $r; return false; }
+    });
+    if (!bad) return false;
+    bad.find(".lhp-recip-btn, .lhp-docgrp-drop, .lhp-docgrp-msg").addClass("is-invalid");
+    toast("Row " + ($g.index(bad) + 1) + " is empty. Fill it in, or press its bin button to delete it.", "error");
+    try { bad[0].scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
+    return true;
+  }
+
+  // A box that holds only spaces is not accepted (it would save as "empty")
+  function lhpSpaceOnlyBlock() {
+    var bad = null;
+    $("#section-modal-body").find("input[type=text], input[type=tel], input[type=email], input:not([type]), textarea").each(function () {
+      if (this.disabled || this.readOnly || !this.offsetParent) return;
+      var v = this.value;
+      if (v !== "" && v.trim() === "") { bad = this; return false; }
+    });
+    if (!bad) return false;
+    $(bad).addClass("is-invalid");
+    toast("A box has only spaces in it. Please type something, or clear the box.", "error");
+    try { bad.focus(); bad.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
+    return true;
+  }
+
+  // A row left completely empty next to other rows is not silently ignored: ask to fill it or delete it
+  function lhpEmptyRowBlock(bodyId) {
+    var $rows = $("#" + bodyId + " tr");
+    if ($rows.length < 2) return false;
+    var bad = null;
+    $rows.each(function () {
+      var $r = $(this), any = false;
+      $r.find("[data-field]").each(function () { var v = String($(this).val() || "").trim(); if (v && v !== "[]") any = true; });
+      if ($r.find("[data-optout]:checked").length) any = true;
+      if (!any) { bad = $r; return false; }
+    });
+    if (!bad) return false;
+    var idx = $rows.index(bad) + 1;
+    bad.find("input.form-control, .lhp-csel-btn, .lhp-recip-btn").addClass("is-invalid");
+    toast("Row " + idx + " is empty. Fill it in, or press its bin button to delete it.", "error");
+    try { bad[0].scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
+    return true;
+  }
+
   // Message boxes in the Letters rows grow with the text (up to 5 lines)
   function lhpFitMsg(el) {
     el.style.setProperty("--lhp-msg-h", "46px");
@@ -7483,6 +7547,14 @@
         });
       }, function (m) { toast(m || "Could not remove the Keyholder.", "error"); });
     });
+  });
+
+  // An old "log in instantly" link: say so, instead of showing the plain login form
+  $(function () {
+    if (/[?&]lhp_al_err=expired/.test(location.search) && $("#login-alert").length) {
+      $("#login-alert").removeClass("alert-danger").addClass("alert-warning");
+      showAlert("#login-alert", "This login link has expired. Please use the link in your newest email, or sign in with your password.");
+    }
   });
 
   // ── Global function exports (fallback for onclick attributes) ──

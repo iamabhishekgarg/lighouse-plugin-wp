@@ -44,9 +44,13 @@ class LH_Email
 
     $priv_labels = [
     'unlock_all'     => 'May unlock Family Lighthouse for all beneficiaries',
-    'view_anytime'   => 'May view interior at any time',
-    'view_after_death' => 'May view interior after the owner passes away',
+    'view_anytime'   => 'Can view the Family Lighthouse at any time',
+    'view_after_death' => 'Can view the Family Lighthouse after the owner has passed away',
     ];
+
+    // People who already got the "granted access" email (kept per record, so saving again never repeats it)
+    $notified = get_post_meta($post_id, '_flp_access_notified', true);
+    if (!is_array($notified)) $notified = [];
 
     $updated_people = [];
     foreach ($people as $p) {
@@ -57,14 +61,16 @@ class LH_Email
     if (!is_email($email)) { $updated_people[] = $p; continue; }
 
     // no_access = informational only, no email or account
-    if ($privilege === 'no_access') { $updated_people[] = $p; continue; }
+    if ($privilege === 'no_access') { unset($notified[$email]); $updated_people[] = $p; continue; }
 
     $priv_text  = $priv_labels[$privilege] ?? $privilege;
     $is_pending = ($privilege === 'view_after_death');
 
     // Skip email if already notified for this email+privilege combo
     // Use the row-level flag set during the pre-save merge above
-    if (!empty($p['email_sent'])) {
+    if (!empty($p['email_sent']) || isset($notified[$email])) {
+      $p['email_sent'] = true;
+      $notified[$email] = $notified[$email] ?? time();
       $updated_people[] = $p;
       continue;
     }
@@ -158,7 +164,14 @@ class LH_Email
     $message .= "— Family Lighthouse";
 
     wp_mail($email, $mail_subject, $message);
+    $notified[$email] = time();
     }
+
+    // Forget people who were removed, so adding them again sends the email again
+    $still_listed = [];
+    foreach ($people as $pp) { $pe = strtolower(trim($pp['email'] ?? '')); if ($pe) $still_listed[$pe] = true; }
+    $notified = array_intersect_key($notified, $still_listed);
+    update_post_meta($post_id, '_flp_access_notified', $notified);
 
     // Persist updated user_id + status back to meta
     if (!empty($updated_people))
@@ -178,8 +191,8 @@ class LH_Email
 
     $priv_labels = [
       'unlock_all'       => 'May unlock Family Lighthouse for all beneficiaries',
-      'view_anytime'     => 'May view interior at any time',
-      'view_after_death' => 'May view interior after the owner passes away',
+      'view_anytime'     => 'Can view the Family Lighthouse at any time',
+      'view_after_death' => 'Can view the Family Lighthouse after the owner has passed away',
       'no_access'        => 'No access',
     ];
 

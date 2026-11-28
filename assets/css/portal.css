@@ -4733,3 +4733,5 @@ html.lhp-ts-1 .lhp-viewer, html.lhp-ts-2 .lhp-viewer { zoom: 1; }
 #section-modal-body #items-body .lhp-item-file .lhp-item-file-remove.lhp-tile-del:hover { background: #8f1b12 !important; transform: scale(1.18); }
 #section-modal-body #items-body .lhp-item-file .lhp-item-file-remove.lhp-tile-del .bi { font-size: 10px; margin: 0; }
 .lhp-root .lhp-docgrp-bar textarea.lhp-docgrp-msg { height: var(--lhp-msg-h, 46px) !important; overflow: auto; }
+
+.lhp-root .lhp-csel-btn.is-invalid, .lhp-root .lhp-recip-btn.is-invalid { border: 2px solid #dc3545 !important; }

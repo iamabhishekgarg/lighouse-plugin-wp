@@ -1,5 +1,5 @@
 === family Lighthouse Portal ===
-Contributors: reckoningitsol
+Contributors: iamabhishekgarg
 Tags: estate planner, lighthouse, family portal, will, legacy
 Requires at least: 6.0
 Tested up to: 6.9

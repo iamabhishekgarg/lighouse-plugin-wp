@@ -168,6 +168,15 @@ class LH_Auth {
         $slug = get_post_field('post_name', get_queried_object_id());
         $role = self::current_role();
 
+        // A "Choose your password" / reset link opened while someone else is signed in (for example the
+        // owner opening the co-owner's email on the same computer): sign that person out first so the
+        // link always shows its Set New Password page.
+        if ( $slug === 'login' && is_user_logged_in() && ( $_GET['action'] ?? '' ) === 'reset' && ! empty( $_GET['key'] ) ) {
+            wp_logout();
+            wp_set_current_user( 0 );
+            $role = '';
+        }
+
         $auth_pages      = ['login','register'];
         $admin_pages     = ['fml-admin'];
         $planner_pages  = ['planner-dashboard'];

@@ -261,8 +261,8 @@ class LH_Record
           $owner = trim($row['owner'] ?? '');
           $hasData = $inst !== '' || $type !== '' || $lf !== '' || $owner !== '';
           if (!$hasData) continue;
-          if (!preg_match("/^(?=.*[A-Za-z])[A-Za-z0-9 .,&'\-]{3,60}$/", $inst))
-            wp_send_json_error('Bank Name must have 3 to 60 characters, include letters, and use only letters, numbers, spaces and . , & \' - for row ' . ($i + 1) . '.');
+          if (!preg_match("/^(?=.*[A-Za-z])[A-Za-z0-9 .,&'\-]{1,60}$/", $inst))
+            wp_send_json_error('Bank Name must have 1 to 60 characters, include a letter, and use only letters, numbers, spaces and . , & \' - for row ' . ($i + 1) . '.');
           if ($type === '')
             wp_send_json_error('Account Type is required for row ' . ($i + 1) . '.');
           if ($type === 'Other' && $other === '')
@@ -437,7 +437,8 @@ class LH_Record
             $row['user_id'] = $row['user_id'] ?: ($prev['user_id'] ?? 0);
             // Always carry email forward — access rows don't POST email field
             if (empty($row['email'])) $row['email'] = $prev['email'] ?? '';
-            if (!empty($prev['email_sent'])) {
+            // Someone who had no access and is now given access gets the "granted" email again
+            if (!empty($prev['email_sent']) && ($prev['privilege'] ?? '') !== 'no_access') {
               $row['email_sent'] = true;
             }
           } else {
