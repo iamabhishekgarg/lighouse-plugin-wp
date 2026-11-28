@@ -228,7 +228,7 @@ $is_super  = in_array( $role, [ 'lhp_super_admin', 'administrator' ] );
     <div class="modal-content">
       <div class="modal-header lhp-modal-header">
         <h5 class="modal-title" id="rd-modal-title">Record Detail</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body" id="rd-modal-body">
         <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
@@ -243,7 +243,7 @@ $is_super  = in_array( $role, [ 'lhp_super_admin', 'administrator' ] );
     <div class="modal-content lhp-modal-content">
       <div class="modal-header lhp-modal-header">
         <h5 class="modal-title"><i class="bi bi-file-earmark-medical me-2"></i>Verify &amp; Activate Access</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body lhp-modal-body">
         <div class="alert alert-warning d-flex gap-2 align-items-start mb-3">
@@ -292,7 +292,7 @@ $is_super  = in_array( $role, [ 'lhp_super_admin', 'administrator' ] );
     <div class="modal-content">
       <div class="modal-header border-0 pb-0">
         <h5 class="modal-title text-danger"><i class="bi bi-exclamation-triangle me-2"></i>Delete User</h5>
-        <button class="btn-close" data-bs-dismiss="modal"></button>
+        <button class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <p>Delete <strong id="del-user-name"></strong>? This action <strong>cannot be undone</strong> and will remove all associated data.</p>
@@ -312,7 +312,7 @@ $is_super  = in_array( $role, [ 'lhp_super_admin', 'administrator' ] );
     <div class="modal-content">
       <div class="modal-header lhp-modal-header">
         <h5 class="modal-title"><i class="bi bi-person-plus-fill me-2"></i>Create New User</h5>
-        <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <button class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <div class="alert alert-danger d-none" id="cu-error"></div>

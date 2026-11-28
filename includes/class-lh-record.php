@@ -86,7 +86,7 @@ class LH_Record
     'owner2_name' => LH_Profile::get_owner2_name($post_id),
     'delegated_users' => get_post_meta($post_id, '_flp_delegated_users', true) ?: [],
     'social_media' => get_post_meta($post_id, '_flp_social_media', true) ?: '',
-    'social_media_passwords' => get_post_meta($post_id, '_flp_social_media_passwords', true) ?: '',
+    'social_media_passwords' => self::pw_decrypt(get_post_meta($post_id, '_flp_social_media_passwords', true) ?: ''),
     'additional_wishes' => get_post_meta($post_id, '_flp_additional_wishes', true) ?: '',
     'planner_id' => (int) get_post_meta($post_id, '_flp_planner_id', true),
     'owner_id' => (int) get_post_meta($post_id, '_flp_owner_id', true),
@@ -229,6 +229,18 @@ class LH_Record
     if (!isset($_POST[$sec])) continue;
     $val = $decoded_sections[$sec] ?? json_decode(wp_unslash($_POST[$sec]), true);
     if ($val !== null) {
+      // Length limits: short fields 200 characters, free-text fields 5000
+      if (!in_array($sec, ['docs', 'letters', 'burial'], true) && is_array($val)) {
+        $long_ok = ['notes', 'content', 'message'];
+        $walk = function ($node, $key = '') use (&$walk, $long_ok) {
+          if (is_array($node)) { foreach ($node as $k => $v) { $walk($v, is_string($k) ? $k : $key); } return; }
+          if (!is_string($node)) return;
+          $max = in_array($key, $long_ok, true) ? 5000 : 200;
+          if ($key === 'files') return;
+          if (mb_strlen($node) > $max) wp_send_json_error('One of the entries is too long. Short fields can have up to 200 characters and notes up to 5000.');
+        };
+        $walk($val);
+      }
       // Validate emails in children and access_people
       if (in_array($sec, ['children', 'access_people']) && is_array($val)) {
         foreach ($val as $row) {
@@ -249,8 +261,8 @@ class LH_Record
           $owner = trim($row['owner'] ?? '');
           $hasData = $inst !== '' || $type !== '' || $lf !== '' || $owner !== '';
           if (!$hasData) continue;
-          if (!preg_match('/^[A-Za-z]{3,}$/', $inst))
-            wp_send_json_error('Bank Name must contain only letters and be at least 3 characters for row ' . ($i + 1) . '.');
+          if (!preg_match("/^(?=.*[A-Za-z])[A-Za-z0-9 .,&'\-]{3,60}$/", $inst))
+            wp_send_json_error('Bank Name must have 3 to 60 characters, include letters, and use only letters, numbers, spaces and . , & \' - for row ' . ($i + 1) . '.');
           if ($type === '')
             wp_send_json_error('Account Type is required for row ' . ($i + 1) . '.');
           if ($type === 'Other' && $other === '')
@@ -258,8 +270,8 @@ class LH_Record
           if ($type === 'Other' && $other !== '')
             $row['account_type'] = $other;
           unset($row['account_type_other']);
-          if (!preg_match('/^\d{4}$/', $lf))
-            wp_send_json_error('Last 4 Digits must be exactly 4 numbers for row ' . ($i + 1) . '.');
+          if ($lf !== '' && !preg_match('/^\d{4}$/', $lf))
+            wp_send_json_error('Last 4 Digits must be exactly 4 numbers (or leave it empty) for row ' . ($i + 1) . '.');
           if ($owner === '')
             wp_send_json_error('Owner is required for row ' . ($i + 1) . '.');
         }
@@ -289,6 +301,16 @@ class LH_Record
           if ($nm === '') continue;
           if (isset($seen_names[$nm])) wp_send_json_error('Two beneficiaries are both called "' . trim($row['full_name']) . '". Please add something to tell them apart, for example "' . trim($row['full_name']) . ' (Jr)".');
           $seen_names[$nm] = true;
+        }
+      }
+      // Access privileges: one row per person (the same person twice with opposite access is contradictory)
+      if ($sec === 'access_people' && is_array($val)) {
+        $seen_ap = [];
+        foreach ($val as $row) {
+          $nm = strtolower(trim($row['full_name'] ?? ''));
+          if ($nm === '') continue;
+          if (isset($seen_ap[$nm])) wp_send_json_error('"' . trim($row['full_name']) . '" is already in the list. Each person can have only one access privilege.');
+          $seen_ap[$nm] = true;
         }
       }
       // Personal items: each item can have several photos/files; each must be a file uploaded to this record
@@ -339,6 +361,9 @@ class LH_Record
       }
       if ($sec === 'unlock_person' && is_array($val)) {
         $kh_email = strtolower(trim($val['email'] ?? ''));
+        $kh_phone = trim($val['phone'] ?? '');
+        if ($kh_phone !== '' && !preg_match('/^[0-9+().\s-]{7,20}$/', $kh_phone) || ($kh_phone !== '' && strlen(preg_replace('/\D/', '', $kh_phone)) < 7))
+          wp_send_json_error('Please enter a valid phone number for the Keyholder (digits, spaces, + ( ) - only).');
         if ($kh_email !== '' && !is_email($kh_email)) wp_send_json_error('Please enter a valid email address for the Keyholder.');
         foreach (['_flp_owner_id', '_flp_owner2_id'] as $ok) {
           $ou = get_userdata((int) get_post_meta($post_id, $ok, true));
@@ -461,7 +486,7 @@ class LH_Record
     // it is always escaped when shown
     if (isset($_POST['social_media_passwords'])) {
     $pw = wp_check_invalid_utf8(str_replace("\0", '', wp_unslash($_POST['social_media_passwords'])));
-    update_post_meta($post_id, '_flp_social_media_passwords', wp_slash(mb_substr($pw, 0, 10000)));
+    update_post_meta($post_id, '_flp_social_media_passwords', wp_slash(self::pw_encrypt(mb_substr($pw, 0, 10000))));
     }
     if (isset($_POST['additional_wishes']))
     update_post_meta($post_id, '_flp_additional_wishes', sanitize_textarea_field($_POST['additional_wishes']));
@@ -655,11 +680,55 @@ class LH_Record
 
     nocache_headers();
     header('Content-Type: ' . $mime_type);
-    header('Content-Disposition: attachment; filename="' . $filename . '"');
+    // "View" opens safe file types in the browser; everything else (Word, Excel, ZIP, HTML...) is always a download.
+    $viewable = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf', 'video/mp4', 'video/webm', 'video/quicktime', 'text/plain'];
+    $inline   = !empty($_GET['inline']) && in_array($mime_type, $viewable, true);
+    header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . $filename . '"');
     header('Content-Length: ' . filesize($file_path));
     header('X-Content-Type-Options: nosniff');
     readfile($file_path);
     exit;
+    }
+
+    /* One-time: encrypt passwords that were saved in plain text before encryption existed. */
+    static function migrate_passwords()
+    {
+    if (get_option('lhp_pw_encrypted_v1')) return;
+    global $wpdb;
+    $rows = $wpdb->get_results("SELECT meta_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_flp_social_media_passwords' AND meta_value <> '' AND meta_value NOT LIKE 'enc1:%'");
+    foreach ($rows as $r) {
+        $wpdb->update($wpdb->postmeta, ['meta_value' => self::pw_encrypt($r->meta_value)], ['meta_id' => $r->meta_id]);
+    }
+    wp_cache_flush();
+    update_option('lhp_pw_encrypted_v1', 1, false);
+    }
+
+    /* ── Stored passwords: encrypted at rest (AES-256-GCM, key derived from the site's secret salts) ── */
+    private static function pw_key()
+    {
+    return hash('sha256', wp_salt('auth') . '|lhp-passwords', true);
+    }
+
+    static function pw_encrypt($plain)
+    {
+    $plain = (string) $plain;
+    if ($plain === '' || !function_exists('openssl_encrypt')) return $plain;
+    $iv  = random_bytes(12);
+    $tag = '';
+    $ct  = openssl_encrypt($plain, 'aes-256-gcm', self::pw_key(), OPENSSL_RAW_DATA, $iv, $tag);
+    if ($ct === false) return $plain;
+    return 'enc1:' . base64_encode($iv . $tag . $ct);
+    }
+
+    /* Values saved before encryption existed (no prefix) are returned as they are and encrypted on the next save. */
+    static function pw_decrypt($stored)
+    {
+    $stored = (string) $stored;
+    if (strpos($stored, 'enc1:') !== 0) return $stored;
+    $raw = base64_decode(substr($stored, 5), true);
+    if ($raw === false || strlen($raw) < 29) return '';
+    $plain = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', self::pw_key(), OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16));
+    return $plain === false ? '' : $plain;
     }
 
     /* ── FILE UPLOAD ────────────────────────────────────── */
@@ -704,14 +773,25 @@ class LH_Record
     if ($_FILES['file']['size'] > 10 * 1024 * 1024)
     wp_send_json_error('File too large. Maximum size is 10MB.');
 
-    // #21 — validate PDF integrity by checking magic bytes
-    if ($file_info['ext'] === 'pdf') {
-        $handle = fopen($_FILES['file']['tmp_name'], 'rb');
-        $header = $handle ? fread($handle, 5) : '';
-        if ($handle) fclose($handle);
-        if (strpos($header, '%PDF-') !== 0)
-            wp_send_json_error('The PDF file appears to be corrupted or invalid. Please check the file and try again.');
+    // #21 — validate file integrity (header, trailer and structure), not just the first bytes
+    $tmp = $_FILES['file']['tmp_name'];
+    $ext = $file_info['ext'];
+    $bad = false;
+    if ($ext === 'pdf') {
+        $size = filesize($tmp);
+        $head = (string) file_get_contents($tmp, false, null, 0, 1024);
+        $tail = $size > 2048 ? (string) file_get_contents($tmp, false, null, $size - 2048) : (string) file_get_contents($tmp);
+        if (strpos($head, '%PDF-') !== 0 || strpos($tail, '%%EOF') === false || strpos((string) file_get_contents($tmp), ' obj') === false)
+            $bad = true;
+    } elseif (in_array($ext, ['docx', 'xlsx', 'pptx', 'zip'], true) && class_exists('ZipArchive')) {
+        $zip = new ZipArchive();
+        if ($zip->open($tmp) !== true || $zip->numFiles < 1) $bad = true;
+        else $zip->close();
+    } elseif (in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+        if (@getimagesize($tmp) === false) $bad = true;
     }
+    if ($bad)
+        wp_send_json_error('The file appears to be corrupted or unreadable. Please check the file and try again.');
 
     // Private folder, no thumbnails — served only through lhp_download_file.
     $attachment_id = LH_Files::handle_upload('file', $post_id);

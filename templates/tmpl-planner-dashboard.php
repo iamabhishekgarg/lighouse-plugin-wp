@@ -197,7 +197,7 @@ $logo_bg     = get_user_meta($user->ID,'_flp_logo_bg',true) ?: 'light';
     <div class="modal-content lhp-modal-content">
       <div class="modal-header lhp-modal-header">
         <h5 class="modal-title"><i class="bi bi-envelope-paper me-2"></i>Invite Client</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body lhp-modal-body">
         <p class="text-muted small">Enter your client's email address. They will receive an invitation to create their own Family Lighthouse.</p>
@@ -229,7 +229,7 @@ $logo_bg     = get_user_meta($user->ID,'_flp_logo_bg',true) ?: 'light';
     <div class="modal-content lhp-modal-content">
       <div class="modal-header lhp-modal-header">
         <h5 class="modal-title"><i class="bi bi-file-earmark-medical me-2"></i>Verify &amp; Activate Access</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body lhp-modal-body">
         <div class="alert alert-warning d-flex gap-2 align-items-start mb-3">
@@ -324,7 +324,7 @@ $logo_bg     = get_user_meta($user->ID,'_flp_logo_bg',true) ?: 'light';
     <div class="modal-content lhp-modal-content">
       <div class="modal-header lhp-modal-header">
         <h5 class="modal-title"><i class="bi bi-exclamation-triangle me-2"></i>Confirm Delete</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body lhp-modal-body">
         <p id="confirm-modal-msg" class="mb-0"></p>

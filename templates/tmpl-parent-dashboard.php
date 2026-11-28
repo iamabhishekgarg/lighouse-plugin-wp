@@ -207,7 +207,7 @@ if ($planner_id) {
             </div>
             <div class="lhp-profile-danger">
               <span>No longer need your account?</span>
-              <button class="btn btn-link lhp-danger-link" id="lhp-delete-my-account"><i class="bi bi-trash me-1"></i>Delete My Account</button>
+              <button class="btn btn-link lhp-danger-link" id="lhp-delete-my-account"><i class="bi bi-trash me-1"></i>Delete Account</button>
             </div>
 
           </div>
@@ -256,7 +256,7 @@ if ($planner_id) {
     <div class="modal-content lhp-modal-content">
       <div class="modal-header lhp-modal-header">
         <h5 class="modal-title" id="section-modal-title">Edit Section</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body lhp-modal-body" id="section-modal-body"></div>
       <div class="modal-footer">
@@ -284,7 +284,7 @@ if ($planner_id) {
             <tbody>
               <tr><td class="fw-semibold">Co-owner</td><td>Everything in your Family Lighthouse. Has their own login and can edit.</td><td>As soon as they accept your invite</td></tr>
               <tr><td class="fw-semibold">Person set to &ldquo;view at any time&rdquo;</td><td>Your Family Lighthouse, view only.</td><td>As soon as you add them in Access Privileges</td></tr>
-              <tr><td class="fw-semibold">Person set to &ldquo;view after I have passed away&rdquo;</td><td>Your Family Lighthouse, view only.</td><td>Only after your passing is confirmed with a verified document</td></tr>
+              <tr><td class="fw-semibold">Person set to &ldquo;view after I have passed away&rdquo;</td><td>Your Family Lighthouse, view only.</td><td>Only after your Keyholder unlocks access</td></tr>
               <tr><td class="fw-semibold">Everyone else</td><td>Nothing.</td><td>Never</td></tr>
             </tbody>
           </table>
@@ -303,7 +303,7 @@ if ($planner_id) {
     <div class="modal-content lhp-modal-content">
       <div class="modal-header lhp-modal-header">
         <h5 class="modal-title"><i class="bi bi-exclamation-triangle me-2"></i>Confirm Delete</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body lhp-modal-body">
         <p id="confirm-modal-msg" class="mb-0"></p>
@@ -332,7 +332,7 @@ if ($planner_id) {
           <h5 class="modal-title" id="rd-modal-title">Family Lighthouse Review</h5>
           <p class="text-white-50 small mb-0">View, upload and manage your Family Lighthouse record</p>
         </div>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body lhp-modal-body" id="rd-modal-body">
         <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
@@ -348,7 +348,7 @@ if ($planner_id) {
     <div class="modal-content lhp-modal-content">
       <div class="modal-header lhp-modal-header">
         <h5 class="modal-title"><i class="bi bi-file-earmark-medical me-2"></i>Verify &amp; Activate Access</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body lhp-modal-body">
         <div class="alert alert-warning d-flex gap-2 align-items-start mb-3">

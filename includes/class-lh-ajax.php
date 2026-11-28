@@ -184,7 +184,7 @@ class LH_Ajax
     if (!in_array($role, ['lighthouse_planner', 'lighthouse_parent']))
     wp_send_json_error('Invalid role.');
     if ($role === 'lighthouse_planner' && !lhp_planner_signup_enabled())
-    wp_send_json_error('Estate Planner sign-up is not available yet. Please contact us at 832-317-5533.');
+    wp_send_json_error('Estate Planner sign-up is not available yet. Please contact us at +1 508 205 9479.');
     if (!$name)
     wp_send_json_error('Full Name is required.');
     if (!preg_match('/^[a-zA-ZÀ-ÖØ-öø-ÿ \'\-\.]+$/u', $name))

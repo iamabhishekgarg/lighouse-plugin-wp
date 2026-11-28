@@ -3,14 +3,14 @@
  * Plugin Name:  Lighthouse Portal
  * Plugin URI:   https://lighthouse.reckoningitsol.com
  * Description:  Role-based frontend portal for Estate Planners and Parent/Family Members.
- * Version:      1.11.3
+ * Version:      1.12.23
  * Author:       Reckoning IT Solutions
  * Text Domain:  lighthouse-portal
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'LHP_VERSION',  '1.11.3' );
+define( 'LHP_VERSION',  '1.12.23' );
 define( 'LHP_DIR',      plugin_dir_path( __FILE__ ) );
 define( 'LHP_URL',      plugin_dir_url( __FILE__ ) );
 define( 'LHP_FILE',     __FILE__ );
@@ -71,6 +71,7 @@ add_action( 'init', 'lhp_check_rewrite_rules' );
 add_action( 'init', 'lhp_migrate_pages' );
 add_action( 'init', [ 'FLP_Migration', 'init' ], 20 );
 LH_Ajax::init();
+add_action('init', ['LH_Record', 'migrate_passwords'], 20);
 
 function lhp_check_rewrite_rules() {
     $stored = get_option( 'flp_version' );

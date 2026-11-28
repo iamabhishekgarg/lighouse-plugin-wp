@@ -115,7 +115,6 @@ $lhp_kh_first = $lhp_kh_n && !$lhp_shared_n;
         <div class="d-flex flex-wrap gap-2 align-items-center">
           <button class="btn lhp-btn-primary-solid" id="lhp-save-del-profile"><i class="bi bi-check-circle me-2"></i>Save Profile</button>
           <button class="btn btn-outline-secondary btn-sm" id="lhp-show-del-pass-form"><i class="bi bi-key-fill me-1"></i>Change Password</button>
-          <button class="btn btn-outline-danger btn-sm" id="lhp-del-account-btn"><i class="bi bi-trash me-1"></i>Delete My Account</button>
         </div>
 
         <div id="del-pass-form" style="display:none">
@@ -141,6 +140,7 @@ $lhp_kh_first = $lhp_kh_n && !$lhp_shared_n;
           <button class="btn lhp-btn-primary-solid btn-sm" id="lhp-del-change-pass"><i class="bi bi-lock-fill me-2"></i>Update Password</button>
           <button class="btn btn-outline-secondary btn-sm ms-1" id="lhp-del-cancel-pass"><i class="bi bi-x me-1"></i>Cancel</button>
         </div>
+        <div class="mt-3 pt-3 border-top"><button class="btn btn-outline-danger btn-sm" id="lhp-del-account-btn"><i class="bi bi-trash me-1"></i>Delete Account</button></div>
       </div>
       </div><!-- /.col-md-6 -->
       </div><!-- /.row -->
@@ -155,7 +155,7 @@ $lhp_kh_first = $lhp_kh_n && !$lhp_shared_n;
     <div class="modal-content lhp-modal-content">
       <div class="modal-header lhp-modal-header">
         <div><h5 class="modal-title" id="rd-modal-title">Family Lighthouse Record</h5><p class="text-white-50 small mb-0">View-only access</p></div>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body lhp-modal-body" id="rd-modal-body">
         <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
@@ -237,7 +237,7 @@ $lhp_kh_first = $lhp_kh_n && !$lhp_shared_n;
     <div class="modal-content lhp-modal-content">
       <div class="modal-header lhp-modal-header">
         <h5 class="modal-title"><i class="bi bi-file-earmark-medical me-2"></i>Request Family Lighthouse Access</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body lhp-modal-body">
         <input type="hidden" id="sa-record-id" value="0">
@@ -320,7 +320,7 @@ $lhp_kh_first = $lhp_kh_n && !$lhp_shared_n;
     <div class="modal-content lhp-modal-content">
       <div class="modal-header lhp-modal-header" style="background:#dc3545">
         <h5 class="modal-title"><i class="bi bi-exclamation-triangle-fill me-2"></i>Delete Account</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body lhp-modal-body">
         <p class="mb-2">Are you sure you want to permanently delete your account?</p>

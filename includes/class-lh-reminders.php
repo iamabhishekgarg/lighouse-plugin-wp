@@ -14,7 +14,7 @@ class LH_Reminders
     const INTERVAL_DAYS  = 15;
     const META_LAST_SENT = '_flp_reminder_last_sent';
     const META_OPT_OUT   = '_flp_reminders_off';
-    const SUPPORT_PHONE  = '832-317-5533';
+    const SUPPORT_PHONE  = '+1 508 205 9479';
 
     /** Section key => label shown to the owner (same names as the dashboard). */
     const SECTIONS = [
