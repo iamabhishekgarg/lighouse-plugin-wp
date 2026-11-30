@@ -4870,3 +4870,12 @@ html:has(body.lhp-auth-page) { scroll-padding-top: 170px; }
   #section-modal-body #items-body td:nth-child(4) { grid-column: 1 / -1 !important; }
   #section-modal-body #items-body td:nth-child(5) { grid-column: 2 !important; grid-row: 1 !important; }
 }
+
+/* v1.12.33 — Safari / iOS compatibility: prefixed properties and dynamic viewport height */
+.lhp-root .lhp-example-row input, .lhp-root .lhp-declaration-label, .lhp-root [class*="lhp-"][style*="user-select"] { -webkit-user-select: none; }
+.lhp-root input[type="text"], .lhp-root input[type="email"], .lhp-root input[type="tel"], .lhp-root input[type="password"], .lhp-root textarea { -webkit-appearance: none; }
+@media (max-width: 767px) { .lhp-root input:not([type="checkbox"]):not([type="radio"]), .lhp-root select, .lhp-root textarea { font-size: max(16px, 1em); } } /* stops iOS zooming into a focused field */
+@supports (height: 100dvh) {
+  .lhp-portal-page .lhp-portal-layout { height: calc(100dvh - var(--lhp-site-offset) - var(--lhp-footer-offset)); }
+  @media (max-width: 1199px) { .lhp-sidebar { height: calc(100dvh - var(--lhp-site-offset)); } }
+}
