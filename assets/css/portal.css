@@ -4749,3 +4749,72 @@ html.lhp-ts-1 .lhp-viewer, html.lhp-ts-2 .lhp-viewer { zoom: 1; }
 .lhp-auth-tabs .lhp-auth-tab.is-active { background: #161C52; color: #fff !important; border-color: #161C52; box-shadow: 0 6px 16px rgba(22,28,82,.32); pointer-events: none; cursor: default; }
 .lhp-auth-center-card .lhp-auth-tabs { margin-top: 4px; }
 @media (max-width: 420px) { .lhp-auth-tabs .lhp-auth-tab { font-size: 15px; gap: 6px; } .lhp-auth-tabs .lhp-auth-tab .bi { font-size: 17px; } }
+
+/* v1.12.26 — register uses the same split layout as login */
+.lhp-auth-form-inner .lhp-reg-step h2 { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
+.lhp-auth-form-inner .lhp-reg-step > .mb-4 p { font-size: 15px; }
+
+/* v1.12.28 — sign in / create account: easier for seniors to read and fill */
+.lhp-root .lhp-auth-form-panel .form-label { font-size: 18px !important; font-weight: 700; color: #161C52; margin-bottom: 8px; }
+.lhp-root .lhp-auth-form-panel .form-label .text-muted,
+.lhp-root .lhp-auth-form-panel .form-label small { font-size: 15px !important; font-weight: 500; color: #4b5563 !important; }
+.lhp-root .lhp-auth-form-panel .form-control,
+.lhp-root .lhp-auth-form-panel .input-group-text,
+.lhp-root .lhp-auth-form-panel .input-group .btn { min-height: 56px !important; font-size: 18px !important; }
+.lhp-root .lhp-auth-form-panel .form-control { color: #111827; border-color: #9aa3b5; }
+.lhp-root .lhp-auth-form-panel .form-control::placeholder { color: #6b7280; opacity: 1; }
+.lhp-root .lhp-auth-form-panel .form-control:focus { border-color: #161C52; box-shadow: 0 0 0 4px rgba(22,28,82,.18); }
+.lhp-root .lhp-auth-form-panel .input-group-text { border-color: #9aa3b5; }
+.lhp-root .lhp-auth-form-panel .input-group-text i,
+.lhp-root .lhp-auth-form-panel .lhp-toggle-pass i { font-size: 20px !important; color: #161C52; }
+.lhp-root .lhp-auth-form-panel .lhp-toggle-pass { padding: 0 16px; border-color: #9aa3b5; }
+.lhp-root .lhp-auth-form-panel .form-text,
+.lhp-root .lhp-auth-form-panel .text-muted { font-size: 16px !important; color: #4b5563 !important; }
+.lhp-root .lhp-auth-form-panel .row.g-3 { --bs-gutter-y: .8rem; }
+.lhp-root .lhp-auth-form-panel .lhp-btn-primary-solid.btn-lg { min-height: 62px !important; font-size: 20px !important; font-weight: 700; }
+.lhp-root .lhp-auth-form-panel .lhp-link { font-size: 17px !important; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.lhp-root .lhp-auth-form-panel #lhp-forgot-link { font-size: 17px !important !important; }
+.lhp-root .lhp-auth-form-panel p.text-center { font-size: 17px !important !important; }
+.lhp-root .lhp-auth-form-panel .lhp-legal-note { font-size: 15px !important; color: #374151; }
+.lhp-root .lhp-auth-form-panel .lhp-auth-form-header h2,
+.lhp-root .lhp-auth-form-inner .lhp-reg-step h2 { font-size: 32px !important; color: #161C52; }
+.lhp-root .lhp-auth-form-panel .lhp-auth-form-header p,
+.lhp-root .lhp-auth-form-inner .lhp-reg-step > .mb-4 p { font-size: 18px !important; line-height: 1.55; color: #374151; }
+.lhp-root .lhp-auth-form-panel .lhp-coowner-toggle-row label { font-size: 18px !important; }
+.lhp-root .lhp-auth-form-panel .lhp-coowner-toggle-row .small { font-size: 15px !important !important; }
+.lhp-root .lhp-auth-form-panel .invalid-feedback { font-size: 16px !important; }
+.lhp-root .lhp-auth-form-panel .alert { font-size: 17px !important; }
+/* left panel: clearer text and spacing */
+.lhp-root .lhp-auth-brand-panel .lhp-brand-sub { font-size: 19px !important; line-height: 1.6; margin-bottom: 26px; }
+.lhp-root .lhp-auth-brand-panel .lhp-brand-features li { font-size: 19px !important; margin-bottom: 14px; }
+.lhp-root .lhp-auth-tab { font-size: 19px !important; min-height: 58px !important; }
+
+/* v1.12.29 — fit the whole form on one screen: wider form column, pairs side by side, tighter spacing */
+.lhp-root .lhp-auth-split { grid-template-columns: 5fr 7fr; min-height: 0; }
+.lhp-root .lhp-auth-form-panel { padding: 26px 36px !important; }
+.lhp-root .lhp-auth-form-inner { max-width: 600px !important; }
+.lhp-root .lhp-auth-brand-panel { padding: 36px 34px; }
+.lhp-root .lhp-auth-form-panel .form-control,
+.lhp-root .lhp-auth-form-panel .input-group-text,
+.lhp-root .lhp-auth-form-panel .input-group .btn { min-height: 52px !important; }
+.lhp-root .lhp-auth-form-panel .form-label { margin-bottom: 5px; }
+.lhp-root .lhp-auth-tab { min-height: 52px !important; }
+.lhp-root .lhp-auth-tabs { margin-bottom: 16px; }
+.lhp-root .lhp-auth-form-panel .lhp-auth-form-header { margin-bottom: 16px; }
+.lhp-root .lhp-auth-form-inner .lhp-reg-step > .mb-4 { margin-bottom: 14px !important; }
+.lhp-root .lhp-auth-form-inner .lhp-reg-step h2,
+.lhp-root .lhp-auth-form-panel .lhp-auth-form-header h2 { font-size: 30px !important; }
+.lhp-root .lhp-auth-form-panel .lhp-coowner-toggle-row { margin-top: 14px !important; padding: 10px 14px; }
+.lhp-root .lhp-auth-form-panel .lhp-coowner-toggle-row .form-text { margin-top: 4px !important; font-size: 15px !important; }
+.lhp-root .lhp-auth-form-panel .d-grid.mt-4 { margin-top: 16px !important; }
+.lhp-root .lhp-auth-form-panel .lhp-btn-primary-solid.btn-lg { min-height: 56px !important; }
+@media (max-width: 767px) { .lhp-root .lhp-auth-split { grid-template-columns: 1fr; } .lhp-root .lhp-auth-form-panel { padding: 22px 18px !important; } }
+.lhp-root .lhp-auth-form-panel .row.g-3 { --bs-gutter-y: .6rem; }
+.lhp-root .lhp-auth-form-panel .form-control,
+.lhp-root .lhp-auth-form-panel .input-group-text,
+.lhp-root .lhp-auth-form-panel .input-group .btn { min-height: 50px !important; }
+.lhp-root .lhp-auth-form-panel { padding: 20px 36px !important; }
+.lhp-root .lhp-auth-form-panel .form-text { margin-top: 2px; }
+
+/* v1.12.30 — leave room for the site header when the page scrolls to a field */
+html:has(body.lhp-auth-page) { scroll-padding-top: 170px; }

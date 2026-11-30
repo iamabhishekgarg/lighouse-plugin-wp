@@ -12,8 +12,8 @@ class LH_Shortcodes {
         add_shortcode( 'lhp_attorney_dashboard',  [ __CLASS__, 'planner_dashboard'     ] );
         add_shortcode( 'lhp_attorney_form',       [ __CLASS__, 'planner_form'          ] );
     }
-    static function login_page()          { ob_start(); include LHP_DIR . 'templates/tmpl-login.php';              return ob_get_clean(); }
-    static function register_page()       { ob_start(); include LHP_DIR . 'templates/tmpl-register.php';           return ob_get_clean(); }
+    static function login_page()          { ob_start(); $lhp_auth_start = 'login'; include LHP_DIR . 'templates/tmpl-auth.php'; return ob_get_clean(); }
+    static function register_page()       { ob_start(); $lhp_auth_start = 'register'; include LHP_DIR . 'templates/tmpl-auth.php'; return ob_get_clean(); }
     static function planner_dashboard()   { ob_start(); include LHP_DIR . 'templates/tmpl-planner-dashboard.php'; return ob_get_clean(); }
     static function parent_dashboard()    { ob_start(); include LHP_DIR . 'templates/tmpl-parent-dashboard.php';   return ob_get_clean(); }
     static function admin_dashboard()     { ob_start(); include LHP_DIR . 'templates/tmpl-admin-dashboard.php';    return ob_get_clean(); }

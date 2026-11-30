@@ -1035,6 +1035,34 @@
   /* ═══════════════════════════════════════════════════════
      REGISTER
   ═══════════════════════════════════════════════════════ */
+  /* Sign In / Create Account tabs: one page, no reload, URL changes quietly */
+  function lhpAuthShow(which, push) {
+    if (!$("#lhp-register-panel").length) return false;
+    $("#lhp-login-panel, #lhp-forgot-panel, #lhp-reset-panel, #lhp-forgot-success, #lhp-register-panel").hide();
+    $(which === "register" ? "#lhp-register-panel" : "#lhp-login-panel").show();
+    if (push) {
+      var url = $('.lhp-auth-tab[data-lhp-tab="' + which + '"]').first().attr("href");
+      if (url && window.history && history.pushState) history.pushState({ lhpAuth: which }, "", url);
+    }
+    document.title = document.title.replace(/^(Login|Create Account)/, which === "register" ? "Create Account" : "Login");
+    return true;
+  }
+  $(document).on("click", ".lhp-auth-split a[href]", function (e) {
+    var $a = $(this);
+    var tab = $a.data("lhp-tab");
+    if (!tab) {
+      var h = ($a.attr("href") || "").replace(/[?#].*$/, "").replace(/\/+$/, "");
+      if (/\/register$/.test(h)) tab = "register";
+      else if (/\/login$/.test(h)) tab = "login";
+    }
+    if (!tab) return;
+    if (lhpAuthShow(tab, true)) e.preventDefault();
+  });
+  window.addEventListener("popstate", function () {
+    if (!$("#lhp-register-panel").length) return;
+    lhpAuthShow(/\/register\/?$/.test(location.pathname) ? "register" : "login", false);
+  });
+
   function initRegister() {
     // Auto-navigate to parent form if invite token in URL
     var inviteToken = (new URLSearchParams(window.location.search)).get("invite") || "";
@@ -6953,7 +6981,7 @@
         initForgotPassword();
         initResetPassword();
       }
-      if ($(".lhp-auth-center-card").length) {
+      if ($("#lhp-register-panel").length || $(".lhp-auth-center-card").length) {
         initRegister();
       }
       if ($("#view-ep-profile").length || $("#view-clients").length) {
