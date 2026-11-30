@@ -3,7 +3,7 @@
  * Plugin Name:  Lighthouse Portal
  * Plugin URI:   https://iamabhishekgarg.in/
  * Description:  Role-based frontend portal for Estate Planners and Parent/Family Members.
- * Version:      1.12.24
+ * Version:      1.12.25
  * Author:       Abhishek Garg
  * Author URI:   https://iamabhishekgarg.in/
  * Text Domain:  lighthouse-portal
@@ -11,7 +11,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'LHP_VERSION',  '1.12.24' );
+define( 'LHP_VERSION',  '1.12.25' );
 define( 'LHP_DIR',      plugin_dir_path( __FILE__ ) );
 define( 'LHP_URL',      plugin_dir_url( __FILE__ ) );
 define( 'LHP_FILE',     __FILE__ );

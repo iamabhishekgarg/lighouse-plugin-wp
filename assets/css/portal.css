@@ -4735,3 +4735,17 @@ html.lhp-ts-1 .lhp-viewer, html.lhp-ts-2 .lhp-viewer { zoom: 1; }
 .lhp-root .lhp-docgrp-bar textarea.lhp-docgrp-msg { height: var(--lhp-msg-h, 46px) !important; overflow: auto; }
 
 .lhp-root .lhp-csel-btn.is-invalid, .lhp-root .lhp-recip-btn.is-invalid { border: 2px solid #dc3545 !important; }
+
+/* ══ v1.12.25 — Sign In / Create Account switch on the login and register pages ══ */
+.lhp-auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; margin: 0 0 24px; background: #eef1fb; border: 1px solid #d9deee; border-radius: 16px; }
+.lhp-auth-tabs .lhp-auth-tab {
+  display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; padding: 0 12px; border: 2px solid transparent; border-radius: 12px;
+  font-size: 17px; font-weight: 700; line-height: 1.2; text-decoration: none !important; color: #161C52 !important; background: transparent; text-align: center;
+  transition: background .15s, border-color .15s, transform .12s, box-shadow .15s;
+}
+.lhp-auth-tabs .lhp-auth-tab .bi { font-size: 20px; }
+.lhp-auth-tabs .lhp-auth-tab:hover { background: #fff; border-color: #8fa0e0; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(22,28,82,.12); }
+.lhp-auth-tabs .lhp-auth-tab:focus-visible { outline: 3px solid rgba(29,63,191,.45); outline-offset: 2px; }
+.lhp-auth-tabs .lhp-auth-tab.is-active { background: #161C52; color: #fff !important; border-color: #161C52; box-shadow: 0 6px 16px rgba(22,28,82,.32); pointer-events: none; cursor: default; }
+.lhp-auth-center-card .lhp-auth-tabs { margin-top: 4px; }
+@media (max-width: 420px) { .lhp-auth-tabs .lhp-auth-tab { font-size: 15px; gap: 6px; } .lhp-auth-tabs .lhp-auth-tab .bi { font-size: 17px; } }

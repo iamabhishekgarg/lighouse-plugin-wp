@@ -12,6 +12,11 @@ $lhp_planner_signup = lhp_planner_signup_enabled();
       <span class="fw-bold">Family Lighthouse</span>
     </div>
 
+    <nav class="lhp-auth-tabs" aria-label="Sign in or create an account">
+      <a class="lhp-auth-tab" href="<?php echo esc_url( lhp_page_url( 'login' ) ); ?>"><i class="bi bi-box-arrow-in-right"></i><span>Sign In</span></a>
+      <a class="lhp-auth-tab is-active" href="<?php echo esc_url( lhp_page_url( 'register' ) ); ?>" aria-current="page"><i class="bi bi-person-plus-fill"></i><span>Create Account</span></a>
+    </nav>
+
     <?php if ($lhp_planner_signup) : ?>
     <!-- STEP 0: Role selection -->
     <div class="lhp-reg-step active" id="reg-step-0">

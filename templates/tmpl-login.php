@@ -30,6 +30,10 @@
 
       <!-- ── LOGIN PANEL (default) ── -->
       <div id="lhp-login-panel">
+        <nav class="lhp-auth-tabs" aria-label="Sign in or create an account">
+          <a class="lhp-auth-tab is-active" href="<?php echo esc_url( lhp_page_url( 'login' ) ); ?>" aria-current="page"><i class="bi bi-box-arrow-in-right"></i><span>Sign In</span></a>
+          <a class="lhp-auth-tab" href="<?php echo esc_url( lhp_page_url( 'register' ) ); ?>"><i class="bi bi-person-plus-fill"></i><span>Create Account</span></a>
+        </nav>
         <div class="lhp-auth-form-header">
           <h2>Welcome back</h2>
           <p>Sign in to your Family Lighthouse portal</p>
