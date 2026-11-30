@@ -7289,29 +7289,13 @@
   // ── Auth page: offset .lhp-auth-center-wrap below the visible theme header ──
   if (document.body.classList.contains("lhp-auth-page")) {
     function lhpApplyHeaderOffset() {
-      var maxBottom = 0;
-      var els = document.querySelectorAll("header, #masthead, #site-header, #ocean-header, .site-header, #header, .header-wrap, #header-wrap, .top-bar, #top-bar, .announcement-bar");
-      for (var i = 0; i < els.length; i++) {
-        var el = els[i];
-        var style = window.getComputedStyle(el);
-        if (style.display === "none" || style.visibility === "hidden") continue;
-        var rect = el.getBoundingClientRect();
-        if (rect.bottom > maxBottom) maxBottom = rect.bottom;
-      }
-      // Also catch any fixed element pinned at the very top
-      var allFixed = document.querySelectorAll("*");
-      for (var j = 0; j < allFixed.length; j++) {
-        var f = allFixed[j];
-        var fs = window.getComputedStyle(f);
-        if ((fs.position === "fixed" || fs.position === "sticky") && fs.display !== "none") {
-          var fr = f.getBoundingClientRect();
-          if (fr.top <= 2 && fr.bottom > maxBottom) maxBottom = fr.bottom;
-        }
-      }
+      // If the site header overlaps the page content (as it does on some screen sizes), push the card down.
       var wrap = document.querySelector(".lhp-auth-center-wrap");
-      if (wrap && maxBottom > 0) {
-        wrap.style.paddingTop = (maxBottom + 24) + "px";
-      }
+      var hdr = document.querySelector("#site-header") || document.querySelector(".elementor-location-header");
+      if (!wrap || !hdr) return;
+      wrap.style.paddingTop = "";
+      var overlap = hdr.getBoundingClientRect().bottom - wrap.getBoundingClientRect().top;
+      if (overlap > 0) wrap.style.paddingTop = Math.ceil(overlap + 28) + "px";
     }
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", lhpApplyHeaderOffset);
@@ -7319,6 +7303,7 @@
       lhpApplyHeaderOffset();
     }
     window.addEventListener("resize", lhpApplyHeaderOffset);
+    window.addEventListener("load", function () { setTimeout(lhpApplyHeaderOffset, 300); setTimeout(lhpApplyHeaderOffset, 1500); });
   }
 
   // ── Portal footer ──
@@ -7593,3 +7578,27 @@
     openFormModal(id || 0, 0);
   };
 })(jQuery);
+
+/* v1.12.32 — label table cells so rows can stack as cards on phones */
+(function () {
+  function label(table) {
+    var heads = [].map.call(table.querySelectorAll("thead tr:not(.lhp-example-banner):not(.lhp-example-row) th"), function (th) {
+      return (th.textContent || "").replace(/\s+/g, " ").replace(/\*/g, "").trim();
+    });
+    if (!heads.length) return;
+    [].forEach.call(table.querySelectorAll("tbody tr"), function (tr) {
+      [].forEach.call(tr.children, function (td, i) {
+        if (td.tagName === "TD" && heads[i] && td.getAttribute("data-label") !== heads[i]) td.setAttribute("data-label", heads[i]);
+      });
+    });
+  }
+  function run() {
+    [].forEach.call(document.querySelectorAll("table.lhp-repeater-table"), label);
+  }
+  var t = null;
+  function later() { clearTimeout(t); t = setTimeout(run, 60); }
+  if (window.MutationObserver) {
+    new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true });
+  }
+  document.addEventListener("DOMContentLoaded", run);
+})();
