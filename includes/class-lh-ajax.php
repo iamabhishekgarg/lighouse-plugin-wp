@@ -433,7 +433,7 @@ class LH_Ajax
     /* ── FORGOT PASSWORD ──────────────────────────────── */
     static function lhp_forgot_password()
     {
-    self::verify();
+    // No nonce: this form is used while signed out, often on a cached page whose nonce has expired.
     $email = sanitize_email($_POST['email'] ?? '');
 
     if (!is_email($email)) {
@@ -457,17 +457,22 @@ class LH_Ajax
 
     $reset_url = add_query_arg(['action' => 'reset', 'key' => $key, 'login' => $user->user_login], lhp_page_url('login'));
 
-    $site_name = get_bloginfo('name');
-    $subject   = "Reset your {$site_name} password";
-    $message   = "Hi {$user->display_name},\r\n\r\n";
-    $message  .= "Someone requested a password reset for your Family Lighthouse account.\r\n\r\n";
-    $message  .= "Click the link below to reset your password:\r\n";
-    $message  .= "{$reset_url}\r\n\r\n";
-    $message  .= "This link will expire in 24 hours.\r\n\r\n";
-    $message  .= "If you did not request a password reset, you can safely ignore this email.\r\n\r\n";
-    $message  .= "— The Family Lighthouse Team";
+    $subject = "Reset Password";
+    $name    = esc_html($user->display_name);
+    $url     = esc_url($reset_url);
+    $message = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:17px;line-height:1.6;color:#1f2937;max-width:560px">'
+      . "<p>Dear {$name},</p>"
+      . '<p>We received a request to reset the password associated with your Family Lighthouse account.</p>'
+      . '<p>To choose a new password, please click the button below:</p>'
+      . "<p style=\"margin:24px 0\"><a href=\"{$url}\" style=\"background:#4f46e5;color:#ffffff;text-decoration:none;padding:14px 28px;border-radius:8px;font-weight:bold;display:inline-block\">Reset Password</a></p>"
+      . '<p>This link is valid for 24 hours.</p>'
+      . "<p><strong>Didn't request a password reset?</strong><br>You can safely ignore this email. Your password will not change.</p>"
+      . '<p>For your security, please do not share this password reset link with anyone.</p>'
+      . '<p>Thank you for being part of Family Lighthouse.</p>'
+      . '<p>Warm regards,<br>The Family Lighthouse Team<br><a href="https://familylighthouse.com/">https://familylighthouse.com/</a><br>Need help? Call us at +1 508 205 9479.</p>'
+      . '<p style="font-size:14px;color:#6b7280">If the button does not work, copy this link into your browser:<br>' . $url . '</p></div>';
 
-    wp_mail($user->user_email, $subject, $message);
+    wp_mail($user->user_email, $subject, $message, ['Content-Type: text/html; charset=UTF-8']);
 
     wp_send_json_success(['message' => "If an account exists with that email, you'll receive a reset link shortly."]);
     }
@@ -475,7 +480,8 @@ class LH_Ajax
     /* ── RESET PASSWORD ────────────────────────────────── */
     static function lhp_reset_password()
     {
-    self::verify();
+    // No nonce here: the single-use reset key in the link is the proof, and the page may be
+    // opened by someone who was signed in as another user (stale nonce).
     $key   = sanitize_text_field($_POST['key']       ?? '');
     $login = sanitize_text_field($_POST['login']     ?? '');
     $pass  = $_POST['password']  ?? '';

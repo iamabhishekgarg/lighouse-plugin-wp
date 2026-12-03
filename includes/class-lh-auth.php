@@ -174,6 +174,9 @@ class LH_Auth {
         if ( $slug === 'login' && is_user_logged_in() && ( $_GET['action'] ?? '' ) === 'reset' && ! empty( $_GET['key'] ) ) {
             wp_logout();
             wp_set_current_user( 0 );
+            // wp_logout() clears the cookies in the browser only; drop them from this request too,
+            // otherwise the nonce created on this page is tied to the old user and fails later.
+            foreach ( [ LOGGED_IN_COOKIE, AUTH_COOKIE, SECURE_AUTH_COOKIE ] as $ck ) unset( $_COOKIE[ $ck ] );
             $role = '';
         }
 

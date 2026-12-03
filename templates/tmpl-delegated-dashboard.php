@@ -12,6 +12,11 @@ $lhp_kh_n     = count(array_filter(LH_Keyholder::records_for($user->ID), functio
 }));
 $lhp_shared_n = LH_Access::shared_record_count($user->ID, false);
 $lhp_kh_first = $lhp_kh_n && !$lhp_shared_n;
+// Which page opens first: ?view=shared / ?view=keyholder (from the sidebar links), else keyholder if any.
+$lhp_want = isset($_GET['view']) ? sanitize_key($_GET['view']) : '';
+if ($lhp_want === 'shared' && ($lhp_shared_n || !$lhp_kh_n)) $lhp_start = 'shared';
+elseif ($lhp_want === 'keyholder' && $lhp_kh_n)             $lhp_start = 'keyholder';
+else                                                        $lhp_start = $lhp_kh_n ? 'keyholder' : 'shared';
 ?>
 <div class="lhp-root">
 <div class="lhp-toast-container position-fixed top-0 end-0 p-3" style="z-index:11000"></div>
@@ -38,10 +43,10 @@ $lhp_kh_first = $lhp_kh_n && !$lhp_shared_n;
     <nav class="lhp-sidebar-nav">
       <div class="lhp-sidebar-nav-label">Navigation</div>
       <?php if ($lhp_kh_n) : ?>
-      <a href="#" class="lhp-nav-item active" data-view="keyholder"><i class="bi bi-key-fill"></i><span>Keyholder</span></a>
+      <a href="#" class="lhp-nav-item<?php echo $lhp_start === 'keyholder' ? ' active' : ''; ?>" data-view="keyholder"><i class="bi bi-key-fill"></i><span>Keyholder</span></a>
       <?php endif; ?>
       <?php if ($lhp_shared_n || !$lhp_kh_n) : ?>
-      <a href="#" class="lhp-nav-item<?php echo $lhp_kh_n ? '' : ' active'; ?>" data-view="shared"><i class="bi bi-folder-symlink-fill"></i><span>Shared Family Lighthouses</span></a>
+      <a href="#" class="lhp-nav-item<?php echo $lhp_start === 'shared' ? ' active' : ''; ?>" data-view="shared"><i class="bi bi-folder-symlink-fill"></i><span>Shared Family Lighthouses</span></a>
       <?php endif; ?>
       <?php if (in_array('lighthouse_parent', (array) wp_get_current_user()->roles, true)) : ?>
         <a href="<?php echo esc_url(home_url('/dashboard/')); ?>" class="lhp-nav-item"><i class="bi bi-house-heart-fill"></i><span>Back to my Lighthouse</span></a>
@@ -58,7 +63,7 @@ $lhp_kh_first = $lhp_kh_n && !$lhp_shared_n;
   <div class="lhp-sidebar-backdrop d-xl-none" id="lhp-sidebar-backdrop"></div>
   <div class="lhp-topbar d-xl-none">
     <button class="lhp-topbar-menu" id="lhp-sidebar-open"><i class="bi bi-list"></i></button>
-    <div class="lhp-topbar-brand"><i class="bi bi-<?php echo $lhp_kh_first ? 'key-fill' : 'house-heart-fill'; ?>"></i> <?php echo $lhp_kh_first ? 'Keyholder' : 'Shared Access'; ?></div>
+    <div class="lhp-topbar-brand"><i class="bi bi-<?php echo $lhp_start === 'keyholder' ? 'key-fill' : 'house-heart-fill'; ?>"></i> <?php echo $lhp_start === 'keyholder' ? 'Keyholder' : 'Shared Access'; ?></div>
     <div class="lhp-avatar-sm"><?php echo esc_html($initials); ?></div>
   </div>
 
@@ -66,7 +71,7 @@ $lhp_kh_first = $lhp_kh_n && !$lhp_shared_n;
 
     <!-- ── KEYHOLDER ──────────────────────────────────────── -->
     <?php if ($lhp_kh_n) : ?>
-    <div class="lhp-view active" id="view-keyholder">
+    <div class="lhp-view<?php echo $lhp_start === 'keyholder' ? ' active' : ''; ?>" id="view-keyholder">
       <div class="lhp-page-header">
         <div>
           <h1 class="lhp-page-title">Keyholder Dashboard</h1>
@@ -81,7 +86,7 @@ $lhp_kh_first = $lhp_kh_n && !$lhp_shared_n;
     <?php endif; ?>
 
     <!-- ── SHARED RECORDS ────────────────────────────────── -->
-    <div class="lhp-view<?php echo $lhp_kh_n ? '' : ' active'; ?>" id="view-shared">
+    <div class="lhp-view<?php echo $lhp_start === 'shared' ? ' active' : ''; ?>" id="view-shared">
       <div class="lhp-page-header">
         <div>
           <h1 class="lhp-page-title">Shared Family Lighthouses</h1>
@@ -170,14 +175,15 @@ $lhp_kh_first = $lhp_kh_n && !$lhp_shared_n;
   <div class="modal-dialog modal-dialog-centered" style="max-width:500px">
     <div class="modal-content lhp-modal-content">
       <div class="modal-header lhp-modal-header">
-        <h5 class="modal-title"><i class="bi bi-unlock-fill me-2"></i>Unlock for all beneficiaries</h5>
+        <h5 class="modal-title"><i class="bi bi-unlock-fill me-2"></i>Confirm Family Lighthouse Unlock</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body lhp-modal-body">
-        <p class="mb-3">You are about to unlock <strong id="lhp-kh-modal-title"></strong>.</p>
-        <p class="text-muted mb-3">Each beneficiary will get an email invitation and <strong>view-only</strong> access. They will only see what the owner addressed to them. This cannot be undone by you.</p>
+        <p class="mb-3">You are about to unlock <strong id="lhp-kh-modal-title"></strong>&rsquo;s Family Lighthouse.</p>
+        <p class="text-muted mb-3">Once unlocked, each beneficiary will receive an email invitation to access the Family Lighthouse. Beneficiaries will have <strong>view-only</strong> access and will only be able to see the information the owner has shared with them.</p>
+        <p class="mb-3"><strong>Please note:</strong> This action is permanent and cannot be reversed by you.</p>
         <label class="lhp-kh-confirm-row mb-0"><input type="checkbox" class="form-check-input lhp-kh-confirm" id="lhp-kh-modal-check">
-          <span>I confirm that <strong id="lhp-kh-modal-owner"></strong> has passed away (or asked me to unlock it now).</span></label>
+          <span>I confirm that <strong id="lhp-kh-modal-owner"></strong> has passed away or has personally requested that their Family Lighthouse be unlocked.</span></label>
         <div class="text-danger small mt-2 d-none" id="lhp-kh-modal-error">Please tick the box to confirm.</div>
       </div>
       <div class="modal-footer lhp-modal-footer">

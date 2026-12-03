@@ -289,7 +289,7 @@ class LH_Keyholder
             $m  = "Hello {$o->display_name},\r\n\r\n";
             $m .= "{$by_name} used the Keyholder key to open your Family Lighthouse for your beneficiaries.\r\n";
             $m .= "{$notified} beneficiar" . ($notified === 1 ? 'y was' : 'ies were') . " emailed.\r\n\r\n";
-            $m .= "If this was a mistake, log in and press \"Lock again\" in \"Access after you pass away\":\r\n{$login}\r\n\r\n";
+            $m .= "If this was a mistake, log in and press \"Lock again\" in \"Who can open your lighthouse after you pass away\":\r\n{$login}\r\n\r\n";
             $m .= "— Family Lighthouse";
             wp_mail($o->user_email, 'Your Family Lighthouse was opened by the Keyholder', $m);
         }

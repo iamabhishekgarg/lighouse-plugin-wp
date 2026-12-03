@@ -91,10 +91,10 @@ if ($planner_id) {
         <a href="#" class="lhp-nav-item" data-view="my-billing"><i class="bi bi-credit-card-fill"></i><span>Billing</span></a>
       <?php endif; ?>
       <?php if (LH_Keyholder::records_for($user->ID)) : ?>
-        <a href="<?php echo esc_url(home_url('/delegated-dashboard/')); ?>" class="lhp-nav-item"><i class="bi bi-key-fill"></i><span>Keyholder</span></a>
+        <a href="<?php echo esc_url(add_query_arg('view', 'keyholder', home_url('/delegated-dashboard/'))); ?>" class="lhp-nav-item"><i class="bi bi-key-fill"></i><span>Keyholder</span></a>
       <?php endif; ?>
       <?php if (LH_Access::shared_record_count($user->ID, false)) : ?>
-        <a href="<?php echo esc_url(home_url('/delegated-dashboard/')); ?>" class="lhp-nav-item"><i class="bi bi-folder-symlink-fill"></i><span>Shared with me</span></a>
+        <a href="<?php echo esc_url(add_query_arg('view', 'shared', home_url('/delegated-dashboard/'))); ?>" class="lhp-nav-item"><i class="bi bi-folder-symlink-fill"></i><span>Shared with me</span></a>
       <?php endif; ?>
     </nav>
     <div class="lhp-sidebar-footer">

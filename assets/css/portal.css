@@ -4879,3 +4879,16 @@ html:has(body.lhp-auth-page) { scroll-padding-top: 170px; }
   .lhp-portal-page .lhp-portal-layout { height: calc(100dvh - var(--lhp-site-offset) - var(--lhp-footer-offset)); }
   @media (max-width: 1199px) { .lhp-sidebar { height: calc(100dvh - var(--lhp-site-offset)); } }
 }
+
+/* v1.12.34 — larger, easier-to-read text on the Shared Family Lighthouses and Keyholder pages */
+.lhp-root #view-shared .lhp-page-sub, .lhp-root #view-keyholder .lhp-page-sub { font-size: 18px !important; }
+.lhp-root #view-shared .alert, .lhp-root #view-keyholder .alert { font-size: 18px !important; line-height: 1.6 !important; }
+.lhp-root #view-shared .alert strong { font-size: 19px !important; }
+.lhp-root #view-shared .small, .lhp-root #view-shared small,
+.lhp-root #view-keyholder .small, .lhp-root #view-keyholder small { font-size: 17px !important; line-height: 1.55 !important; }
+.lhp-root #view-shared .lhp-record-card .fw-bold { font-size: 21px !important; }
+.lhp-root #view-shared .lhp-record-card .text-muted { font-size: 17px !important; }
+.lhp-root #view-shared .badge, .lhp-root #view-keyholder .badge { font-size: 16px !important; padding: 0.5em 0.8em !important; white-space: normal; }
+.lhp-root #view-shared .btn, .lhp-root #view-keyholder .btn { font-size: 18px !important; padding: 11px 16px !important; }
+.lhp-root #view-keyholder > p.text-muted { font-size: 18px !important; line-height: 1.6 !important; }
+#lhp-kh-modal .modal-body, #lhp-kh-modal .modal-body p, #lhp-kh-modal .modal-body span { font-size: 18px !important; line-height: 1.6 !important; }

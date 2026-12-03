@@ -2855,7 +2855,7 @@
 
   var sectionDefs = [
     { key: "children", icon: "bi-people", title: "Beneficiaries" },
-    { key: "unlock", icon: "bi-key-fill", title: "Access after you pass away" },
+    { key: "unlock", icon: "bi-key-fill", title: "Who can open your lighthouse after you pass away" },
     { key: "access", icon: "bi-shield-lock", title: "Access Privileges" },
     { key: "personal_items", icon: "bi-gift", title: "Personal Items" },
     { key: "burial", icon: "bi-flower2", title: "End of Life Preferences" },
@@ -3018,7 +3018,7 @@
     },
     access: {
       what: "Choose which of your beneficiaries can open your Family Lighthouse, and when.",
-      steps: ["Pick a person from your Beneficiaries list.", "Choose when they can see it: at any time, or only after you have passed away.", "Not sure? Choose &ldquo;after I have passed away&rdquo;. You can change this later."],
+      steps: ["Pick a person from your Beneficiaries list. If they are not in the list, select &ldquo;Other&rdquo; and add them to the list.", "Choose when they can see it: at any time, or only after you have passed away.", "Not sure? Choose &ldquo;after I have passed away&rdquo;. You can change this later."],
       example: "Mary Smith &middot; Can view after I have passed away",
     },
     unlock: {
@@ -3028,7 +3028,7 @@
     },
     personal_items: {
       what: "Special belongings and who you would like to have them. Things with a story are just as important as things with value.",
-      steps: ["Describe the item so it is easy to recognise.", "Choose who should receive it.", "Add where it is kept, or why it matters to you.", "Add a photo or file of the item in the last box on the same line."],
+      steps: ["Describe the item so it is easy to recognise.", "Choose who should receive it. If they are not in the list, select &ldquo;Other&rdquo; and add them to the list.", "Add where it is kept, or why it matters to you.", "Add a photo or file of the item in the last box on the same line."],
       example: "Grandma's gold ring &middot; Mary Smith &middot; &ldquo;In the jewellery box, top drawer&rdquo;",
     },
     burial: {
@@ -3048,12 +3048,12 @@
     },
     letters: {
       what: "Personal words for the people you love. Write a message here, or upload a letter, photo or video.",
-      steps: ["Choose who the message is for.", "Write as much or as little as you like. A few sentences is plenty.", "You can come back and add more at any time."],
+      steps: ["Choose who the message is for. If they are not in the list, select &ldquo;Other&rdquo; and add them to the list.", "Write as much or as little as you like. A few sentences is plenty.", "You can come back and add more at any time."],
       example: "For Sam: &ldquo;I want you to know how proud I am of you&hellip;&rdquo;",
     },
     documents: {
       what: "Copies of important papers and photos, such as your will, deeds or a list of contacts.",
-      steps: ["Click the upload box and choose a file from your computer.", "Say who each file is for, if it is meant for someone in particular."],
+      steps: ["Click the upload box and choose a file from your computer.", "Say who each file is for, if it is meant for someone in particular. If they are not in the list, select &ldquo;Other&rdquo; and add them to the list."],
       example: "Will.pdf &middot; House deed.pdf &middot; Family photo.jpg",
     },
     social_media: {
@@ -5450,7 +5450,7 @@
 
     return (
       section("bi-people", "Beneficiaries", "#0891b2", childrenBlock) +
-      section("bi-key-fill", "Access after you pass away", "#6d28d9", unlockBlock) +
+      section("bi-key-fill", "Who can open your lighthouse after you pass away", "#6d28d9", unlockBlock) +
       section("bi-shield-lock", "Access Privileges", "#7c3aed", accessBlock) +
       section("bi-gift", "Personal Items", "#db2777", personalBlock) +
       section("bi-flower2", "End of Life Preferences", "#059669", burialBlock) +
@@ -6650,7 +6650,7 @@
     // Unlock all beneficiaries
     $(document).off("click.khopen").on("click.khopen", ".lhp-kh-open", function () {
       var $b = $(this);
-      $("#lhp-kh-modal-title").text($b.data("title"));
+      $("#lhp-kh-modal-title").text($b.data("owner"));
       $("#lhp-kh-modal-owner").text($b.data("owner"));
       $("#lhp-kh-modal-check").prop("checked", false);
       $("#lhp-kh-modal-error").addClass("d-none");
@@ -7540,7 +7540,7 @@
   }, 400);
   $(cselScan);
 
-  /* Remove the Keyholder: clears "Access after you pass away"; the old key stops working */
+  /* Remove the Keyholder: clears "Who can open your lighthouse after you pass away"; the old key stops working */
   $(document).on("click", ".lhp-kh-remove", function () {
     var recordId = parseInt($("#lhp-my-record-id").val()) || 0;
     if (!recordId) return;

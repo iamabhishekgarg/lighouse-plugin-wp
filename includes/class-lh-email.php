@@ -7,7 +7,7 @@ class LH_Email
      */
     public static function set_password_text($uid)
     {
-        $hint = "To choose your password, use 'Forgot password' on the login page.\r\n";
+        $hint = "To choose your password, click 'Forgot password' on the sign-in page.\r\n";
         $user = $uid ? get_userdata($uid) : false;
         if (!$user) return $hint;
         $key = get_password_reset_key($user);
@@ -17,7 +17,7 @@ class LH_Email
         // request clears it, so ordinary reset links stay at 24 hours.
         update_user_meta($uid, '_flp_long_reset', 1);
         $url = add_query_arg(['action' => 'reset', 'key' => $key, 'login' => $user->user_login], lhp_page_url('login'));
-        return "Choose your password here (link valid 7 days; afterwards use 'Forgot password' on the login page):\r\n{$url}\r\n";
+        return "Please choose your password here. The link works for 7 days (after that, click 'Forgot password' on the sign-in page):\r\n{$url}\r\n";
     }
 
     /**
@@ -120,22 +120,22 @@ class LH_Email
 
     // Primary-role accounts (owner/planner/admin) already have their own login;
     // send a simple notification without a magic link so they log in their own way.
-    $mail_subject = "You've been granted Family Lighthouse access";
+    $mail_subject = "You have been given access to a Family Lighthouse";
     $message  = "Hello {$name},\r\n\r\n";
-    $message .= "{$owner_name} has added you as an access contact";
+    $message .= "{$owner_name} has added you as a trusted person";
     if ($subject_name) $message .= " for their Family Lighthouse record ({$subject_name})";
-    $message .= ".\r\n\r\nYour privilege: {$priv_text}\r\n\r\n";
+    $message .= ".\r\n\r\nWhat this means for you: {$priv_text}\r\n\r\n";
 
     if ($has_primary) {
-      $message .= "You already have an account on this system. Log in with your existing credentials:\r\n";
-      $message .= "  Login page: {$login_url}\r\n";
+      $message .= "You already have an account on this system. Please sign in with your usual email and password:\r\n";
+      $message .= "  Sign-in page: {$login_url}\r\n";
       $message .= "  Email:      {$email}\r\n\r\n";
     } else {
       // Generate a one-time magic login token (valid 72 hours) for delegated-only accounts
       $magic_url = $uid ? self::generate_magic_link($uid, $login_url) : '';
-      $message .= "Click to log in instantly (link valid 72 hours):\r\n{$magic_url}\r\n\r\n";
-      $message .= "Or log in manually:\r\n";
-      $message .= "  Login page: {$login_url}\r\n";
+      $message .= "Please click this link to sign in. It works for 72 hours:\r\n{$magic_url}\r\n\r\n";
+      $message .= "Or sign in yourself:\r\n";
+      $message .= "  Sign-in page: {$login_url}\r\n";
       $message .= "  Email:      {$email}\r\n";
       if ($is_new && $uid)
         $message .= "\r\n" . self::set_password_text($uid);
@@ -145,21 +145,21 @@ class LH_Email
     // Privilege-specific instructions
     if ($privilege === 'unlock_all') {
       $message .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\r\n";
-      $message .= "WHAT THIS MEANS FOR YOU:\r\n";
+      $message .= "WHAT THIS MEANS FOR YOU\r\n";
       $message .= "You have been trusted to unlock this Family Lighthouse for all beneficiaries.\r\n\r\n";
-      $message .= "WHEN THE OWNER PASSES AWAY:\r\n";
-      $message .= "1. Log in to your account at: {$login_url}\r\n";
-      $message .= "2. Go to 'Shared Family Lighthouses'\r\n";
+      $message .= "WHAT TO DO WHEN THE TIME COMES\r\n";
+      $message .= "1. Sign in at: {$login_url}\r\n";
+      $message .= "2. Click 'Shared with me'\r\n";
       $message .= "3. Click 'Unlock for All Beneficiaries'\r\n";
-      $message .= "4. All listed beneficiaries will be automatically notified by email\r\n\r\n";
-      $message .= "Until then, you can view the Family Lighthouse contents at any time.\r\n";
+      $message .= "4. Everyone the owner listed will get an email automatically\r\n\r\n";
+      $message .= "Until then, you can look at the Family Lighthouse whenever you like.\r\n";
       $message .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\r\n\r\n";
     } elseif ($privilege === 'view_anytime') {
-      $message .= "You have permanent view access. Log in at any time to view this Family Lighthouse:\r\n{$login_url}\r\n\r\n";
+      $message .= "You can look at it whenever you like. Sign in at any time to view this Family Lighthouse:\r\n{$login_url}\r\n\r\n";
     } elseif ($is_pending) {
-      $message .= "IMPORTANT: Your access is currently pending.\r\n";
+      $message .= "Please note: you cannot open it yet.\r\n";
       $message .= "It opens when the owner's Keyholder activates the Family Lighthouse. You will get an email when that happens.\r\n";
-      $message .= "No death certificate is needed. You do NOT need to do anything right now.\r\n\r\n";
+      $message .= "You do not need to do anything right now.\r\n\r\n";
     }
     $message .= "— Family Lighthouse";
 
@@ -244,23 +244,23 @@ class LH_Email
       // Never reset the recipient's password here: it would lock them out of the one they chose.
 
       $message  = "Hello {$name},\r\n\r\n";
-      $message .= "{$owner_name} has updated your access privilege{$record_ref}.\r\n\r\n";
-      $message .= "Previous privilege: {$old_label}\r\n";
-      $message .= "New privilege:      {$new_label}\r\n\r\n";
+      $message .= "{$owner_name} has changed what you can see{$record_ref}.\r\n\r\n";
+      $message .= "Before: {$old_label}\r\n";
+      $message .= "Now:              {$new_label}\r\n\r\n";
 
       if ($new_priv === 'no_access') {
         $message .= "You no longer have access to this Family Lighthouse.\r\n\r\n";
         $message .= "If you believe this is a mistake, please contact the record owner or the Family Lighthouse team.\r\n\r\n";
       } else {
         if ($magic_url) {
-          $message .= "Click to log in instantly (link valid 72 hours):\r\n{$magic_url}\r\n\r\n";
+          $message .= "Please click this link to sign in. It works for 72 hours:\r\n{$magic_url}\r\n\r\n";
         }
-        $message .= "Or log in manually:\r\n";
-        $message .= "  Login page: {$login_url}\r\n";
+        $message .= "Or sign in yourself:\r\n";
+        $message .= "  Sign-in page: {$login_url}\r\n";
         $message .= "  Email:      {$email}\r\n";
         $message .= "\r\n";
         if ($new_priv === 'view_after_death') {
-          $message .= "IMPORTANT: Your access is currently pending.\r\n";
+          $message .= "Please note: you cannot open it yet.\r\n";
           $message .= "It opens when the owner's Keyholder activates the Family Lighthouse. You will get an email when that happens.\r\n\r\n";
         } elseif ($new_priv === 'view_anytime') {
           $message .= "You now have permanent view access. Log in at any time to view this Family Lighthouse.\r\n\r\n";
@@ -270,7 +270,7 @@ class LH_Email
       }
 
       $message .= "— Family Lighthouse";
-      wp_mail($email, "Your Family Lighthouse access privilege has been updated", $message);
+      wp_mail($email, "Your Family Lighthouse access has changed", $message);
     }
     }
 
@@ -321,10 +321,10 @@ class LH_Email
       if ($send_emails) {
         $message  = "Hello {$name},\r\n\r\n";
         $message .= "{$owner_name} has added you as a beneficiary to their Family Lighthouse{$record_ref}.\r\n\r\n";
-        $message .= "This means important information, final wishes, and personal messages may be stored for you there.\r\n\r\n";
-        $message .= "Click to log in instantly (link valid 72 hours):\r\n{$magic_url}\r\n\r\n";
-        $message .= "Or log in manually:\r\n";
-        $message .= "  Login page: {$login_url}\r\n";
+        $message .= "This is a safe place where they keep important information, wishes and personal messages for you.\r\n\r\n";
+        $message .= "Please click this link to sign in. It works for 72 hours:\r\n{$magic_url}\r\n\r\n";
+        $message .= "Or sign in yourself:\r\n";
+        $message .= "  Sign-in page: {$login_url}\r\n";
         $message .= "  Email:      {$email}\r\n\r\n";
         $message .= self::set_password_text($uid) . "\r\n";
         $message .= "— Family Lighthouse";
