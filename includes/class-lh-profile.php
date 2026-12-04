@@ -346,6 +346,44 @@ class LH_Profile
     ]);
     }
 
+    /** The co-owner becomes the one owner of the record. Their own details and End of Life choices stay. */
+    static function hand_record_to_co_owner($rid, $co_id, $leaving_id)
+    {
+        $co = get_userdata($co_id);
+        $old = get_userdata($leaving_id);
+        update_post_meta($rid, '_flp_owner_id', $co_id);
+        delete_post_meta($rid, '_flp_owner2_id');
+        delete_post_meta($rid, '_flp_owner2');
+        wp_update_post(['ID' => $rid, 'post_author' => $co_id]);
+        update_user_meta($co_id, '_flp_record_id', $rid);
+
+        // The co-owner's End of Life choices move to the owner slot; the leaving owner's are removed.
+        $burial = get_post_meta($rid, '_flp_burial', true);
+        if (is_array($burial)) {
+            if (isset($burial['owner2'])) { $burial['owner1'] = $burial['owner2']; unset($burial['owner2']); }
+            else unset($burial['owner1']);
+            update_post_meta($rid, '_flp_burial', $burial);
+        }
+        // Items marked "Owner 2" or "Both" now simply belong to the one owner.
+        foreach (['_flp_bank_accounts', '_flp_life_insurance', '_flp_docs', '_flp_personal_items', '_flp_letters'] as $mk) {
+            $rows = get_post_meta($rid, $mk, true);
+            if (!is_array($rows)) continue;
+            $changed = false;
+            foreach ($rows as &$row) {
+                if (is_array($row) && isset($row['owner']) && in_array($row['owner'], ['owner2', 'both'], true)) { $row['owner'] = 'owner1'; $changed = true; }
+            }
+            unset($row);
+            if ($changed) update_post_meta($rid, $mk, $rows);
+        }
+        // The Lighthouse carries the owner's name: show the remaining owner.
+        $subject = get_post_meta($rid, '_flp_subject', true);
+        if (is_array($subject) && $old && $co && strcasecmp(trim($subject['full_name'] ?? ''), trim($old->display_name)) === 0) {
+            $subject['full_name'] = $co->display_name;
+            update_post_meta($rid, '_flp_subject', $subject);
+            wp_update_post(['ID' => $rid, 'post_title' => $co->display_name . "'s Family Lighthouse"]);
+        }
+    }
+
     /**
      * Remove a user from every household before their account is deleted.
      * Shared by the owner self-delete and the admin delete so both behave the same:
@@ -375,9 +413,11 @@ class LH_Profile
             }
         }
 
-        // Records this user is the primary owner of are deleted with their files, even when
-        // there is a co-owner: nothing is handed over. A co-owner who was paying for the
-        // record has that plan cancelled, so they are not charged for a deleted Lighthouse.
+        // Records this user is the primary owner of:
+        // - with a co-owner: the Lighthouse stays and is handed to the co-owner. Beneficiaries, access
+        //   people, the Keyholder and everything else stay as they are. Only the leaving owner's own
+        //   End of Life Preferences are removed.
+        // - without a co-owner: the record and its uploaded files are permanently deleted.
         $o1_records = get_posts([
             'post_type' => 'lh_record',
             'post_status' => 'any',
@@ -389,9 +429,10 @@ class LH_Profile
         foreach ($o1_records as $rid) {
             $co_id = (int) get_post_meta($rid, '_flp_owner2_id', true);
             if ($co_id && $co_id !== $target_id && get_userdata($co_id)) {
+                self::hand_record_to_co_owner($rid, $co_id, $target_id);
                 $co_removed[$co_id][] = $rid;
-                LH_Membership::cancel_user_plans($co_id);
-                delete_user_meta($co_id, '_flp_record_id');
+                LH_Admin::log_activity('record_handed_over', "Record #{$rid} handed to its co-owner (ID {$co_id}) when {$target_name} deleted their account.", $rid);
+                continue;
             }
             LH_Record::purge_record($rid);
             LH_Admin::log_activity('record_deleted', "Record #{$rid} permanently deleted with its owner's account ({$target_name}).");
@@ -401,8 +442,8 @@ class LH_Profile
     }
 
     /**
-     * Tell each co-owner that the Family Lighthouse they shared was deleted together with
-     * the owner's account. $by_admin only changes who is said to have deleted it.
+     * Tell each co-owner that the Family Lighthouse they shared is now theirs alone after
+     * the owner's account was deleted. $by_admin only changes who is said to have deleted it.
      */
     static function notify_co_owner_removed($co_removed, $target_name, $by_admin = false)
     {
@@ -413,12 +454,11 @@ class LH_Profile
             $message .= $by_admin
                 ? "{$target_name}'s account has been deleted by a Family Lighthouse administrator.\r\n\r\n"
                 : "{$target_name} has deleted their account.\r\n\r\n";
-            $message .= "The Family Lighthouse you shared as co-owner was deleted with it, together with all of its information and files.";
-            $message .= " If you were paying for it, that plan has been cancelled and you will not be charged again.\r\n\r\n";
-            $message .= "Your own login still works. If you log in, you can start a new Family Lighthouse of your own.\r\n\r\n";
-            $message .= "Log in: " . lhp_page_url('login') . "\r\n\r\n";
+            $message .= "The Family Lighthouse you shared is now yours alone. Everything in it, including the beneficiaries, the people with access and the Keyholder, has stayed exactly as it was. Only their login and their own End of Life Preferences were removed.\r\n\r\n";
+            $message .= "Please sign in to check that everything is as you want it:\r\n";
+            $message .= lhp_page_url('login') . "\r\n\r\n";
             $message .= "— The " . get_bloginfo('name') . " Team";
-            wp_mail($co->user_email, "Family Lighthouse — Shared Lighthouse Deleted", $message);
+            wp_mail($co->user_email, "Your Family Lighthouse is now yours alone", $message);
         }
     }
 

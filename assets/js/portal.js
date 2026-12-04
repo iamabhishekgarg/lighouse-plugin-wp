@@ -6647,6 +6647,16 @@
       openRecordDetail(parseInt($(this).data("id")));
     });
 
+    // Keyholder / shared person starts a Family Lighthouse of their own
+    $(document).off("click.startown").on("click.startown", "#lhp-start-own", function (e) {
+      e.preventDefault();
+      lhpConfirm({ id: "lhp-start-own-wrap", tone: "warn", icon: "bi-plus-circle-fill", title: "Create your own Family Lighthouse?",
+        message: "This gives you a Family Lighthouse of your own to fill in. You will still be able to open the ones shared with you, and the one you hold the key for.",
+        noLabel: "Not now", yesLabel: "Yes, create it", yesIcon: "bi-plus-circle-fill" }, function () {
+        ajax("lhp_start_own_lighthouse", {}, function (d) { window.location.href = d.redirect; }, function (m) { toast(m, "error"); });
+      });
+    });
+
     // Unlock all beneficiaries
     $(document).off("click.khopen").on("click.khopen", ".lhp-kh-open", function () {
       var $b = $(this);

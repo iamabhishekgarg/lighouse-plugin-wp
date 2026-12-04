@@ -1,7 +1,7 @@
 <?php
 /**
  * Gentle reminder emails for owners who haven't finished the three
- * "Start here" sections (Beneficiaries, Personal Items, Letters & Messages).
+ * "Start here" sections (Beneficiaries, Access Privileges, Access after you pass away).
  *
  * A daily WP-Cron event checks every lighthouse_parent. A reminder goes out
  * once per interval (default 15 days), counted from signup or the last
@@ -19,8 +19,8 @@ class LH_Reminders
     /** Section key => label shown to the owner (same names as the dashboard). */
     const SECTIONS = [
         'children'       => 'Beneficiaries',
-        'personal_items' => 'Personal Items',
-        'letters'        => 'Letters & Messages',
+        'access_people'  => 'Access Privileges',
+        'unlock_person'  => 'Access after you pass away',
     ];
 
     static function init()
@@ -109,9 +109,8 @@ class LH_Reminders
         $post_id = (int) $records[0];
         $data = [
             'children'       => get_post_meta($post_id, '_flp_children', true) ?: [],
-            'personal_items' => get_post_meta($post_id, '_flp_personal_items', true) ?: [],
-            'letters'        => get_post_meta($post_id, '_flp_letters', true) ?: [],
-            'docs'           => get_post_meta($post_id, '_flp_docs', true) ?: [],
+            'access_people'  => get_post_meta($post_id, '_flp_access_people', true) ?: [],
+            'unlock_person'  => get_post_meta($post_id, '_flp_unlock_person', true) ?: [],
         ];
 
         $missing = [];
@@ -125,13 +124,8 @@ class LH_Reminders
     static function is_filled($key, $data)
     {
         if ($key === 'children')       return self::list_filled($data['children'], 'full_name');
-        if ($key === 'personal_items') return self::list_filled($data['personal_items'], 'description');
-        if ($key === 'letters') {
-            if (is_array($data['letters']) && count($data['letters'])) return true;
-            foreach ((array) $data['docs'] as $doc) {
-                if (is_array($doc) && ($doc['_section'] ?? '') === 'letters') return true;
-            }
-        }
+        if ($key === 'access_people')  return self::list_filled($data['access_people'], 'full_name');
+        if ($key === 'unlock_person')  return is_array($data['unlock_person']) && !empty($data['unlock_person']['name']);
         return false;
     }
 

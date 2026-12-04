@@ -53,6 +53,9 @@ else                                                        $lhp_start = $lhp_kh
       <?php else : ?>
       <a href="#" class="lhp-nav-item" data-view="del-profile"><i class="bi bi-person-circle"></i><span>My Profile</span></a>
       <?php endif; ?>
+      <?php if (!array_intersect((array) $user->roles, ['lighthouse_parent','lighthouse_planner','administrator','lhp_super_admin','lighthouse_law_firm'])) : ?>
+      <a href="#" class="lhp-nav-item" id="lhp-start-own"><i class="bi bi-plus-circle-fill"></i><span>Create my own Family Lighthouse</span></a>
+      <?php endif; ?>
     </nav>
     <div class="lhp-sidebar-footer">
       <button class="lhp-nav-item lhp-logout-btn w-100 border-0 bg-transparent text-start" id="lhp-logout">

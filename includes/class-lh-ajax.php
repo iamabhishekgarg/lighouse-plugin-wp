@@ -11,6 +11,7 @@ class LH_Ajax
       'lhp_delete_record',
     'lhp_get_record',
     'lhp_get_profile',
+    'lhp_start_own_lighthouse',
     'lhp_save_profile',
       'lhp_admin_get_users',
     'lhp_admin_get_records',
@@ -430,7 +431,37 @@ class LH_Ajax
     wp_send_json_success(['redirect' => $redirect]);
     }
 
-    /* ── FORGOT PASSWORD ──────────────────────────────── */
+    /* ── A Keyholder / shared-access person starts a Family Lighthouse of their own ── */
+    static function lhp_start_own_lighthouse()
+    {
+    self::verify();
+    $user = wp_get_current_user();
+    $uid  = (int) $user->ID;
+    if (!$uid || array_intersect((array) $user->roles, ['lighthouse_planner', 'administrator', 'lhp_super_admin', 'lighthouse_law_firm']))
+      wp_send_json_error('Access denied.');
+    $existing = (int) get_user_meta($uid, '_flp_record_id', true);
+    if (!$existing || !get_post($existing)) {
+      $record_id = wp_insert_post([
+        'post_type'   => 'lh_record',
+        'post_title'  => $user->display_name . "'s Family Lighthouse",
+        'post_status' => 'publish',
+        'post_author' => $uid,
+      ]);
+      if (is_wp_error($record_id) || !$record_id) wp_send_json_error('Could not create your Family Lighthouse. Please try again.');
+      update_post_meta($record_id, '_flp_owner_id', $uid);
+      update_post_meta($record_id, '_flp_planner_id', 0);
+      update_post_meta($record_id, '_flp_status', 'draft');
+      update_post_meta($record_id, '_flp_completion', 0);
+      update_user_meta($uid, '_flp_record_id', $record_id);
+      LH_Admin::log_activity('record_created', "Own Family Lighthouse started by {$user->display_name}.", $record_id, $uid);
+    }
+    // Owner role comes first, so they land on their own dashboard. Keyholder and shared pages stay
+    // available from its menu, because those are found by email, not by role.
+    if (!in_array('lighthouse_parent', (array) $user->roles, true)) $user->add_role('lighthouse_parent');
+    wp_send_json_success(['redirect' => home_url('/dashboard/')]);
+    }
+
+    /* ── FORGOT PASSWORD ───
     static function lhp_forgot_password()
     {
     // No nonce: this form is used while signed out, often on a cached page whose nonce has expired.
