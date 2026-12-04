@@ -3,7 +3,7 @@
  * Plugin Name:  Lighthouse Portal
  * Plugin URI:   https://iamabhishekgarg.in/
  * Description:  Role-based frontend portal for Estate Planners and Parent/Family Members.
- * Version:      1.12.35
+ * Version:      1.12.36
  * Author:       Abhishek Garg
  * Author URI:   https://iamabhishekgarg.in/
  * Text Domain:  lighthouse-portal
@@ -11,7 +11,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'LHP_VERSION',  '1.12.35' );
+define( 'LHP_VERSION',  '1.12.36' );
 define( 'LHP_DIR',      plugin_dir_path( __FILE__ ) );
 define( 'LHP_URL',      plugin_dir_url( __FILE__ ) );
 define( 'LHP_FILE',     __FILE__ );
@@ -1552,7 +1552,7 @@ add_filter('wp_mail', function ($args) {
     $headers = is_array($args['headers'] ?? '') ? implode("\n", $args['headers']) : (string) ($args['headers'] ?? '');
     if (stripos($headers, 'text/html') !== false) return $args;
     $msg = (string) ($args['message'] ?? '');
-    if (stripos($msg, 'Family Lighthouse') === false) return $args;
+    if (stripos($msg, 'lighthouse') === false && stripos((string) ($args['subject'] ?? ''), 'lighthouse') === false) return $args;
     $msg = preg_replace('/^Hello /', 'Dear ', $msg, 1);
     $msg = preg_replace('/^Hi /', 'Dear ', $msg, 1);
     $sign = "Warm regards,\r\nThe Family Lighthouse Team\r\nhttps://familylighthouse.com/\r\nNeed help? Call us at +1 508 205 9479.";

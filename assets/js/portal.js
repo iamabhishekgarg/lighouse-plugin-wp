@@ -7245,9 +7245,11 @@
         $("#lhp-del-profile-title, #lhp-del-profile-btn").text("Delete Account");
         $("#lhp-del-profile-name").text("the account for " + name);
         $("#lhp-del-profile-id").val("0");
-        $("#lhp-del-profile-detail").text(
-          "Your Family Lighthouse, every file uploaded to it and your plan are permanently deleted, even if you share it with a co-owner. Nothing is passed on. " +
-          "(If you are the co-owner of someone else's Lighthouse, only your login and your End of Life Preferences are removed.)"
+        var hasCo = !$("#lhp-delete-o2").hasClass("d-none") && !!$("#lhp-delete-o2").data("o2id");
+        $("#lhp-del-profile-detail").text(hasCo
+          ? "Your login and your own End of Life Preferences are removed. Your Family Lighthouse stays with your co-owner, and everything in it (beneficiaries, access and your Keyholder) stays as it is. You cannot undo this."
+          : "You are the only owner, so your Family Lighthouse and every file uploaded to it are permanently deleted, together with your plan. You cannot undo this. " +
+            "(If you are the co-owner of someone else's Lighthouse, only your login and your End of Life Preferences are removed.)"
         );
         showModal("lhp-confirm-del-profile-modal");
       });
