@@ -49,6 +49,22 @@ class LH_Record
     }
 
     /* ── GET SINGLE RECORD ─────────────────────────────── */
+    /* Passwords are decrypted only on request: the person pressed Show on a record they may open. */
+    static function lhp_reveal_social_passwords()
+    {
+    LH_Ajax::verify();
+    $post_id = intval($_POST['record_id'] ?? 0);
+    if (!$post_id || !LH_Auth::verify_record_access($post_id))
+    wp_send_json_error('Access denied.');
+    // Slow down repeated requests (60 an hour per person)
+    $k = 'lhp_pwrev_' . get_current_user_id();
+    $n = (int) get_transient($k);
+    if ($n >= 60) wp_send_json_error('Too many requests. Please try again later.');
+    set_transient($k, $n + 1, HOUR_IN_SECONDS);
+    nocache_headers();
+    wp_send_json_success(['passwords' => self::pw_decrypt(get_post_meta($post_id, '_flp_social_media_passwords', true) ?: '')]);
+    }
+
     static function lhp_get_record()
     {
     LH_Ajax::verify();
@@ -86,7 +102,9 @@ class LH_Record
     'owner2_name' => LH_Profile::get_owner2_name($post_id),
     'delegated_users' => get_post_meta($post_id, '_flp_delegated_users', true) ?: [],
     'social_media' => get_post_meta($post_id, '_flp_social_media', true) ?: '',
-    'social_media_passwords' => self::pw_decrypt(get_post_meta($post_id, '_flp_social_media_passwords', true) ?: ''),
+    // The password text itself is never sent with the record. It is fetched only when someone presses Show.
+    'social_media_passwords' => '',
+    'social_media_passwords_set' => (get_post_meta($post_id, '_flp_social_media_passwords', true) ?: '') !== '',
     'additional_wishes' => get_post_meta($post_id, '_flp_additional_wishes', true) ?: '',
     'planner_id' => (int) get_post_meta($post_id, '_flp_planner_id', true),
     'owner_id' => (int) get_post_meta($post_id, '_flp_owner_id', true),

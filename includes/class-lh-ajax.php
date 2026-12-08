@@ -10,6 +10,7 @@ class LH_Ajax
       'lhp_save_record',
       'lhp_delete_record',
     'lhp_get_record',
+    'lhp_reveal_social_passwords',
     'lhp_get_profile',
     'lhp_start_own_lighthouse',
     'lhp_save_profile',
@@ -72,6 +73,7 @@ class LH_Ajax
       // LH_Record
       'lhp_get_records'        => 'LH_Record',
       'lhp_get_record'         => 'LH_Record',
+      'lhp_reveal_social_passwords' => 'LH_Record',
       'lhp_save_record'        => 'LH_Record',
       'lhp_delete_record'      => 'LH_Record',
       'lhp_save_note'          => 'LH_Record',

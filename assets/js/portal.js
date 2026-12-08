@@ -855,13 +855,26 @@
   /* Cap field length everywhere so absurdly long values are stopped as people type */
   /* Passwords stay hidden until the person clicks Show */
   function initPasswordToggles() {
+    $(document).on("input", "#sec-social-passwords", function () { $(this).attr("data-loaded", "1"); });
     $(document).on("click", ".lhp-pw-toggle", function () {
       var $b = $(this);
       var id = $b.attr("data-target");
       var $t = id ? $("#" + id) : $b.prevAll(".lhp-pw-review").first();
       var hidden = $t.hasClass("lhp-pw-mask");
-      $t.toggleClass("lhp-pw-mask", !hidden);
-      $b.html(hidden ? '<i class="bi bi-eye-slash me-1"></i>Hide' : '<i class="bi bi-eye me-1"></i>Show');
+      var show = function () {
+        $t.toggleClass("lhp-pw-mask", !hidden);
+        $b.html(hidden ? '<i class="bi bi-eye-slash me-1"></i>Hide' : '<i class="bi bi-eye me-1"></i>Show');
+      };
+      var rid = $t.attr("data-rid");
+      var needsFetch = hidden && rid && $t.attr("data-fetched") !== "1" && ($t.attr("data-saved") === "1" || $t.hasClass("lhp-pw-review"));
+      if (!needsFetch) { show(); return; }
+      $b.prop("disabled", true);
+      ajax("lhp_reveal_social_passwords", { record_id: rid }, function (d) {
+        $b.prop("disabled", false);
+        $t.attr("data-fetched", "1");
+        if ($t.is("textarea")) $t.val(d.passwords || "").attr("data-loaded", "1"); else $t.text(d.passwords || "");
+        show();
+      }, function (m) { $b.prop("disabled", false); toast(m || "Could not open the passwords.", "error"); });
     });
   }
 
@@ -2912,7 +2925,7 @@
       if (letFiles.length) parts.push(letFiles.length + (letFiles.length === 1 ? ' file' : ' files') + (letAssigned.length ? ', ' + letAssigned.length + ' assigned' : ''));
       return parts.length ? parts.join(', ') : null;
     }
-    if (key === "social_media") return data.social_media ? data.social_media.slice(0, 60) + (data.social_media.length > 60 ? "…" : "") : (data.social_media_passwords ? "Passwords added" : null);
+    if (key === "social_media") return data.social_media ? data.social_media.slice(0, 60) + (data.social_media.length > 60 ? "…" : "") : (data.social_media_passwords_set ? "Passwords added" : null);
     if (key === "additional_wishes") return data.additional_wishes ? data.additional_wishes.slice(0, 60) + (data.additional_wishes.length > 60 ? "…" : "") : null;
     return null;
   }
@@ -3782,8 +3795,7 @@
           esc(data.social_media || "") + '</textarea></div>' +
           '<div class="mb-3"><label class="form-label fw-semibold" for="sec-social-passwords">Passwords <span class="text-muted fw-normal">(optional)</span></label>' +
           '<p class="text-muted small mb-2">Only if you want to. Add the login and password for any account your family may need. If you would rather not store passwords here, leave this blank.</p>' +
-          '<textarea class="form-control lhp-pw-mask" id="sec-social-passwords" rows="5" autocomplete="off" spellcheck="false" placeholder="e.g. Facebook: mary@email.com / password">' +
-          esc(data.social_media_passwords || "") + '</textarea>' +
+          '<textarea class="form-control lhp-pw-mask" id="sec-social-passwords" rows="5" autocomplete="off" spellcheck="false" data-rid="' + esc(String(data.id || "")) + '" data-saved="' + (data.social_media_passwords_set ? "1" : "0") + '" placeholder="' + (data.social_media_passwords_set ? "Saved and hidden. Press Show to see or change it." : "e.g. Facebook: mary@email.com / password") + '"></textarea>' +
           '<button type="button" class="btn btn-link btn-sm px-0 mt-1 lhp-pw-toggle" data-target="sec-social-passwords"><i class="bi bi-eye me-1"></i>Show</button>' +
           '<div class="form-text"><i class="bi bi-lock-fill me-1"></i>Stored encrypted and hidden by default.</div></div>'
         );
@@ -4618,7 +4630,9 @@
       }
       case "social_media":
         p.social_media = $("#sec-social-media").val();
-        p.social_media_passwords = $("#sec-social-passwords").val() || "";
+        var $pw = $("#sec-social-passwords");
+        // Saved passwords stay untouched unless they were opened or retyped
+        if ($pw.attr("data-saved") !== "1" || $pw.attr("data-loaded") === "1") p.social_media_passwords = $pw.val() || "";
         break;
       case "additional_wishes":
         p.additional_wishes = $("#sec-additional-wishes").val();
@@ -5418,8 +5432,8 @@
     var socialMediaBlock = (d.social_media
       ? '<p class="small mb-0" style="white-space:pre-wrap">' + esc(d.social_media) + '</p>'
       : '<p class="text-muted small mb-0">Not filled in yet.</p>') +
-      (d.social_media_passwords
-        ? '<div class="small fw-semibold mt-3 mb-1">Passwords <i class="bi bi-lock-fill text-muted"></i></div><p class="small mb-1 lhp-pw-mask lhp-pw-review" style="white-space:pre-wrap">' + esc(d.social_media_passwords) + '</p>' +
+      (d.social_media_passwords_set
+        ? '<div class="small fw-semibold mt-3 mb-1">Passwords <i class="bi bi-lock-fill text-muted"></i></div><p class="small mb-1 lhp-pw-mask lhp-pw-review" data-rid="' + esc(String(d.id || "")) + '" style="white-space:pre-wrap">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</p>' +
           '<button type="button" class="btn btn-link btn-sm px-0 lhp-pw-toggle"><i class="bi bi-eye me-1"></i>Show</button>'
         : '');
 
