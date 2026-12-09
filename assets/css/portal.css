@@ -4902,3 +4902,11 @@ html.lhp-ts-2 .lhp-sidebar-user, html.lhp-ts-2 .lhp-sidebar-nav, html.lhp-ts-2 .
 .lhp-kh-label { font-size: 13px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: #1f2a5a; }
 .lhp-kh-label .lhp-th-icon { margin-right: 6px; }
 .lhp-kh-example { background: #f3f4f9; border-bottom: 2px dashed #c4c9da; color: #6b7280; padding: 10px 12px; margin-bottom: 14px; font-size: 14px; border-radius: 6px 6px 0 0; }
+
+/* v1.12.40: one clean red outline around icon + input (no doubled/blurred border) */
+.lhp-root .input-group:has(> .form-control.is-invalid) { border-radius: 8px; box-shadow: 0 0 0 3px rgba(var(--lhp-danger-rgb), 0.12); }
+.lhp-root .input-group > .form-control.is-invalid { border-width: 2px !important; box-shadow: none !important; }
+.lhp-root .input-group > .form-control.is-invalid:not(:first-child) { border-left: none !important; }
+.lhp-root .input-group:has(> .form-control.is-invalid) > .input-group-text { border-width: 2px !important; border-color: var(--lhp-danger) !important; }
+.lhp-root .input-group:has(> .form-control.is-invalid) > .lhp-toggle-pass { border-width: 2px !important; border-left-width: 0 !important; border-color: var(--lhp-danger) !important; }
+.lhp-root .input-group > .form-control.is-invalid { background-image: none !important; padding-right: 12px !important; }

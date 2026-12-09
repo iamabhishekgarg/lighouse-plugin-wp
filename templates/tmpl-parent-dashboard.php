@@ -197,7 +197,7 @@ if ($planner_id) {
                 <label class="form-label fw-semibold" for="ppar-new-pass">New Password</label>
                 <div class="input-group">
                   <span class="input-group-text"><i class="bi bi-lock"></i></span>
-                  <input type="password" class="form-control" id="ppar-new-pass" placeholder="8+ characters, letters and numbers" autocomplete="new-password">
+                  <input type="password" class="form-control" id="ppar-new-pass" placeholder="8+ letters and numbers" autocomplete="new-password">
                   <button class="btn btn-outline-secondary lhp-toggle-pass" type="button" data-target="ppar-new-pass" tabindex="-1"><i class="bi bi-eye"></i></button>
                 </div>
               </div>
@@ -422,7 +422,7 @@ if ($planner_id) {
           <label class="form-label fw-semibold" for="welcome-pass">New Password <span class="text-danger">*</span></label>
           <div class="input-group">
             <span class="input-group-text"><i class="bi bi-lock"></i></span>
-            <input type="password" class="form-control" id="welcome-pass" placeholder="8+ characters, letters and numbers">
+            <input type="password" class="form-control" id="welcome-pass" placeholder="8+ letters and numbers">
             <button class="btn btn-outline-secondary lhp-toggle-pass" type="button" data-target="welcome-pass" tabindex="-1"><i class="bi bi-eye"></i></button>
           </div>
         </div>
