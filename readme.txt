@@ -4,12 +4,58 @@ Tags: estate planner, lighthouse, family portal, will, legacy
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.9.5
+Stable tag: 1.12.40
 License: GPLv2 or later
 
 Role-based frontend portal for Estate Planners and families.
 
 == Changelog ==
+
+= 1.12.40 - 2026-12-09 =
+* Review page: Personal Items photos no longer repeated under Documents & Photos; people without an email show "No email" / "Needs email" instead of "Active"; phone shown in the Access table; title "Review Full Family Lighthouse"; Access Privileges listed before Keyholder
+* Passwords: at least 8 characters with letters and numbers (sign-up, reset, change password, planner)
+* Email confirmation for new owners: "Please confirm your email" message, dashboard banner, "Send the email again"
+* Sign-up and section forms show every problem at once; empty required fields get one message ("Please fill in all the required fields marked *"); required columns marked with *
+* Bank Accounts, Life Insurance and Personal Items name every missing field
+* "Who can see what?" now includes Keyholder and Do Not Grant Access
+* A+ / A++ text size also applies to the left menu and support bar
+* Step 3 (Keyholder) pop-up restyled like the other pop-ups; wording: "Lighthouse" capitalised, "Tap" changed to "Click"
+* Single clean red outline on invalid inputs
+
+= 1.12.39 - 2026-12-09 =
+* Removing a beneficiary also clears them from Letters & Messages recipients
+
+= 1.12.38 - 2026-12-09 =
+* Fixed forgot-password 500 error; saving allowed when a removed beneficiary clears item recipients; co-owner "Resend Email" button
+
+= 1.12.37 - 2026-12-08 =
+* Saved social media passwords are not sent with the record; fetched only when Show is pressed
+
+= 1.12.36 - 2026-12-04 =
+* Delete-account text matches co-owner handover; support footer on every Lighthouse email
+
+= 1.12.35 - 2026-12-04 =
+* Keyholder-only access steps, one-open FAQ, reminders list, co-owner keeps the Lighthouse when the owner deletes their account, Keyholder can create their own Lighthouse
+
+= 1.12.34 - 2026-12-03 =
+* Client doc fixes: Step 3 title, reset email and security-check fix, From name, Keyholder/Shared routing, unlock dialog, larger Shared page text, simpler emails with support number
+
+= 1.12.30 to 1.12.33 - 2026-11-30 =
+* One-page Sign In / Create Account tabs, senior-friendly auth forms, responsive layouts, Safari/iOS fixes
+
+= 1.12.23 to 1.12.24 - 2026-11-28 =
+* Senior-friendly redesign of the dashboard and section forms; row checks, Other recipient, access email, co-owner link
+
+= 1.10 to 1.12.22 - 2026-10-29 to 2026-11-18 =
+* Owner memberships with Paid Member Subscriptions: plans, Billing tab, read-only when ended
+* Keyholder replaces the death certificate; Keyholder dashboard unlock-only and view-only for beneficiaries
+* "Start here" steps (Beneficiaries, Access after you pass away, Access Privileges); optional Social Media passwords box
+* Beneficiary email/phone optional; view-only beneficiaries cannot change a Lighthouse
+* Security and data-safety fixes: passwords, admin delete, staging gate, save lock
+
+= 1.9.6 to 1.9.8 - 2026-10-20 to 2026-10-29 =
+* Oct 13 marketing changes, private uploads, reminders
+* Several photos/files per Personal Item; client feedback of 28 Oct
 
 = 1.9.5 - 2026-06-08 =
 * Fixed #2: Toast close (X) icon now consistently anchored to top-right corner — changed flex alignment from center to start; added top margin; scoped to `.lhp-toast-close` class
