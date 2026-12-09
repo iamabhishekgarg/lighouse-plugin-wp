@@ -233,6 +233,7 @@ if ($planner_id) {
               <div class="mb-2"><label class="form-label fw-semibold" for="ppar-o2-email">Email</label><div class="input-group"><span class="input-group-text"><i class="bi bi-envelope"></i></span><input type="email" class="form-control" id="ppar-o2-email"></div></div>
               <div class="mb-2"><label class="form-label fw-semibold" for="ppar-o2-phone">Phone</label><div class="input-group"><span class="input-group-text"><i class="bi bi-telephone"></i></span><input type="tel" class="form-control" id="ppar-o2-phone"></div></div>
               <button class="btn lhp-btn-primary-solid btn-sm" id="lhp-save-o2-profile"><i class="bi bi-check-circle me-1"></i>Save Co-Owner</button>
+              <button class="btn btn-outline-secondary btn-sm ms-1 d-none" id="lhp-resend-o2"><i class="bi bi-envelope-arrow-up me-1"></i>Resend Email</button>
               <button class="btn btn-outline-danger btn-sm ms-1 d-none" id="lhp-delete-o2"><i class="bi bi-trash me-1"></i>Delete Co-Owner</button>
               <button class="btn btn-outline-secondary btn-sm ms-1" id="ppar-o2-cancel-btn" style="display:none"><i class="bi bi-x me-1"></i>Cancel</button>
             </div>

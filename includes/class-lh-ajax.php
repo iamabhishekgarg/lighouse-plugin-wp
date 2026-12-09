@@ -58,6 +58,7 @@ class LH_Ajax
     'lhp_delete_share_link',
     'lhp_get_ep_token',
     'lhp_save_owner2',
+    'lhp_resend_owner2_invite',
     'lhp_get_owner2',
     'lhp_set_password',
     'lhp_owner_delete_profile',
@@ -132,6 +133,7 @@ class LH_Ajax
       'lhp_invite_parent'        => 'LH_Profile',
       'lhp_create_parent_record' => 'LH_Profile',
       'lhp_save_owner2'          => 'LH_Profile',
+      'lhp_resend_owner2_invite' => 'LH_Profile',
       'lhp_get_owner2'           => 'LH_Profile',
       'lhp_owner_delete_profile' => 'LH_Profile',
       'lhp_set_password'         => 'LH_Profile',
@@ -463,7 +465,7 @@ class LH_Ajax
     wp_send_json_success(['redirect' => home_url('/dashboard/')]);
     }
 
-    /* ── FORGOT PASSWORD ───
+    /* ── FORGOT PASSWORD ────────────────────────────────── */
     static function lhp_forgot_password()
     {
     // No nonce: this form is used while signed out, often on a cached page whose nonce has expired.

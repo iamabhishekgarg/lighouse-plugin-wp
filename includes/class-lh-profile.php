@@ -279,12 +279,7 @@ class LH_Profile
     if ($phone) update_user_meta($owner2_id, '_flp_phone', $phone);
 
     // Send welcome email
-    $login_url = lhp_page_url('login');
-    $owner     = get_userdata($uid);
-    wp_mail($email, 'You\'ve been added as a Family Lighthouse co-owner',
-      "Hello {$name},\r\n\r\n{$owner->display_name} has added you as a co-owner of their Family Lighthouse record.\r\n\r\n" .
-      "Login: {$login_url}\r\nEmail: {$email}\r\n\r\n" .
-      LH_Email::set_password_text($owner2_id) . "\r\n— Family Lighthouse");
+    self::send_owner2_invite($owner2_id, $uid);
     }
 
     // Update display name in case it changed
@@ -311,6 +306,39 @@ class LH_Profile
     'email'      => $email,
     'phone'      => $phone,
     ]);
+    }
+
+    /** Welcome email for a co-owner: sign-in address and a link to choose a password (valid 7 days). */
+    static function send_owner2_invite($owner2_id, $owner_uid)
+    {
+    $co    = get_userdata($owner2_id);
+    $owner = get_userdata($owner_uid);
+    if (!$co || !$owner) return false;
+    $login_url = lhp_page_url('login');
+    return wp_mail($co->user_email, 'You\'ve been added as a Family Lighthouse co-owner',
+      "Hello {$co->display_name},\r\n\r\n{$owner->display_name} has added you as a co-owner of their Family Lighthouse record.\r\n\r\n" .
+      "Login: {$login_url}\r\nEmail: {$co->user_email}\r\n\r\n" .
+      LH_Email::set_password_text($owner2_id) . "\r\n— Family Lighthouse");
+    }
+
+    /** Owner presses "Resend email": send the co-owner invitation again (limited to 5 per hour). */
+    static function lhp_resend_owner2_invite()
+    {
+    LH_Ajax::verify();
+    $record_id = intval($_POST['record_id'] ?? 0);
+    $uid = get_current_user_id();
+    if (!in_array(LH_Auth::current_role(), ['lighthouse_parent', 'administrator', 'lhp_super_admin'], true) || !LH_Auth::can_edit_record($record_id))
+      wp_send_json_error('Access denied.');
+    $owner2_id = (int) get_post_meta($record_id, '_flp_owner2_id', true);
+    if (!$owner2_id || !get_userdata($owner2_id)) wp_send_json_error('There is no co-owner to email.');
+    if ((int) get_post_meta($record_id, '_flp_owner_id', true) !== $uid && !current_user_can('manage_options'))
+      wp_send_json_error('Only the primary owner can resend this email.');
+    $k = 'lhp_o2resend_' . $record_id;
+    $n = (int) get_transient($k);
+    if ($n >= 5) wp_send_json_error('The email was already sent a few times. Please wait an hour and try again.');
+    set_transient($k, $n + 1, HOUR_IN_SECONDS);
+    if (!self::send_owner2_invite($owner2_id, $uid)) wp_send_json_error('We could not send the email. Please try again.');
+    wp_send_json_success('Email sent to ' . get_userdata($owner2_id)->user_email . '.');
     }
 
     static function lhp_get_owner2()

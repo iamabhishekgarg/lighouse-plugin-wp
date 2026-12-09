@@ -2635,6 +2635,21 @@
     initDelegatedStep();
     $("#lhp-save-pprofile").on("click", saveParentProfile);
     $(document).off("click", "#lhp-save-o2-profile").on("click", "#lhp-save-o2-profile", saveParentOwner2);
+    $(document).off("click", "#lhp-resend-o2").on("click", "#lhp-resend-o2", function () {
+      var $b = $(this), rid = parseInt($("#lhp-my-record-id").val()) || 0;
+      if (!rid || $b.prop("disabled")) return;
+      $b.prop("disabled", true);
+      ajax("lhp_resend_owner2_invite", { record_id: rid }, function (m) {
+        $b.prop("disabled", false);
+        $("#ppar-o2-error").addClass("d-none");
+        $("#ppar-o2-success").text(typeof m === "string" ? m : "Email sent.").removeClass("d-none");
+        toast("Email sent again to the co-owner.");
+      }, function (m) {
+        $b.prop("disabled", false);
+        $("#ppar-o2-success").addClass("d-none");
+        $("#ppar-o2-error").text(m).removeClass("d-none");
+      });
+    });
     // Add Co-Owner button → show form
     $(document).off("click", "#ppar-o2-add-btn").on("click", "#ppar-o2-add-btn", function() {
       $("#ppar-o2-empty").hide();
@@ -4336,6 +4351,7 @@
           var itemsChanged = syncedItems.some(function(it, i) { return it.recipient !== myData.personal_items[i].recipient; });
           if (itemsChanged) {
             p.personal_items = JSON.stringify(syncedItems);
+            p.lhp_recipients_cleared = 1;
             toast("Some personal item recipients were cleared because a beneficiary was removed.", "warning");
           }
         }
@@ -4719,7 +4735,7 @@
         // lhp_get_owner2 is NOT called — owner2 cannot manage co-owners
         $(".lhp-coowner-section-title").html('<i class="bi bi-person-fill me-2"></i>Primary Account Holder');
         $("#ppar-o2-name,#ppar-o2-email,#ppar-o2-phone").prop("readonly", true);
-        $("#lhp-save-o2-profile, #lhp-delete-o2, #ppar-o2-cancel-btn, #ppar-o2-add-btn").hide();
+        $("#lhp-save-o2-profile, #lhp-delete-o2, #lhp-resend-o2, #ppar-o2-cancel-btn, #ppar-o2-add-btn").hide();
         if (d.owner1) {
           $("#ppar-o2-fields").show();
           $("#ppar-o2-empty").hide();
@@ -4750,10 +4766,12 @@
           $("#ppar-o2-fields").show();
           $("#ppar-o2-empty").hide();
           $("#lhp-delete-o2").removeClass("d-none").data("o2id", o2.owner2_id);
+          $("#lhp-resend-o2").removeClass("d-none");
         } else {
           $("#ppar-o2-name,#ppar-o2-email,#ppar-o2-phone").val('');
           $("#ppar-owner2-status").html('');
           $("#lhp-delete-o2").addClass("d-none").removeData("o2id");
+          $("#lhp-resend-o2").addClass("d-none");
           $("#ppar-o2-fields").hide();
           $("#ppar-o2-empty").show();
         }

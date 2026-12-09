@@ -355,7 +355,9 @@ class LH_Record
           $row['files'] = $files;
           unset($row['file_id'], $row['file_name'], $row['file_type']);
           $has_content = trim($row['description'] ?? '') !== '' || trim($row['recipient'] ?? '') !== '' || trim($row['notes'] ?? '') !== '' || $files;
-          if ($has_content && (trim($row['description'] ?? '') === '' || trim($row['recipient'] ?? '') === '' || trim($row['recipient'] ?? '') === 'Select'))
+          // Removing a beneficiary clears their items' recipients on purpose; that save must not be blocked.
+          $recips_cleared = !empty($_POST['lhp_recipients_cleared']);
+          if ($has_content && (trim($row['description'] ?? '') === '' || (!$recips_cleared && (trim($row['recipient'] ?? '') === '' || trim($row['recipient'] ?? '') === 'Select'))))
             wp_send_json_error('Each Personal Item needs a description and a recipient, including items where you only added photos or notes.');
         }
         unset($row);
