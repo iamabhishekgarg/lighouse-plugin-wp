@@ -472,8 +472,8 @@ class LH_Planner
 
     $pass  = $_POST['password'] ?? '';
     $pass2 = $_POST['password2'] ?? '';
-    if (strlen($pass) < 8)
-    wp_send_json_error('Password must be at least 8 characters.');
+    if ($pw = lhp_password_problem($pass))
+    wp_send_json_error($pw);
     if ($pass !== $pass2)
     wp_send_json_error('Passwords do not match.');
 
@@ -529,7 +529,7 @@ class LH_Planner
     if (!$name)            wp_send_json_error('Full name is required.');
     if (!is_email($email)) wp_send_json_error('Invalid email address.');
     if (email_exists($email)) wp_send_json_error('An account with this email already exists. Please sign in.');
-    if (strlen($pass) < 8) wp_send_json_error('Password must be at least 8 characters.');
+    if ($pw = lhp_password_problem($pass)) wp_send_json_error($pw);
 
     // Generate 6-digit OTP and store pending registration in transient (15 min)
     // Key prefixed with flow type to prevent collision with invite flow

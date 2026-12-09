@@ -58,6 +58,7 @@ class LH_Ajax
     'lhp_delete_share_link',
     'lhp_get_ep_token',
     'lhp_save_owner2',
+    'lhp_resend_verification',
     'lhp_resend_owner2_invite',
     'lhp_get_owner2',
     'lhp_set_password',
@@ -133,6 +134,7 @@ class LH_Ajax
       'lhp_invite_parent'        => 'LH_Profile',
       'lhp_create_parent_record' => 'LH_Profile',
       'lhp_save_owner2'          => 'LH_Profile',
+      'lhp_resend_verification'  => 'LH_Ajax',
       'lhp_resend_owner2_invite' => 'LH_Profile',
       'lhp_get_owner2'           => 'LH_Profile',
       'lhp_owner_delete_profile' => 'LH_Profile',
@@ -198,8 +200,8 @@ class LH_Ajax
     wp_send_json_error('Invalid email address.');
     if (email_exists($email))
     wp_send_json_error('An account with this email already exists.');
-    if (strlen($pass) < 8)
-    wp_send_json_error('Password must be at least 8 characters.');
+    if ($pw = lhp_password_problem($pass))
+    wp_send_json_error($pw);
 
     $user_id = wp_insert_user([
     'user_login' => $email,
@@ -307,6 +309,12 @@ class LH_Ajax
     }
     }
 
+    if ($role === 'lighthouse_parent') {
+      // The account works straight away; a notice on the dashboard stays until the address is confirmed.
+      update_user_meta($user_id, '_flp_email_unverified', 1);
+      LH_Email::send_verification($user_id);
+    }
+
     wp_set_current_user($user_id);
     wp_set_auth_cookie($user_id, true);
 
@@ -335,7 +343,7 @@ class LH_Ajax
     if (!$name)  wp_send_json_error('Full name is required.');
     if (!is_email($email)) wp_send_json_error('Invalid email address.');
     if (email_exists($email)) wp_send_json_error('An account with this email already exists. Please log in.');
-    if (strlen($pass) < 8) wp_send_json_error('Password must be at least 8 characters.');
+    if ($pw = lhp_password_problem($pass)) wp_send_json_error($pw);
 
     // Find EP who owns this token + check if already claimed
     $ep_id       = 0;
@@ -525,8 +533,8 @@ class LH_Ajax
     if (!$key || !$login) {
         wp_send_json_error('Invalid reset link. Please request a new one.');
     }
-    if (strlen($pass) < 8) {
-        wp_send_json_error('Password must be at least 8 characters.');
+    if ($pw = lhp_password_problem($pass)) {
+        wp_send_json_error($pw);
     }
     if ($pass !== $pass2) {
         wp_send_json_error('Passwords do not match.');
@@ -554,6 +562,19 @@ class LH_Ajax
     $user = self::check_reset_key($key, $login);
     if (is_wp_error($user)) wp_send_json_error('This reset link has expired or is invalid. Please request a new one.');
     wp_send_json_success();
+    }
+
+    /* ── LOGOUT ────────────────────────────────────────── */
+    static function lhp_resend_verification()
+    {
+    self::verify();
+    $uid = get_current_user_id();
+    if (!get_user_meta($uid, '_flp_email_unverified', true)) wp_send_json_success('Your email is already confirmed.');
+    $k = 'lhp_verifysend_' . $uid; $n = (int) get_transient($k);
+    if ($n >= 5) wp_send_json_error('We sent this a few times already. Please check your inbox and spam folder, or try again in an hour.');
+    set_transient($k, $n + 1, HOUR_IN_SECONDS);
+    LH_Email::send_verification($uid);
+    wp_send_json_success('We sent a new link to ' . wp_get_current_user()->user_email . '.');
     }
 
     /* ── LOGOUT ────────────────────────────────────────── */

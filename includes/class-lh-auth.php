@@ -4,6 +4,7 @@ class LH_Auth {
     static function init() {
         add_action( 'template_redirect', [ __CLASS__, 'staging_gate' ], -1 ); // runs first — before magic login & redirects
         add_action( 'template_redirect', [ __CLASS__, 'handle_magic_login' ], 0 );
+        add_action( 'template_redirect', [ __CLASS__, 'handle_email_verify' ], 0 );
         add_action( 'template_redirect', [ __CLASS__, 'handle_redirects' ], 1 );
         add_filter( 'login_redirect',    [ __CLASS__, 'login_redirect' ], 10, 3 );
         add_filter( 'show_admin_bar',    [ __CLASS__, 'hide_admin_bar' ] );
@@ -103,6 +104,22 @@ class LH_Auth {
 </div>
 </body>
 </html><?php
+    }
+
+    /** Link in the "Please confirm your email" mail. */
+    static function handle_email_verify() {
+        $token = sanitize_text_field( $_GET['lhp_verify'] ?? '' );
+        $uid   = (int) ( $_GET['u'] ?? 0 );
+        if ( ! $token || ! $uid ) return;
+        $stored = (string) get_user_meta( $uid, '_flp_verify_token', true );
+        $ok = $stored && hash_equals( $stored, hash( 'sha256', $token ) );
+        if ( $ok ) {
+            delete_user_meta( $uid, '_flp_verify_token' );
+            delete_user_meta( $uid, '_flp_email_unverified' );
+        }
+        $dest = is_user_logged_in() ? home_url('/dashboard/') : lhp_page_url('login');
+        wp_safe_redirect( add_query_arg( 'lhp_verified', $ok ? '1' : '0', $dest ) );
+        exit;
     }
 
     static function handle_magic_login() {

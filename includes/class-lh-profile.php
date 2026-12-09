@@ -592,7 +592,7 @@ class LH_Profile
     LH_Ajax::verify();
     $uid = get_current_user_id();
     $pass = $_POST['password'] ?? '';
-    if (strlen($pass) < 8) wp_send_json_error('Password must be at least 8 characters.');
+    if ($pw = lhp_password_problem($pass)) wp_send_json_error($pw);
     wp_set_password($pass, $uid);
     LH_Keyholder::password_chosen($uid);
     // Re-authenticate after wp_set_password logs out

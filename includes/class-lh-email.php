@@ -5,6 +5,25 @@ class LH_Email
      * Ready-to-paste email paragraph that lets a new user choose their own password.
      * Replaces emailing a generated password. Falls back to the Forgot password hint.
      */
+    /** Mail with a button to confirm the address a new owner signed up with. */
+    public static function send_verification($uid)
+    {
+        $user = get_userdata($uid);
+        if (!$user) return false;
+        $token = wp_generate_password(32, false, false);
+        update_user_meta($uid, '_flp_verify_token', hash('sha256', $token));
+        $url  = esc_url(add_query_arg(['lhp_verify' => $token, 'u' => $uid], home_url('/')));
+        $name = esc_html($user->display_name);
+        $msg  = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:17px;line-height:1.6;color:#1f2937;max-width:560px">'
+          . "<p>Dear {$name},</p>"
+          . '<p>Welcome to Family Lighthouse. Please confirm your email address so we know it is really you.</p>'
+          . "<p style=\"margin:24px 0\"><a href=\"{$url}\" style=\"background:#4f46e5;color:#ffffff;text-decoration:none;padding:14px 28px;border-radius:8px;font-weight:bold;display:inline-block\">Confirm my email</a></p>"
+          . "<p>If you did not create this account, you can ignore this email.</p>"
+          . '<p>Warm regards,<br>The Family Lighthouse Team<br><a href="https://familylighthouse.com/">https://familylighthouse.com/</a><br>Need help? Call us at +1 508 205 9479.</p>'
+          . '<p style="font-size:14px;color:#6b7280">If the button does not work, copy this link into your browser:<br>' . $url . '</p></div>';
+        return wp_mail($user->user_email, 'Please confirm your email', $msg, ['Content-Type: text/html; charset=UTF-8']);
+    }
+
     public static function set_password_text($uid)
     {
         $hint = "To choose your password, click 'Forgot password' on the sign-in page.\r\n";

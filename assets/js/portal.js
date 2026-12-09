@@ -131,7 +131,10 @@
     var $el = $(sel);
     // Prefer inner .lhp-alert-msg span so icon is preserved; fall back to full text
     var $inner = $el.find(".lhp-alert-msg");
-    if ($inner.length) $inner.text(msg);
+    if ($.isArray(msg)) {
+      var htmlMsg = msg.map(function (m) { return $("<div>").text(m).html(); }).join("<br>");
+      if ($inner.length) $inner.html(htmlMsg); else $el.html(htmlMsg);
+    } else if ($inner.length) $inner.text(msg);
     else $el.text(msg);
     $el.removeClass("d-none").addClass("d-flex");
   }
@@ -464,7 +467,14 @@
       .attr("class", "lhp-pass-strength-fill " + s.cls);
     $("#" + pfx + "-strength-label").text(s.label);
   });
+  function lhpPasswordProblem(p) {
+    p = String(p || "");
+    if (p.length < 8) return "Password must be at least 8 characters.";
+    if (!/[A-Za-z]/.test(p) || !/\d/.test(p)) return "Password must include both letters and numbers.";
+    return "";
+  }
   function passStrength(p) {
+    if (p.length >= 8 && (!/[A-Za-z]/.test(p) || !/\d/.test(p))) return { w: 40, cls: "bg-warning", label: "Weak. Please use both letters and numbers." };
     if (p.length < 6) return { w: 20, cls: "bg-danger", label: "Too weak" };
     if (p.length < 8) return { w: 40, cls: "bg-warning", label: "Weak" };
     var score = [/[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter(function (rx) {
@@ -1005,8 +1015,8 @@
       var key   = $("#reset-key").val();
       var login = $("#reset-login").val();
       hideAlert("#reset-alert");
-      if (pass.length < 8) {
-        showAlert("#reset-alert", "Password must be at least 8 characters.");
+      if (lhpPasswordProblem(pass)) {
+        showAlert("#reset-alert", lhpPasswordProblem(pass));
         return;
       }
       if (pass !== pass2) {
@@ -1127,8 +1137,8 @@
         showAlert("#planner-alert", "Phone number must be at least 10 digits.");
         return;
       }
-      if (d.password.length < 8) {
-        showAlert("#planner-alert", "Password must be at least 8 characters.");
+      if (lhpPasswordProblem(d.password)) {
+        showAlert("#planner-alert", lhpPasswordProblem(d.password));
         return;
       }
       if (d.password !== $("#planner-pass2").val()) {
@@ -1171,7 +1181,7 @@
     $("#lhp-reg-submit").on("click", function () {
       var $btn = $(this);
       hideAlert("#par-alert");
-      $("#par-name,#par-email,#par-phone,#par-pass,#par-pass2").removeClass("is-invalid");
+      $("#par-name,#par-email,#par-phone,#par-pass,#par-pass2,#coowner-name,#coowner-email").removeClass("is-invalid");
 
       var d = {
         role: "lighthouse_parent",
@@ -1182,14 +1192,24 @@
         invite_token: $("#par-invite-token").val() || "",
       };
 
-      if (!d.full_name) { showAlert("#par-alert", "Full Name is required."); $("#par-name").addClass("is-invalid").focus(); return; }
-      if (!isName(d.full_name)) { showAlert("#par-alert", "Full Name must contain only letters."); $("#par-name").addClass("is-invalid").focus(); return; }
-      if (!d.email) { showAlert("#par-alert", "Email Address is required."); $("#par-email").addClass("is-invalid").focus(); return; }
-      if (!isEmail(d.email)) { showAlert("#par-alert", "Please enter a valid email."); $("#par-email").addClass("is-invalid").focus(); return; }
-      if (d.phone && !/^\d{10}$/.test(d.phone)) { showAlert("#par-alert", "Mobile Phone must be exactly 10 digits."); $("#par-phone").addClass("is-invalid").focus(); return; }
-      if (!d.password) { showAlert("#par-alert", "Password is required."); $("#par-pass").addClass("is-invalid").focus(); return; }
-      if (d.password.length < 8) { showAlert("#par-alert", "Password must be at least 8 characters."); $("#par-pass").addClass("is-invalid").focus(); return; }
-      if (d.password !== $("#par-pass2").val()) { showAlert("#par-alert", "Passwords do not match."); $("#par-pass2").addClass("is-invalid").focus(); return; }
+      var regErrs = [];
+      var bad = function (sel, msg) { regErrs.push(msg); $(sel).addClass("is-invalid"); };
+      if (!d.full_name) bad("#par-name", "Full Name is required.");
+      else if (!isName(d.full_name)) bad("#par-name", "Full Name must contain only letters.");
+      if (!d.email) bad("#par-email", "Email Address is required.");
+      else if (!isEmail(d.email)) bad("#par-email", "Please enter a valid email.");
+      if (d.phone && !/^\d{10}$/.test(d.phone)) bad("#par-phone", "Mobile Phone must be exactly 10 digits.");
+      if (!d.password) bad("#par-pass", "Password is required.");
+      else if (lhpPasswordProblem(d.password)) bad("#par-pass", lhpPasswordProblem(d.password));
+      if (!$("#par-pass2").val()) bad("#par-pass2", "Please repeat your password in Confirm Password.");
+      else if (d.password !== $("#par-pass2").val()) bad("#par-pass2", "Passwords do not match.");
+      if ($("#par-coowner-toggle").is(":checked")) {
+        var coN = $("#coowner-name").val().trim(), coE = $("#coowner-email").val().trim();
+        if (!coN) bad("#coowner-name", "Co-owner full name is required.");
+        else if (!isName(coN)) bad("#coowner-name", "Co-owner name must contain only letters.");
+        if (!coE || !isEmail(coE)) bad("#coowner-email", "Please enter a valid co-owner email.");
+      }
+      if (regErrs.length) { showAlert("#par-alert", regErrs); $("#par-alert").closest("form,div").find(".is-invalid").first().focus(); return; }
 
       // Co-owner fields (only if toggle is on)
       if ($("#par-coowner-toggle").is(":checked")) {
@@ -2149,7 +2169,7 @@
     // ── Step 5: Bank account validation ──────
     if (msStep === 5) {
       var bankValid = true;
-      var firstErr = "";
+      var firstErr = ""; var _bankMsgs = [];
       $("#bank-body tr").each(function () {
         var $inst = $(this).find('[data-field="institution"]');
         var $type = $(this).find('[data-field="account_type"]');
@@ -2165,41 +2185,41 @@
         if (!rowHasAny) { $inst.removeClass("is-invalid"); $type.removeClass("is-invalid"); $otherType.removeClass("is-invalid"); $lf.removeClass("is-invalid"); $owner.removeClass("is-invalid"); return; }
         if (!instVal || !/^(?=.*[A-Za-z])[A-Za-z0-9 .,&'\-]{1,60}$/.test(instVal)) {
           $inst.addClass("is-invalid"); bankValid = false;
-          if (!firstErr) firstErr = "Bank Name must be 1 to 60 characters and include a letter (numbers, spaces and . , & ' - are fine).";
+          _bankMsgs.indexOf("Bank Name must be 1 to 60 characters and include a letter (numbers, spaces and . , & ' - are fine).") < 0 && _bankMsgs.push("Bank Name must be 1 to 60 characters and include a letter (numbers, spaces and . , & ' - are fine).");
         } else {
           $inst.removeClass("is-invalid");
         }
         if (typeVal === "") {
           $type.addClass("is-invalid"); bankValid = false;
-          if (!firstErr) firstErr = "Account Type is required.";
+          _bankMsgs.indexOf("Account Type is required.") < 0 && _bankMsgs.push("Account Type is required.");
         } else {
           $type.removeClass("is-invalid");
         }
         if (typeVal === "Other" && otherVal === "") {
           $otherType.addClass("is-invalid"); bankValid = false;
-          if (!firstErr) firstErr = "Please specify the account type.";
+          _bankMsgs.indexOf("Please specify the account type.") < 0 && _bankMsgs.push("Please specify the account type.");
         } else {
           $otherType.removeClass("is-invalid");
         }
         if (lfVal !== "" && !/^\d{4}$/.test(lfVal)) {
           $lf.addClass("is-invalid"); bankValid = false;
-          if (!firstErr) firstErr = "Last 4 Digits must be exactly 4 numbers, or leave it empty.";
+          _bankMsgs.indexOf("Last 4 Digits must be exactly 4 numbers, or leave it empty.") < 0 && _bankMsgs.push("Last 4 Digits must be exactly 4 numbers, or leave it empty.");
         } else {
           $lf.removeClass("is-invalid");
         }
         if (ownerVal === "" || ownerVal === null) {
           $owner.addClass("is-invalid"); bankValid = false;
-          if (!firstErr) firstErr = "Owner is required.";
+          _bankMsgs.indexOf("Owner is required.") < 0 && _bankMsgs.push("Owner is required.");
         } else {
           $owner.removeClass("is-invalid");
         }
       });
       if (!bankValid) {
-        toast(firstErr || "Please fix the highlighted bank account fields.", "error");
+        toast(_bankMsgs.join(" ") || "Please fix the highlighted bank account fields.", "error");
         return;
       }
       var insValid = true;
-      var insErr = "";
+      var insErr = ""; var _insMsgs = [];
       $("#insurance-body tr").each(function () {
         var $prov = $(this).find('[data-field="provider"]');
         var $pol = $(this).find('[data-field="policy"]');
@@ -2211,25 +2231,25 @@
         if (!rowHasAny) { $prov.removeClass("is-invalid"); $pol.removeClass("is-invalid"); $owner.removeClass("is-invalid"); return; }
         if (!provVal || provVal.length < 2 || !/[A-Za-z]/.test(provVal)) {
           $prov.addClass("is-invalid"); insValid = false;
-          if (!insErr) insErr = "Provider must include at least 2 characters with at least one letter.";
+          _insMsgs.indexOf("Provider must include at least 2 characters with at least one letter.") < 0 && _insMsgs.push("Provider must include at least 2 characters with at least one letter.");
         } else {
           $prov.removeClass("is-invalid");
         }
         if (!polVal || !/[A-Za-z0-9]/.test(polVal)) {
           $pol.addClass("is-invalid"); insValid = false;
-          if (!insErr) insErr = "Policy # is required and must contain letters or numbers.";
+          _insMsgs.indexOf("Policy # is required and must contain letters or numbers.") < 0 && _insMsgs.push("Policy # is required and must contain letters or numbers.");
         } else {
           $pol.removeClass("is-invalid");
         }
         if (ownerVal === "" || ownerVal === null) {
           $owner.addClass("is-invalid"); insValid = false;
-          if (!insErr) insErr = "Owner is required.";
+          _insMsgs.indexOf("Owner is required.") < 0 && _insMsgs.push("Owner is required.");
         } else {
           $owner.removeClass("is-invalid");
         }
       });
       if (!insValid) {
-        toast(insErr, "error");
+        toast(_insMsgs.join(" "), "error");
         return;
       }
       var letterValid = true;
@@ -2589,8 +2609,8 @@
       var pass  = $("#welcome-pass").val();
       var pass2 = $("#welcome-pass2").val();
       $("#welcome-error").addClass("d-none").text("");
-      if (pass.length < 8) {
-        $("#welcome-error").removeClass("d-none").text("Password must be at least 8 characters.");
+      if (lhpPasswordProblem(pass)) {
+        $("#welcome-error").removeClass("d-none").text(lhpPasswordProblem(pass));
         return;
       }
       if (pass !== pass2) {
@@ -2635,6 +2655,15 @@
     initDelegatedStep();
     $("#lhp-save-pprofile").on("click", saveParentProfile);
     $(document).off("click", "#lhp-save-o2-profile").on("click", "#lhp-save-o2-profile", saveParentOwner2);
+    $(document).off("click", "#lhp-resend-verify").on("click", "#lhp-resend-verify", function () {
+      var $b = $(this);
+      if ($b.prop("disabled")) return;
+      $b.prop("disabled", true);
+      ajax("lhp_resend_verification", {}, function (m) {
+        $b.prop("disabled", false);
+        toast(typeof m === "string" ? m : "Email sent.");
+      }, function (m) { $b.prop("disabled", false); toast(m, "error"); });
+    });
     $(document).off("click", "#lhp-resend-o2").on("click", "#lhp-resend-o2", function () {
       var $b = $(this), rid = parseInt($("#lhp-my-record-id").val()) || 0;
       if (!rid || $b.prop("disabled")) return;
@@ -2722,7 +2751,7 @@
         var title, msg, icon = "bi-exclamation-triangle-fill";
         if (details.length) {
           title = "Beneficiary In Use";
-          msg = '"' + bName + '" is currently assigned to ' + details.join(", ") + ". Removing this beneficiary will not automatically clear those assignments. Do you still want to " + (isLast ? "clear" : "remove") + " them?";
+          msg = '"' + bName + '" is currently assigned to ' + details.join(", ") + ". If you " + (isLast ? "clear" : "remove") + " them, they will also be taken off " + (details.length > 1 ? "these" : "this") + " when you save, and you can choose someone else afterwards. Do you want to continue?";
         } else {
           var assignedUnlock = myData && myData.unlock_person && !Array.isArray(myData.unlock_person) &&
             (myData.unlock_person.type === "beneficiary") && (myData.unlock_person.name || "").trim() === bName;
@@ -2883,7 +2912,7 @@
 
   var sectionDefs = [
     { key: "children", icon: "bi-people", title: "Beneficiaries" },
-    { key: "unlock", icon: "bi-key-fill", title: "Who can open your lighthouse after you pass away" },
+    { key: "unlock", icon: "bi-key-fill", title: "Who can open your Lighthouse after you pass away" },
     { key: "access", icon: "bi-shield-lock", title: "Access Privileges" },
     { key: "personal_items", icon: "bi-gift", title: "Personal Items" },
     { key: "burial", icon: "bi-flower2", title: "End of Life Preferences" },
@@ -3051,7 +3080,7 @@
     },
     unlock: {
       what: "Name your KEYHOLDER: one trusted person who opens your Family Lighthouse for your beneficiaries after you pass away. No death certificate is needed.",
-      steps: ["Choose one of your beneficiaries, or pick &ldquo;Enter a different person&rdquo; and type their details.", "Check their email address. When you save, we email them the key.", "Good choices are an adult child, a close friend or your attorney. You can change the Keyholder at any time."],
+      steps: ["Choose one of your beneficiaries, or pick &ldquo;Enter a different person&rdquo; and type their details.", "Check their email address. When you save, we email them a private key link.", "When the time comes, they press Unlock and each beneficiary gets an email invitation. The Keyholder cannot see what is inside unless you also made them a beneficiary.", "Good choices are an adult child, a close friend or your attorney. You can change the Keyholder at any time; the old key then stops working."],
       example: "John Smith &middot; Son &middot; john@example.com",
     },
     personal_items: {
@@ -3100,7 +3129,7 @@
     var g = sectionGuides[section];
     if (!g) return "";
     return '<details class="lhp-guide">' +
-      '<summary><i class="bi bi-lightbulb me-2"></i>Need help? Tap here to see how to fill this in</summary>' +
+      '<summary><i class="bi bi-lightbulb me-2"></i>Need help? Click here to see how to fill this in</summary>' +
       '<div class="lhp-guide-body">' +
       '<p class="lhp-guide-what">' + g.what + '</p>' +
       '<ol class="lhp-guide-steps">' + g.steps.map(function (t) { return "<li>" + t + "</li>"; }).join("") + '</ol>' +
@@ -3703,16 +3732,12 @@
           '</select>';
         return (
           '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>This is the <strong>KEYHOLDER</strong>: the person entrusted with the KEY to your Family Lighthouse.</p>' +
-          '<details class="lhp-more mb-3"><summary>Read more about how the Keyholder works</summary><div class="alert alert-light border py-2 mt-2 small">' +
-          'Choose a trusted person who will open your Family Lighthouse for your beneficiaries after you pass away. ' +
-          'It can be one of your beneficiaries, your attorney, or anyone you trust. ' +
-          'When you save, we email them a private key link. It signs them in to their own Family Lighthouse dashboard, where they see a Keyholder card for your Lighthouse. When the time comes, they press Activate on that card, and each beneficiary gets an email invitation. The Keyholder cannot see what is inside unless you also made them a beneficiary. No death certificate is needed. ' +
-          'Beneficiaries you set to &ldquo;can view at any time&rdquo; in Access Privileges do not need the Keyholder. You can change the Keyholder at any time; the old key then stops working.' +
-          '</div></details>' + khStatus + (function () {
+          khStatus + (function () {
             var noMail = currentBeneficiaries.filter(function (b) { return !b.email || b.email === '__optout__'; }).map(function (b) { return b.full_name; });
             return noMail.length ? '<div class="alert alert-warning py-2 mb-3 small"><i class="bi bi-envelope-exclamation me-1"></i>' +
               'No email address for: <strong>' + esc(noMail.join(', ')) + '</strong>. The invitation is sent by email, so add their email in Beneficiaries if they should be invited when the Keyholder opens your Family Lighthouse.</div>' : '';
           })() +
+          '<div class="lhp-kh-example" aria-hidden="true"><i class="bi bi-lock-fill me-1"></i>Example, for reference only: John Smith &middot; Son &middot; john@example.com</div>' +
           '<div class="mb-3">' +
           '<div class="d-flex gap-3 mb-3">' +
           '<label class="d-flex align-items-center gap-2 cursor-pointer">' +
@@ -3722,19 +3747,19 @@
           '</div>' +
           '<div id="unlock-benef-panel"' + (unlockType === 'custom' ? ' style="display:none"' : '') + '>' +
           benefSel +
-          '<label class="form-label fw-semibold mt-3">Keyholder\'s email <span class="text-danger">*</span></label>' +
+          '<label class="form-label lhp-kh-label mt-3"><i class="bi bi-envelope lhp-th-icon"></i>Email <span class="text-danger">*</span></label>' +
           '<input type="email" class="form-control" id="unlock-benef-email" value="' + esc(khEmail) + '" placeholder="email@example.com">' +
           '<div class="form-text">The key is sent to this email.</div>' +
           '</div>' +
           '<div id="unlock-custom-panel"' + (unlockType !== 'custom' ? ' style="display:none"' : '') + '>' +
           '<div class="row g-3">' +
-          '<div class="col-md-6"><label class="form-label fw-semibold">Full Name <span class="text-danger">*</span></label>' +
+          '<div class="col-md-6"><label class="form-label lhp-kh-label"><i class="bi bi-person lhp-th-icon"></i>Full Name <span class="text-danger">*</span></label>' +
           '<input type="text" class="form-control" id="unlock-custom-name" value="' + esc(up.name || '') + '" placeholder="Full name"></div>' +
-          '<div class="col-md-6"><label class="form-label fw-semibold">Email <span class="text-danger">*</span></label>' +
+          '<div class="col-md-6"><label class="form-label lhp-kh-label"><i class="bi bi-envelope lhp-th-icon"></i>Email <span class="text-danger">*</span></label>' +
           '<input type="email" class="form-control" id="unlock-custom-email" value="' + esc(up.email || '') + '" placeholder="email@example.com"></div>' +
-          '<div class="col-md-6"><label class="form-label fw-semibold">Role / Relationship</label>' +
+          '<div class="col-md-6"><label class="form-label lhp-kh-label"><i class="bi bi-people lhp-th-icon"></i>Role / Relationship</label>' +
           '<input type="text" class="form-control" id="unlock-custom-role" value="' + esc(up.role || '') + '" placeholder="e.g. Estate Attorney, Sibling"></div>' +
-          '<div class="col-md-6"><label class="form-label fw-semibold">Phone</label>' +
+          '<div class="col-md-6"><label class="form-label lhp-kh-label"><i class="bi bi-telephone lhp-th-icon"></i>Phone</label>' +
           '<input type="tel" class="form-control lhp-phone-field" id="unlock-custom-phone" value="' + esc(up.phone || '') + '" placeholder="XXX XXX XXXX"></div>' +
           '</div></div></div>' +
           (up.name ? '<button type="button" class="btn btn-sm lhp-kh-remove" data-rid="' + esc(String(data.id || '')) + '"><i class="bi bi-person-x-fill me-1"></i>Remove Keyholder</button>' : '')
@@ -3754,7 +3779,7 @@
             "items-body",
             data.personal_items || [],
             ["description", "recipient", "notes", "file"],
-            ["Item Description", "Who Should Receive It", "Add any thoughts or wishes", "Photo or file"],
+            ["Item Description <span class='text-danger'>*</span>", "Who Should Receive It <span class='text-danger'>*</span>", "Add any thoughts or wishes", "Photo or file"],
           )
         );
       }
@@ -3766,7 +3791,7 @@
             "bank-body",
             data.bank_accounts || [],
             ["institution", "account_type", "last_four", "owner"],
-            ["Institution", "Account Type", "Last 4 Digits", "Owner"],
+            ["Institution <span class='text-danger'>*</span>", "Account Type <span class='text-danger'>*</span>", "Last 4 Digits", "Owner <span class='text-danger'>*</span>"],
           )
         );
       }
@@ -3778,7 +3803,7 @@
             "insurance-body",
             data.life_insurance || [],
             ["provider", "policy", "notes", "owner"],
-            ["Provider", "Policy #", "Notes", "Owner"],
+            ["Provider <span class='text-danger'>*</span>", "Policy # <span class='text-danger'>*</span>", "Notes", "Owner <span class='text-danger'>*</span>"],
           )
         );
       }
@@ -4399,7 +4424,7 @@
           if (myData.access_people && myData.access_people.length) {
             if (!window.lhpAccessClearOk) {
               lhpConfirm({ id: "lhp-access-clear-wrap", icon: "bi-person-x-fill", title: "Remove everyone's access?",
-                message: "This will remove access for everyone currently listed. Do you want to continue?",
+                message: "This will remove access for everyone currently listed. The sections below Step 3 (Personal Items, End of Life Preferences, Bank Accounts and the rest) will lock again until Step 2 has at least one person. What you already entered is kept. Do you want to continue?",
                 noLabel: "No, keep them", yesLabel: "Yes, remove all", yesIcon: "bi-person-x-fill" }, function () {
                 window.lhpAccessClearOk = true;
                 $("#lhp-save-section").trigger("click");
@@ -4413,6 +4438,15 @@
           }
         }
         p.access_people = JSON.stringify(savedAccess);
+        // A person with no email cannot be invited, so tell the owner (the save still goes ahead)
+        var noMailAccess = savedAccess.filter(function (ap) {
+          var kid = (myData.children || []).filter(function (c) { return c.full_name === ap.full_name; })[0] || {};
+          var em = (ap.email && ap.email !== '__optout__') ? ap.email : (kid.email && kid.email !== '__optout__' ? kid.email : '');
+          return !em;
+        }).map(function (ap) { return ap.full_name; });
+        if (noMailAccess.length) {
+          toast(noMailAccess.join(", ") + (noMailAccess.length === 1 ? " has" : " have") + " no email address, so we cannot invite " + (noMailAccess.length === 1 ? "them" : "them") + " yet. Please add an email in Beneficiaries.", "warning");
+        }
         // Sync matching names in Beneficiaries (email + phone only)
         if (myData.children && myData.children.length) {
           var syncedChildren = myData.children.map(function(c) {
@@ -4466,7 +4500,7 @@
       }
       case "personal_items": {
         if (lhpEmptyRowBlock("items-body")) return;
-        var itemsValid = true;
+        var itemsValid = true; var itemMsgs = [];
         $("#items-body tr").each(function () {
           var $desc = $(this).find('[data-field="description"]');
           var $recip = $(this).find('[data-field="recipient"]');
@@ -4477,14 +4511,14 @@
           // An item with notes or photos still needs a description and a recipient
           var rowHasAnyData = descVal || recipVal || notesVal || filesVal;
           if (rowHasAnyData) {
-            if (!descVal) { $desc.addClass("is-invalid"); itemsValid = false; }
+            if (!descVal) { $desc.addClass("is-invalid"); itemsValid = false; if (itemMsgs.indexOf("Item Description is required.") < 0) itemMsgs.push("Item Description is required."); }
             else { $desc.removeClass("is-invalid"); }
-            if (!recipVal || recipVal === 'Select') { $recip.addClass("is-invalid"); itemsValid = false; }
+            if (!recipVal || recipVal === 'Select') { $recip.addClass("is-invalid"); itemsValid = false; if (itemMsgs.indexOf("Who Should Receive It is required.") < 0) itemMsgs.push("Who Should Receive It is required."); }
             else { $recip.removeClass("is-invalid"); }
           }
         });
         if (!itemsValid) {
-          toast("Each Personal Item needs a description and a recipient, including items where you only added photos or notes.", "error");
+          toast(itemMsgs.join(" ") + " This also applies to items where you only added photos or notes.", "error");
           return;
         }
         p.personal_items = JSON.stringify(getTableData("items-body"));
@@ -4509,7 +4543,7 @@
       case "bank_accounts":
         if (lhpEmptyRowBlock("bank-body")) return;
         var bankValid = true;
-        var firstErrorMsg = "";
+        var firstErrorMsg = ""; var _bankMsgs2 = [];
         $("#bank-body tr").each(function () {
           var $inst = $(this).find('[data-field="institution"]');
           var $type = $(this).find('[data-field="account_type"]');
@@ -4526,37 +4560,37 @@
           if (!rowHasAny) { $inst.removeClass("is-invalid"); $type.removeClass("is-invalid"); $otherType.removeClass("is-invalid"); $lf.removeClass("is-invalid"); $owner.removeClass("is-invalid"); return; }
           if (!instVal || !/^(?=.*[A-Za-z])[A-Za-z0-9 .,&'\-]{1,60}$/.test(instVal)) {
             $inst.addClass("is-invalid"); bankValid = false;
-            if (!firstErrorMsg) firstErrorMsg = "Bank Name must be 1 to 60 characters and include a letter (numbers, spaces and . , & ' - are fine).";
+            _bankMsgs2.indexOf("Bank Name must be 1 to 60 characters and include a letter (numbers, spaces and . , & ' - are fine).") < 0 && _bankMsgs2.push("Bank Name must be 1 to 60 characters and include a letter (numbers, spaces and . , & ' - are fine).");
           } else {
             $inst.removeClass("is-invalid");
           }
           if (typeVal === "") {
             $type.addClass("is-invalid"); bankValid = false;
-            if (!firstErrorMsg) firstErrorMsg = "Account Type is required.";
+            _bankMsgs2.indexOf("Account Type is required.") < 0 && _bankMsgs2.push("Account Type is required.");
           } else {
             $type.removeClass("is-invalid");
           }
           if (typeVal === "Other" && otherVal === "") {
             $otherType.addClass("is-invalid"); bankValid = false;
-            if (!firstErrorMsg) firstErrorMsg = "Please specify the account type.";
+            _bankMsgs2.indexOf("Please specify the account type.") < 0 && _bankMsgs2.push("Please specify the account type.");
           } else {
             $otherType.removeClass("is-invalid");
           }
           if (lv !== "" && !/^\d{4}$/.test(lv)) {
             $lf.addClass("is-invalid"); bankValid = false;
-            if (!firstErrorMsg) firstErrorMsg = "Last 4 Digits must be exactly 4 numbers, or leave it empty.";
+            _bankMsgs2.indexOf("Last 4 Digits must be exactly 4 numbers, or leave it empty.") < 0 && _bankMsgs2.push("Last 4 Digits must be exactly 4 numbers, or leave it empty.");
           } else {
             $lf.removeClass("is-invalid");
           }
           if (ownerVal === "" || ownerVal === null) {
             $owner.addClass("is-invalid"); bankValid = false;
-            if (!firstErrorMsg) firstErrorMsg = "Owner is required.";
+            _bankMsgs2.indexOf("Owner is required.") < 0 && _bankMsgs2.push("Owner is required.");
           } else {
             $owner.removeClass("is-invalid");
           }
         });
         if (!bankValid) {
-          toast(firstErrorMsg || "Please fix the highlighted bank account fields.", "error");
+          toast(_bankMsgs2.join(" ") || "Please fix the highlighted bank account fields.", "error");
           return;
         }
         p.bank_accounts = JSON.stringify(getTableData("bank-body").filter(function (r) {
@@ -4568,7 +4602,7 @@
       case "life_insurance":
         if (lhpEmptyRowBlock("insurance-body")) return;
         var insValid = true;
-        var insErr = "";
+        var insErr = ""; var _insMsgs = [];
         $("#insurance-body tr").each(function () {
           var $prov = $(this).find('[data-field="provider"]');
           var $pol = $(this).find('[data-field="policy"]');
@@ -4580,25 +4614,25 @@
           if (!rowHasAny) { $prov.removeClass("is-invalid"); $pol.removeClass("is-invalid"); $owner.removeClass("is-invalid"); return; }
           if (!provVal || provVal.length < 2 || !/[A-Za-z]/.test(provVal)) {
             $prov.addClass("is-invalid"); insValid = false;
-            if (!insErr) insErr = "Provider must include at least 2 characters with at least one letter.";
+            _insMsgs.indexOf("Provider must include at least 2 characters with at least one letter.") < 0 && _insMsgs.push("Provider must include at least 2 characters with at least one letter.");
           } else {
             $prov.removeClass("is-invalid");
           }
           if (!polVal || !/[A-Za-z0-9]/.test(polVal)) {
             $pol.addClass("is-invalid"); insValid = false;
-            if (!insErr) insErr = "Policy # is required and must contain letters or numbers.";
+            _insMsgs.indexOf("Policy # is required and must contain letters or numbers.") < 0 && _insMsgs.push("Policy # is required and must contain letters or numbers.");
           } else {
             $pol.removeClass("is-invalid");
           }
           if (ownerVal === "" || ownerVal === null) {
             $owner.addClass("is-invalid"); insValid = false;
-            if (!insErr) insErr = "Owner is required.";
+            _insMsgs.indexOf("Owner is required.") < 0 && _insMsgs.push("Owner is required.");
           } else {
             $owner.removeClass("is-invalid");
           }
         });
         if (!insValid) {
-          toast(insErr, "error");
+          toast(_insMsgs.join(" "), "error");
           return;
         }
         p.life_insurance = JSON.stringify(getTableData("insurance-body").filter(function (r) {
@@ -4729,7 +4763,7 @@
     var confirm = $("#ppar-confirm-pass").val();
     $("#ppar-pass-success,#ppar-pass-error").addClass("d-none");
     if (!pass) { $("#ppar-pass-error").text("Enter a new password.").removeClass("d-none"); return; }
-    if (pass.length < 8) { $("#ppar-pass-error").text("Password must be at least 8 characters.").removeClass("d-none"); return; }
+    if (lhpPasswordProblem(pass)) { $("#ppar-pass-error").text(lhpPasswordProblem(pass)).removeClass("d-none"); return; }
     if (pass !== confirm) { $("#ppar-pass-error").text("Passwords do not match.").removeClass("d-none"); return; }
     ajax("lhp_set_password", { password: pass }, function () {
       $("#ppar-pass-success").text("Password updated!").removeClass("d-none");
@@ -5163,11 +5197,12 @@
       '<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>',
     );
     ajax("lhp_get_record", { record_id: recordId }, function (data) {
+      var ownReview = String(recordId) === String($("#lhp-my-record-id").val() || "");
       $("#rd-modal-title").text(
-        (data.subject && data.subject.full_name
-          ? data.subject.full_name
-          : "Record") + " — Detail",
+        ownReview ? "Review Full Family Lighthouse" :
+        (data.subject && data.subject.full_name ? data.subject.full_name : "Record") + " — Review",
       );
+      $("#rd-modal-sub").text(ownReview ? "Everything you have added, in one place." : "View, upload and manage this Family Lighthouse record");
       $("#rd-modal-body").html(
         '<ul class="nav nav-tabs lhp-record-tabs mb-4" id="rd-tabs">' +
           '<li class="nav-item"><a class="nav-link active" href="#rd-info"  data-bs-toggle="tab"><i class="bi bi-info-circle me-1"></i>Info</a></li>' +
@@ -5324,7 +5359,7 @@
     var childrenBlock = table(
       ["Full Name", "Relationship", "Email", "Phone"],
       children.map(function (c) {
-        return [c.full_name, c.relationship, c.email, c.phone];
+        return [c.full_name, c.relationship, c.email === '__optout__' || !c.email ? { raw: '<em class="text-muted small">No email</em>' } : c.email, c.phone];
       }),
     );
 
@@ -5337,10 +5372,15 @@
     var accessBlock = table(
         ["Name", "Privilege", "Status", "Email", "Phone"],
         (d.access_people || []).filter(function(a) { return a.full_name && a.full_name.trim(); }).map(function (a) {
-          var statusBadge = a.status === 'active'
-            ? '<span class="badge bg-success">Active</span>'
-            : '<span class="badge bg-warning text-dark">Pending</span>';
-          return [a.full_name, privilegeLabels[a.privilege] || a.privilege || '—', { raw: statusBadge }, a.email, a.phone];
+          var kid = (d.children || []).filter(function (c) { return c.full_name === a.full_name; })[0] || {};
+          var em = a.email && a.email !== '__optout__' ? a.email : (kid.email && kid.email !== '__optout__' ? kid.email : '');
+          var ph = a.phone && a.phone !== '__optout__' ? a.phone : (kid.phone && kid.phone !== '__optout__' ? kid.phone : '');
+          var statusBadge = !em
+            ? '<span class="badge bg-secondary">Needs email</span>'
+            : (a.status === 'active'
+              ? '<span class="badge bg-success">Active</span>'
+              : '<span class="badge bg-warning text-dark">Pending</span>');
+          return [a.full_name, privilegeLabels[a.privilege] || a.privilege || '—', { raw: statusBadge }, em ? em : { raw: '<em class="text-muted small">No email</em>' }, ph];
         }),
       );
 
@@ -5416,7 +5456,7 @@
 
     /* ── 8. Letters ── */
     var allDocs = d.docs || [];
-    var docOnlyFiles = allDocs.filter(function(doc) { return doc._section !== 'letters'; });
+    var docOnlyFiles = allDocs.filter(function(doc) { return doc._section !== 'letters' && doc._section !== 'personal_items'; });
     var letDocFiles  = allDocs.filter(function(doc) { return doc._section === 'letters'; });
     function docListHtml(docs) {
       var olDoc = getOwnerLabels();
@@ -5501,8 +5541,8 @@
 
     return (
       section("bi-people", "Beneficiaries", "#0891b2", childrenBlock) +
-      section("bi-key-fill", "Who can open your lighthouse after you pass away", "#6d28d9", unlockBlock) +
       section("bi-shield-lock", "Access Privileges", "#7c3aed", accessBlock) +
+      section("bi-key-fill", "Who can open your Lighthouse after you pass away", "#6d28d9", unlockBlock) +
       section("bi-gift", "Personal Items", "#db2777", personalBlock) +
       section("bi-flower2", "End of Life Preferences", "#059669", burialBlock) +
       section("bi-bank", "Bank Accounts", "#d97706", bankBlock) +
@@ -6663,7 +6703,7 @@
       $("#del-pass-error").addClass("d-none");
       $("#del-pass-success").addClass("d-none");
       if (!pass) { $("#del-pass-error").text("Enter a new password.").removeClass("d-none"); return; }
-      if (pass.length < 8) { $("#del-pass-error").text("Password must be at least 8 characters.").removeClass("d-none"); return; }
+      if (lhpPasswordProblem(pass)) { $("#del-pass-error").text(lhpPasswordProblem(pass)).removeClass("d-none"); return; }
       if (pass !== confirm) { $("#del-pass-error").text("Passwords do not match.").removeClass("d-none"); return; }
       btnLoad($btn, true);
       ajax("lhp_set_password", { password: pass }, function () {
@@ -7603,7 +7643,7 @@
   }, 400);
   $(cselScan);
 
-  /* Remove the Keyholder: clears "Who can open your lighthouse after you pass away"; the old key stops working */
+  /* Remove the Keyholder: clears "Who can open your Lighthouse after you pass away"; the old key stops working */
   $(document).on("click", ".lhp-kh-remove", function () {
     var recordId = parseInt($("#lhp-my-record-id").val()) || 0;
     if (!recordId) return;

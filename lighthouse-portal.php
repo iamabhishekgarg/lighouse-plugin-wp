@@ -3,7 +3,7 @@
  * Plugin Name:  Lighthouse Portal
  * Plugin URI:   https://iamabhishekgarg.in/
  * Description:  Role-based frontend portal for Estate Planners and Parent/Family Members.
- * Version:      1.12.39
+ * Version:      1.12.40
  * Author:       Abhishek Garg
  * Author URI:   https://iamabhishekgarg.in/
  * Text Domain:  lighthouse-portal
@@ -11,7 +11,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'LHP_VERSION',  '1.12.39' );
+define( 'LHP_VERSION',  '1.12.40' );
 define( 'LHP_DIR',      plugin_dir_path( __FILE__ ) );
 define( 'LHP_URL',      plugin_dir_url( __FILE__ ) );
 define( 'LHP_FILE',     __FILE__ );
@@ -1578,3 +1578,12 @@ add_action('wp_footer', function () {
 </script>
     <?php
 }, 99);
+
+/** Password rule for new passwords: at least 8 characters, with letters and numbers. Returns an error message or ''. */
+function lhp_password_problem( $p ) {
+    $p = (string) $p;
+    if ( strlen( $p ) < 8 ) return 'Password must be at least 8 characters.';
+    if ( ! preg_match( '/[A-Za-z]/', $p ) || ! preg_match( '/\d/', $p ) )
+        return 'Password must include both letters and numbers.';
+    return '';
+}

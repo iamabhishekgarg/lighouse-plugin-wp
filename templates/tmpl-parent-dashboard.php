@@ -117,6 +117,15 @@ if ($planner_id) {
 
   <main class="lhp-main-content">
     <input type="hidden" id="lhp-my-record-id" value="<?php echo esc_attr($record_id); ?>">
+    <?php if (get_user_meta($user->ID, '_flp_email_unverified', true)) : ?>
+      <div class="lhp-ms-banner lhp-verify-banner" role="status" id="lhp-verify-banner">
+        <i class="bi bi-envelope-check"></i>
+        <div><strong>Please confirm your email address.</strong> We sent a link to <?php echo esc_html($user->user_email); ?>. Open it to confirm this is your address. You can keep using your Family Lighthouse in the meantime.</div>
+        <button type="button" class="btn lhp-btn-primary-solid btn-sm" id="lhp-resend-verify">Send the email again</button>
+      </div>
+    <?php elseif (isset($_GET['lhp_verified']) && $_GET['lhp_verified'] === '1') : ?>
+      <div class="lhp-ms-banner lhp-ms-banner-start" role="status"><i class="bi bi-check-circle-fill"></i><div><strong>Thank you. Your email address is confirmed.</strong></div></div>
+    <?php endif; ?>
     <?php if ($lhp_ms['state'] === 'ended') : ?>
       <div class="lhp-ms-banner" role="status">
         <i class="bi bi-lock-fill"></i>
@@ -188,7 +197,7 @@ if ($planner_id) {
                 <label class="form-label fw-semibold" for="ppar-new-pass">New Password</label>
                 <div class="input-group">
                   <span class="input-group-text"><i class="bi bi-lock"></i></span>
-                  <input type="password" class="form-control" id="ppar-new-pass" placeholder="Min. 8 characters" autocomplete="new-password">
+                  <input type="password" class="form-control" id="ppar-new-pass" placeholder="8+ characters, letters and numbers" autocomplete="new-password">
                   <button class="btn btn-outline-secondary lhp-toggle-pass" type="button" data-target="ppar-new-pass" tabindex="-1"><i class="bi bi-eye"></i></button>
                 </div>
               </div>
@@ -286,6 +295,8 @@ if ($planner_id) {
               <tr><td class="fw-semibold">Co-owner</td><td>Everything in your Family Lighthouse. Has their own login and can edit.</td><td>As soon as they accept your invite</td></tr>
               <tr><td class="fw-semibold">Person set to &ldquo;view at any time&rdquo;</td><td>Your Family Lighthouse, view only.</td><td>As soon as you add them in Access Privileges</td></tr>
               <tr><td class="fw-semibold">Person set to &ldquo;view after I have passed away&rdquo;</td><td>Your Family Lighthouse, view only.</td><td>Only after your Keyholder unlocks access</td></tr>
+              <tr><td class="fw-semibold">Keyholder</td><td>No details of your Family Lighthouse. Their only job is to open it for your beneficiaries by pressing &ldquo;Unlock&rdquo; when the time comes. No death certificate is needed.</td><td>Only to unlock it, and only when the time comes</td></tr>
+              <tr><td class="fw-semibold">Person set to &ldquo;Do Not Grant Access&rdquo;</td><td>Nothing. They stay in your Beneficiaries list, so you can still leave them gifts and messages, but they cannot open your Family Lighthouse.</td><td>Never</td></tr>
               <tr><td class="fw-semibold">Everyone else</td><td>Nothing.</td><td>Never</td></tr>
             </tbody>
           </table>
@@ -331,7 +342,7 @@ if ($planner_id) {
       <div class="modal-header lhp-modal-header">
         <div>
           <h5 class="modal-title" id="rd-modal-title">Family Lighthouse Review</h5>
-          <p class="text-white-50 small mb-0">View, upload and manage your Family Lighthouse record</p>
+          <p class="text-white-50 small mb-0" id="rd-modal-sub">Everything you have added, in one place.</p>
         </div>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
@@ -411,7 +422,7 @@ if ($planner_id) {
           <label class="form-label fw-semibold" for="welcome-pass">New Password <span class="text-danger">*</span></label>
           <div class="input-group">
             <span class="input-group-text"><i class="bi bi-lock"></i></span>
-            <input type="password" class="form-control" id="welcome-pass" placeholder="Min. 8 characters">
+            <input type="password" class="form-control" id="welcome-pass" placeholder="8+ characters, letters and numbers">
             <button class="btn btn-outline-secondary lhp-toggle-pass" type="button" data-target="welcome-pass" tabindex="-1"><i class="bi bi-eye"></i></button>
           </div>
         </div>

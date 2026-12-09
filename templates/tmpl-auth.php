@@ -302,7 +302,7 @@ $lhp_planner_signup = lhp_planner_signup_enabled();
           <label class="form-label fw-semibold" for="planner-pass">Password *</label>
           <div class="input-group">
             <span class="input-group-text"><i class="bi bi-lock"></i></span>
-            <input type="password" class="form-control" id="planner-pass" placeholder="Min. 8 characters">
+            <input type="password" class="form-control" id="planner-pass" placeholder="8+ characters, letters and numbers">
             <button class="btn btn-outline-secondary lhp-toggle-pass" type="button" data-target="planner-pass" tabindex="-1"><i class="bi bi-eye"></i></button>
           </div>
           <div class="lhp-pass-strength mt-1" id="planner-pass-strength" style="display:none">
@@ -378,7 +378,7 @@ $lhp_planner_signup = lhp_planner_signup_enabled();
           <label class="form-label fw-semibold" for="par-pass">Password *</label>
           <div class="input-group">
             <span class="input-group-text"><i class="bi bi-lock"></i></span>
-            <input type="password" class="form-control" id="par-pass" placeholder="Min. 8 characters">
+            <input type="password" class="form-control" id="par-pass" placeholder="8+ characters, letters and numbers">
             <button class="btn btn-outline-secondary lhp-toggle-pass" type="button" data-target="par-pass" tabindex="-1"><i class="bi bi-eye"></i></button>
           </div>
           <div class="lhp-pass-strength mt-1" id="par-pass-strength" style="display:none">
