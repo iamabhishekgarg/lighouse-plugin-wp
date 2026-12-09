@@ -4355,6 +4355,25 @@
             toast("Some personal item recipients were cleared because a beneficiary was removed.", "warning");
           }
         }
+        // Same for Letters & Messages: a removed person must not stay as a recipient
+        var keptAll = savedChildren.map(function(c) { return (c.full_name || '').trim(); });
+        var dropGone = function (list) {
+          var changed = false;
+          var out = (list || []).map(function (row) {
+            var parts = String(row.recipient || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+            var kept = parts.filter(function (n) { return n === "Everyone" || n === "Other" || keptAll.indexOf(n) !== -1; });
+            if (kept.length === parts.length) return row;
+            changed = true;
+            return Object.assign({}, row, { recipient: kept.join(", ") });
+          });
+          return changed ? out : null;
+        };
+        var syncedLetters = dropGone(myData.letters);
+        if (syncedLetters) {
+          p.letters = JSON.stringify(syncedLetters);
+          p.lhp_recipients_cleared = 1;
+          toast("Some letter recipients were cleared because a beneficiary was removed.", "warning");
+        }
         break;
       case "access":
         if (lhpEmptyRowBlock("access-body")) return;

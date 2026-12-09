@@ -369,7 +369,7 @@ class LH_Record
           $content = trim($row['content'] ?? '');
           $hasData = $recip !== '' || $content !== '';
           if (!$hasData) continue;
-          if ($recip === '')
+          if ($recip === '' && empty($_POST['lhp_recipients_cleared']))
             wp_send_json_error('Please select a recipient for message row ' . ($i + 1) . '.');
           $clean = trim(strip_tags($content));
           if ($clean === '' || strlen($clean) < 3 || !preg_match('/[A-Za-z]/', $clean) ||
