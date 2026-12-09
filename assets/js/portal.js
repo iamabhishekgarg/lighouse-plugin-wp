@@ -1192,23 +1192,25 @@
         invite_token: $("#par-invite-token").val() || "",
       };
 
-      var regErrs = [];
-      var bad = function (sel, msg) { regErrs.push(msg); $(sel).addClass("is-invalid"); };
-      if (!d.full_name) bad("#par-name", "Full Name is required.");
+      var regErrs = [], missing = false;
+      var bad = function (sel, msg) { $(sel).addClass("is-invalid"); if (msg) regErrs.push(msg); else missing = true; };
+      if (!d.full_name) bad("#par-name");
       else if (!isName(d.full_name)) bad("#par-name", "Full Name must contain only letters.");
-      if (!d.email) bad("#par-email", "Email Address is required.");
+      if (!d.email) bad("#par-email");
       else if (!isEmail(d.email)) bad("#par-email", "Please enter a valid email.");
       if (d.phone && !/^\d{10}$/.test(d.phone)) bad("#par-phone", "Mobile Phone must be exactly 10 digits.");
-      if (!d.password) bad("#par-pass", "Password is required.");
+      if (!d.password) bad("#par-pass");
       else if (lhpPasswordProblem(d.password)) bad("#par-pass", lhpPasswordProblem(d.password));
-      if (!$("#par-pass2").val()) bad("#par-pass2", "Please repeat your password in Confirm Password.");
+      if (!$("#par-pass2").val()) bad("#par-pass2");
       else if (d.password !== $("#par-pass2").val()) bad("#par-pass2", "Passwords do not match.");
       if ($("#par-coowner-toggle").is(":checked")) {
         var coN = $("#coowner-name").val().trim(), coE = $("#coowner-email").val().trim();
-        if (!coN) bad("#coowner-name", "Co-owner full name is required.");
+        if (!coN) bad("#coowner-name");
         else if (!isName(coN)) bad("#coowner-name", "Co-owner name must contain only letters.");
-        if (!coE || !isEmail(coE)) bad("#coowner-email", "Please enter a valid co-owner email.");
+        if (!coE) bad("#coowner-email");
+        else if (!isEmail(coE)) bad("#coowner-email", "Please enter a valid co-owner email.");
       }
+      if (missing) regErrs.unshift("Please fill in all the required fields marked *.");
       if (regErrs.length) { showAlert("#par-alert", regErrs); $("#par-alert").closest("form,div").find(".is-invalid").first().focus(); return; }
 
       // Co-owner fields (only if toggle is on)
