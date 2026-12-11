@@ -24,6 +24,30 @@ class LH_Email
         return wp_mail($user->user_email, 'Please confirm your email', $msg, ['Content-Type: text/html; charset=UTF-8']);
     }
 
+    /**
+     * Send a plain-text style message as a formatted email with a clear button.
+     * The full text stays in the body, so every link is also written out below the button as a backup.
+     */
+    public static function send_html($to, $subject, $plain, $button_label, $button_url)
+    {
+        $esc = function ($t) {
+            $t = esc_html($t);
+            $t = preg_replace('/━+/u', '<hr style="border:0;border-top:1px solid #d1d5db;margin:6px 0">', $t);
+            return preg_replace('~(https?://[^\s<]+)~', '<a href="$1" style="color:#4f46e5">$1</a>', $t);
+        };
+        $plain = str_replace("\r\n", "\n", (string) $plain);
+        $parts = explode("\n\n", $plain, 2);
+        $head  = $esc($parts[0]);
+        $rest  = $esc($parts[1] ?? '');
+        $url   = esc_url($button_url);
+        $btn   = $url ? '<p style="margin:24px 0"><a href="' . $url . '" style="background:#4f46e5;color:#ffffff;text-decoration:none;padding:14px 28px;border-radius:8px;font-weight:bold;display:inline-block">' . esc_html($button_label) . '</a></p>'
+            . '<p style="font-size:14px;color:#6b7280">If the button does not work, copy this link into your browser:<br>' . esc_html($button_url) . '</p>' : '';
+        $html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:17px;line-height:1.6;color:#1f2937;max-width:600px">'
+            . '<div style="white-space:pre-line">' . $head . '</div>' . $btn
+            . '<div style="white-space:pre-line">' . $rest . '</div></div>';
+        return wp_mail($to, $subject, $html, ['Content-Type: text/html; charset=UTF-8']);
+    }
+
     public static function set_password_text($uid)
     {
         $hint = "To choose your password, click 'Forgot password' on the sign-in page.\r\n";
@@ -145,6 +169,7 @@ class LH_Email
     if ($subject_name) $message .= " for their Family Lighthouse record ({$subject_name})";
     $message .= ".\r\n\r\nWhat this means for you: {$priv_text}\r\n\r\n";
 
+    $magic_url = '';
     if ($has_primary) {
       $message .= "You already have an account on this system. Please sign in with your usual email and password:\r\n";
       $message .= "  Sign-in page: {$login_url}\r\n";
@@ -182,7 +207,7 @@ class LH_Email
     }
     $message .= "— Family Lighthouse";
 
-    wp_mail($email, $mail_subject, $message);
+    self::send_html($email, $mail_subject, $message, 'Open my Family Lighthouse', !empty($magic_url) ? $magic_url : $login_url);
     $notified[$email] = time();
     }
 

@@ -191,7 +191,7 @@ class LH_Keyholder
         $msg .= "No death certificate is needed. Please keep this email somewhere safe and do not share the key.\r\n";
         $msg .= "If you get a newer key email later, only the newest key works.\r\n\r\n";
         $msg .= "— Family Lighthouse";
-        wp_mail($kh['email'], "You are the Keyholder for {$owner}'s Family Lighthouse", $msg);
+        LH_Email::send_html($kh['email'], "You are the Keyholder for {$owner}'s Family Lighthouse", $msg, 'Open my Keyholder page', self::link($code));
 
         LH_Admin::log_activity('keyholder_key_sent', "Keyholder key sent to {$kh['email']} for record #{$post_id}.", $post_id);
         return true;
@@ -262,6 +262,7 @@ class LH_Keyholder
             $rec = get_user_meta($uid, '_flp_delegated_record_ids', true) ?: [];
             if (!in_array($post_id, $rec)) { $rec[] = $post_id; update_user_meta($uid, '_flp_delegated_record_ids', $rec); }
 
+            $btn_url = $login;
             $msg  = "Hello {$name},\r\n\r\n";
             $msg .= "{$by_name}, the Keyholder, has opened {$owner}'s Family Lighthouse for you.\r\n\r\n";
             $msg .= "As a beneficiary, you can now see the information, wishes, documents and messages left for the family.\r\n\r\n";
@@ -271,13 +272,14 @@ class LH_Keyholder
             } else {
                 // First entry: the link logs them in and they are asked to set up a password
                 if ($is_new || !get_user_meta($uid, '_flp_password_chosen', true)) update_user_meta($uid, '_flp_needs_password', 1);
-                $msg .= "Click here to enter the Family Lighthouse (link works for 7 days):\r\n" . LH_Email::generate_magic_link($uid, $login, 7 * 24) . "\r\n\r\n";
+                $btn_url = LH_Email::generate_magic_link($uid, $login, 7 * 24);
+                $msg .= "Click here to enter the Family Lighthouse (link works for 7 days):\r\n" . $btn_url . "\r\n\r\n";
                 $msg .= "The first time you enter, you will be asked to set up a password. ";
                 $msg .= "After that, log in at {$login} with this email ({$email}) and your password.\r\n";
                 $msg .= "If the link has expired, use \"Forgot password\" on the login page.\r\n\r\n";
             }
             $msg .= "— Family Lighthouse";
-            if (wp_mail($email, "You are invited into {$owner}'s Family Lighthouse", $msg)) $notified++;
+            if (LH_Email::send_html($email, "You are invited into {$owner}'s Family Lighthouse", $msg, 'Open the Family Lighthouse', $btn_url)) $notified++;
         }
         unset($p);
         update_post_meta($post_id, '_flp_access_people', $people);
@@ -291,7 +293,7 @@ class LH_Keyholder
             $m .= "{$notified} beneficiar" . ($notified === 1 ? 'y was' : 'ies were') . " emailed.\r\n\r\n";
             $m .= "If this was a mistake, log in and press \"Lock again\" in \"Who can open your Lighthouse after you pass away\":\r\n{$login}\r\n\r\n";
             $m .= "— Family Lighthouse";
-            wp_mail($o->user_email, 'Your Family Lighthouse was opened by the Keyholder', $m);
+            LH_Email::send_html($o->user_email, 'Your Family Lighthouse was opened by the Keyholder', $m, 'Open my Family Lighthouse', $login);
         }
 
         LH_Admin::log_activity('lighthouse_unlocked', "Family Lighthouse activated by {$by_name} — {$notified} beneficiaries emailed.", $post_id, $by_uid);

@@ -4,12 +4,16 @@ Tags: estate planner, lighthouse, family portal, will, legacy
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.12.41
+Stable tag: 1.12.42
 License: GPLv2 or later
 
 Role-based frontend portal for Estate Planners and families.
 
 == Changelog ==
+
+= 1.12.42 - 2026-12-11 =
+* Sections below Steps 1, 2 and 3 stay locked until all three steps are done, even if they already hold information (nothing is deleted)
+* Keyholder key, "given access", "invited into" and "opened by the Keyholder" emails are now formatted with a clear button, and the plain link is kept below it
 
 = 1.12.41 - 2026-12-11 =
 * Letters & Messages: "Add files" now puts the files in the row you clicked, even when two rows have the same recipient or none

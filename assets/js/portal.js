@@ -3056,8 +3056,8 @@
     var nextIdx = readOnly ? -1 : steps.findIndex(function (def) { return !secPreview(def.key, data); });
     var stepsHtml = steps.map(function (def, i) { return stepCard(def, data, i + 1, false, readOnly, i === nextIdx); }).join("");
     var restHtml = rest.map(function (def) {
-      // A section that already has something in it is never locked, so nobody loses sight of their data
-      var locked = !readOnly && !stepsDone && !secPreview(def.key, data);
+      // Steps 1, 2 and 3 come first: until all three are done every other section stays locked, filled or not (nothing is deleted)
+      var locked = !readOnly && !stepsDone;
       return stepCard(def, data, 0, locked, readOnly);
     }).join("");
     var restNote = (readOnly || stepsDone) ? "" : '<p class="lhp-rest-note"><i class="bi bi-lock-fill me-1"></i>These open after you finish Steps 1, 2 and 3.</p>';
