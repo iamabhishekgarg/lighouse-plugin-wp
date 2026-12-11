@@ -230,7 +230,7 @@ class LH_Auth {
         }
         if ( in_array($slug,$delegated_pages) ) {
             if ( !is_user_logged_in() ) { wp_safe_redirect(lhp_page_url('login')); exit; }
-            if ( $role === 'lighthouse_parent' ) return; // owners can view Lighthouses shared with them
+            if ( $role === 'lighthouse_parent' ) return; // owners can view Family Lighthouses shared with them
             if ( $role !== 'lighthouse_delegated' && $role !== 'administrator' ) { wp_safe_redirect(lhp_page_url('login')); exit; }
             return;
         }
@@ -303,7 +303,7 @@ class LH_Auth {
         if ( $role === 'lighthouse_parent'   && ( $owner === $user_id || $owner2_id === $user_id ) ) return true;
 
         // Shared (view-only) access — delegated users, and owners of their own
-        // Lighthouse who were also added as a beneficiary on someone else's
+        // Family Lighthouse who were also added as a beneficiary on someone else's
         if ( in_array( $role, ['lighthouse_delegated','lighthouse_parent'], true ) ) {
             $delegated = get_post_meta($post_id,'_flp_delegated_users',true) ?: [];
             foreach ( $delegated as $d ) {
@@ -327,7 +327,7 @@ class LH_Auth {
                 $status = $p['status']    ?? 'pending';
 
                 if ( $priv === 'view_after_death' ) {
-                    // Opens when the Keyholder activates the Lighthouse (no death certificate).
+                    // Opens when the Keyholder activates the Family Lighthouse (no death certificate).
                     // Older records approved through the death-certificate review still work.
                     if ( LH_Keyholder::is_unlocked($post_id) ) return true;
                     return $status === 'active' && !empty($p['death_doc_id']);

@@ -525,7 +525,7 @@ class LH_Access
     ]);
     }
 
-    /** Number of other people's Lighthouses this user was added to (any privilege except "no access"). */
+    /** Number of other people's Family Lighthouses this user was added to (any privilege except "no access"). */
     static function shared_record_count($uid, $include_kh = true)
     {
     $user = get_userdata($uid);

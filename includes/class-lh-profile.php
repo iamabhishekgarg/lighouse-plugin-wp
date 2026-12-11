@@ -403,7 +403,7 @@ class LH_Profile
             unset($row);
             if ($changed) update_post_meta($rid, $mk, $rows);
         }
-        // The Lighthouse carries the owner's name: show the remaining owner.
+        // The Family Lighthouse carries the owner's name: show the remaining owner.
         $subject = get_post_meta($rid, '_flp_subject', true);
         if (is_array($subject) && $old && $co && strcasecmp(trim($subject['full_name'] ?? ''), trim($old->display_name)) === 0) {
             $subject['full_name'] = $co->display_name;
@@ -442,7 +442,7 @@ class LH_Profile
         }
 
         // Records this user is the primary owner of:
-        // - with a co-owner: the Lighthouse stays and is handed to the co-owner. Beneficiaries, access
+        // - with a co-owner: the Family Lighthouse stays and is handed to the co-owner. Beneficiaries, access
         //   people, the Keyholder and everything else stay as they are. Only the leaving owner's own
         //   End of Life Preferences are removed.
         // - without a co-owner: the record and its uploaded files are permanently deleted.
@@ -526,7 +526,7 @@ class LH_Profile
 
         require_once ABSPATH . 'wp-admin/includes/user.php';
 
-        // Detach the user from every household (co-owner removal, purge of their own Lighthouse)
+        // Detach the user from every household (co-owner removal, purge of their own Family Lighthouse)
         $detached    = self::detach_user_from_records($target_id, $target_name);
         $o2_ids      = $detached['o2_ids'];
         $co_removed  = $detached['co_removed'];
@@ -536,7 +536,7 @@ class LH_Profile
         $reassign = !empty($admin_id) ? (int) $admin_id[0] : 0;
         wp_delete_user($target_id, $reassign);
 
-        // Let the co-owner know the shared Lighthouse is gone
+        // Let the co-owner know the shared Family Lighthouse is gone
         self::notify_co_owner_removed($co_removed, $target_name);
 
         LH_Admin::log_activity('user_deleted', "Profile deleted: {$target_name} (ID {$target_id})" . ($is_self ? ' [self]' : ' by ' . wp_get_current_user()->display_name));
@@ -651,7 +651,7 @@ class LH_Profile
     return $owner2_id && !get_userdata($owner2_id);
     }
 
-    /** When an account is deleted, take it off every Lighthouse it co-owned. */
+    /** When an account is deleted, take it off every Family Lighthouse it co-owned. */
     public static function on_deleted_user($uid)
     {
     $ids = get_posts(['post_type' => 'lh_record', 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids',

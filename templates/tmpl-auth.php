@@ -423,7 +423,7 @@ $lhp_planner_signup = lhp_planner_signup_enabled();
               <span class="input-group-text"><i class="bi bi-envelope"></i></span>
               <input type="email" class="form-control" id="coowner-email" placeholder="spouse@email.com">
             </div>
-            <div class="form-text text-muted"><i class="bi bi-send me-1"></i>They'll receive an email invitation to join your Lighthouse.</div>
+            <div class="form-text text-muted"><i class="bi bi-send me-1"></i>They'll receive an email invitation to join your Family Lighthouse.</div>
           </div>
         </div>
       </div>
@@ -431,7 +431,7 @@ $lhp_planner_signup = lhp_planner_signup_enabled();
       <div class="d-grid mt-4">
         <button class="btn lhp-btn-primary-solid btn-lg" id="lhp-reg-submit" type="button">
           <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm"></span></span>
-          <span class="btn-label"><i class="bi bi-check-circle me-2"></i>Create My Lighthouse</span>
+          <span class="btn-label"><i class="bi bi-check-circle me-2"></i>Create My Family Lighthouse</span>
         </button>
       </div>
     </div>

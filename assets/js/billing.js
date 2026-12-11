@@ -75,13 +75,13 @@
       go = "Resume plan";
     } else if (m === "renew") {
       title = "Renew plan";
-      body = cardsHtml(true) + summary("<strong>" + esc(data.amount) + "</strong> is charged today and your Lighthouse can be edited again straight away. Next payment in one " + esc(data.per) + ".");
+      body = cardsHtml(true) + summary("<strong>" + esc(data.amount) + "</strong> is charged today and your Family Lighthouse can be edited again straight away. Next payment in one " + esc(data.per) + ".");
       go = "Pay " + data.amount + " and renew";
     } else if (m === "cancel") {
       title = "Cancel plan"; danger = true;
       body = '<ul class="lhp-ms-points"><li><i class="bi bi-check2"></i>No more payments will be taken.</li>' +
         '<li><i class="bi bi-check2"></i>You keep full access until <strong>' + esc(data.next || "the end of the period you paid for") + "</strong>.</li>" +
-        '<li><i class="bi bi-check2"></i>After that your Lighthouse becomes read-only until you resume. Nothing is deleted.</li></ul>';
+        '<li><i class="bi bi-check2"></i>After that your Family Lighthouse becomes read-only until you resume. Nothing is deleted.</li></ul>';
       go = "Yes, cancel plan";
     } else if (m === "addcard") {
       title = "Add card";

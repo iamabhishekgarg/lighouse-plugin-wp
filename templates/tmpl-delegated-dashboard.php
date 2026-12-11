@@ -6,7 +6,7 @@ $first_name = get_user_meta($user->ID,'first_name',true) ?: explode(' ',trim($us
 $lhp_invited_by    = esc_js( get_user_meta($user->ID,'_flp_invited_by_name',true) ?: '' );
 $lhp_needs_pass    = (int) get_user_meta($user->ID,'_flp_needs_password',true);
 $lhp_is_new_invite = isset($_GET['lhp_new_invite']) ? 1 : 0;
-// Keyholder: holds the key to someone else's Lighthouse (can only unlock it)
+// Keyholder: holds the key to someone else's Family Lighthouse (can only unlock it)
 $lhp_kh_n     = count(array_filter(LH_Keyholder::records_for($user->ID), function ($rid) use ($user) {
   return (int) get_post_meta($rid, '_flp_owner_id', true) !== $user->ID && (int) get_post_meta($rid, '_flp_owner2_id', true) !== $user->ID;
 }));
@@ -49,7 +49,7 @@ else                                                        $lhp_start = $lhp_kh
       <a href="#" class="lhp-nav-item<?php echo $lhp_start === 'shared' ? ' active' : ''; ?>" data-view="shared"><i class="bi bi-folder-symlink-fill"></i><span>Shared Family Lighthouses</span></a>
       <?php endif; ?>
       <?php if (in_array('lighthouse_parent', (array) wp_get_current_user()->roles, true)) : ?>
-        <a href="<?php echo esc_url(home_url('/dashboard/')); ?>" class="lhp-nav-item"><i class="bi bi-house-heart-fill"></i><span>Back to my Lighthouse</span></a>
+        <a href="<?php echo esc_url(home_url('/dashboard/')); ?>" class="lhp-nav-item"><i class="bi bi-house-heart-fill"></i><span>Back to my Family Lighthouse</span></a>
       <?php else : ?>
       <a href="#" class="lhp-nav-item" data-view="del-profile"><i class="bi bi-person-circle"></i><span>My Profile</span></a>
       <?php endif; ?>

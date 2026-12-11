@@ -200,7 +200,7 @@ class LH_Keyholder
     /* ── Activation ──────────────────────────────────────── */
 
     /**
-     * Open the Lighthouse for every beneficiary allowed to see it after the owner passes
+     * Open the Family Lighthouse for every beneficiary allowed to see it after the owner passes
      * (privilege "view after I pass away", or a beneficiary with no access row yet).
      * Returns the number of beneficiaries emailed.
      */
@@ -309,7 +309,7 @@ class LH_Keyholder
             if ($no_access_names) $why[] = implode(', ', $no_access_names) . ' ' . (count($no_access_names) === 1 ? 'is' : 'are') . ' set to "Do Not Grant Access" and was not invited.';
             if ($why) $m .= implode("\r\n", $why) . "\r\n";
             $m .= "\r\n";
-            $m .= "If this was a mistake, log in and press \"Lock again\" in \"Who can open your Lighthouse after you pass away\":\r\n{$login}\r\n\r\n";
+            $m .= "If this was a mistake, log in and press \"Lock again\" in \"Who can open your Family Lighthouse after you pass away\":\r\n{$login}\r\n\r\n";
             $m .= "— Family Lighthouse";
             LH_Email::send_html($o->user_email, 'Your Family Lighthouse was opened by the Keyholder', $m, 'Open my Family Lighthouse', $login);
         }
@@ -376,7 +376,7 @@ class LH_Keyholder
         wp_send_json_success(['notified' => $n]);
     }
 
-    /** Records where this user is the current keyholder (other people's Lighthouses only). */
+    /** Records where this user is the current keyholder (other people's Family Lighthouses only). */
     static function records_for($uid)
     {
         $u = get_userdata($uid);
@@ -443,7 +443,7 @@ class LH_Keyholder
     static function dashboard_url($user)
     {
         $roles = (array) $user->roles;
-        // Owners see other people's Lighthouses on the shared page too
+        // Owners see other people's Family Lighthouses on the shared page too
         if (in_array('lighthouse_parent', $roles, true) || in_array('lighthouse_delegated', $roles, true)) return home_url('/delegated-dashboard/');
         return lhp_page_url('login');
     }

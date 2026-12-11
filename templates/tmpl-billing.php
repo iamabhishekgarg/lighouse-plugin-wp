@@ -23,7 +23,7 @@ if (!isset($sv[$own_step])) $own_step = '';
 $done_msgs = [
     'switched' => 'Your plan has been switched. The new price applies from your next payment date.',
     'resumed'  => 'Your plan is active again. Nothing was charged today.',
-    'renewed'  => 'Payment received. Your plan is active again and you can edit your Lighthouse.',
+    'renewed'  => 'Payment received. Your plan is active again and you can edit your Family Lighthouse.',
 ];
 $err_msgs = [
     'card_declined' => 'Your saved card was declined, so nothing changed. Try again with a different card.',
@@ -130,7 +130,7 @@ $ms_js = $popup ? [
           <li><i class="bi bi-check2"></i>Next payment: <strong><?php echo esc_html(LH_Membership::format_date($ms['expires']) . ' · ' . $plain($amount)); ?></strong>.</li>
         <?php else : ?>
           <li><i class="bi bi-check2"></i><strong><?php echo esc_html($plain($amount)); ?></strong> is charged today.</li>
-          <li><i class="bi bi-check2"></i>Your Lighthouse can be edited again straight away.</li>
+          <li><i class="bi bi-check2"></i>Your Family Lighthouse can be edited again straight away.</li>
           <li><i class="bi bi-check2"></i>Next payment in one <?php echo esc_html($per); ?>. You can cancel any time.</li>
         <?php endif; ?>
       </ul>
@@ -165,7 +165,7 @@ $ms_js = $popup ? [
         <ul class="lhp-ms-points">
           <li><i class="bi bi-check2"></i>No more payments will be taken.</li>
           <li><i class="bi bi-check2"></i>You keep full access until <strong><?php echo esc_html(LH_Membership::format_date($ms['next_payment']) ?: 'the end of the period you paid for'); ?></strong>.</li>
-          <li><i class="bi bi-check2"></i>After that your Lighthouse becomes read-only until you renew. Nothing is deleted.</li>
+          <li><i class="bi bi-check2"></i>After that your Family Lighthouse becomes read-only until you renew. Nothing is deleted.</li>
         </ul>
       <?php elseif ($action === 'update_payment_method') : ?>
         <p class="text-muted small mb-3">Enter the new card below. It replaces <?php echo esc_html($card_line ?: 'your saved card'); ?> for every payment from now on. Card details go straight to Stripe and are never stored on this website.</p>
@@ -188,7 +188,7 @@ $ms_js = $popup ? [
         </div>
 
         <?php if ($ms['state'] === 'ended') : ?>
-          <div class="lhp-ms-callout lhp-ms-callout-bad"><i class="bi bi-lock-fill"></i><span>Your Lighthouse is read-only. Renew to make changes again. Nothing has been deleted.</span></div>
+          <div class="lhp-ms-callout lhp-ms-callout-bad"><i class="bi bi-lock-fill"></i><span>Your Family Lighthouse is read-only. Renew to make changes again. Nothing has been deleted.</span></div>
         <?php elseif ($ms['state'] === 'canceled') : ?>
           <div class="lhp-ms-callout"><i class="bi bi-info-circle-fill"></i><span>No more payments will be taken. Resume any time before this date to keep your plan.</span></div>
         <?php endif; ?>

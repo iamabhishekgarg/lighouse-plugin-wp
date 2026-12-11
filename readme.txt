@@ -1,15 +1,18 @@
-=== family Lighthouse Portal ===
+=== Family Lighthouse Portal ===
 Contributors: iamabhishekgarg
 Tags: estate planner, lighthouse, family portal, will, legacy
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.12.43
+Stable tag: 1.12.44
 License: GPLv2 or later
 
 Role-based frontend portal for Estate Planners and families.
 
 == Changelog ==
+
+= 1.12.44 - 2026-12-11 =
+* Name: every screen, email, button and message now says "Family Lighthouse" instead of just "Lighthouse"; plugin name is Family Lighthouse Portal
 
 = 1.12.43 - 2026-12-11 =
 * Owner dashboard shows a notice with "Lock again" when the Keyholder has opened the Family Lighthouse
@@ -33,7 +36,7 @@ Role-based frontend portal for Estate Planners and families.
 * Bank Accounts, Life Insurance and Personal Items name every missing field
 * "Who can see what?" now includes Keyholder and Do Not Grant Access
 * A+ / A++ text size also applies to the left menu and support bar
-* Step 3 (Keyholder) pop-up restyled like the other pop-ups; wording: "Lighthouse" capitalised, "Tap" changed to "Click"
+* Step 3 (Keyholder) pop-up restyled like the other pop-ups; wording: "Family Lighthouse" capitalised, "Tap" changed to "Click"
 * Single clean red outline on invalid inputs
 
 = 1.12.39 - 2026-12-09 =
@@ -46,10 +49,10 @@ Role-based frontend portal for Estate Planners and families.
 * Saved social media passwords are not sent with the record; fetched only when Show is pressed
 
 = 1.12.36 - 2026-12-04 =
-* Delete-account text matches co-owner handover; support footer on every Lighthouse email
+* Delete-account text matches co-owner handover; support footer on every Family Lighthouse email
 
 = 1.12.35 - 2026-12-04 =
-* Keyholder-only access steps, one-open FAQ, reminders list, co-owner keeps the Lighthouse when the owner deletes their account, Keyholder can create their own Lighthouse
+* Keyholder-only access steps, one-open FAQ, reminders list, co-owner keeps the Family Lighthouse when the owner deletes their account, Keyholder can create their own Family Lighthouse
 
 = 1.12.34 - 2026-12-03 =
 * Client doc fixes: Step 3 title, reset email and security-check fix, From name, Keyholder/Shared routing, unlock dialog, larger Shared page text, simpler emails with support number
@@ -64,7 +67,7 @@ Role-based frontend portal for Estate Planners and families.
 * Owner memberships with Paid Member Subscriptions: plans, Billing tab, read-only when ended
 * Keyholder replaces the death certificate; Keyholder dashboard unlock-only and view-only for beneficiaries
 * "Start here" steps (Beneficiaries, Access after you pass away, Access Privileges); optional Social Media passwords box
-* Beneficiary email/phone optional; view-only beneficiaries cannot change a Lighthouse
+* Beneficiary email/phone optional; view-only beneficiaries cannot change a Family Lighthouse
 * Security and data-safety fixes: passwords, admin delete, staging gate, save lock
 
 = 1.9.6 to 1.9.8 - 2026-10-20 to 2026-10-29 =
@@ -165,7 +168,7 @@ Role-based frontend portal for Estate Planners and families.
 * Added: Serialized file uploads — processes files one at a time (no race conditions)
 * Added: "Other" recipient in documents converts to text input with name entry
 * Changed: Burial section — Owner 1 and Owner 2 now have separate preference/requests/funeral home panels
-* Changed: Parent dashboard — removed "New Lighthouse" button + create-record modal (one-Lighthouse enforcement)
+* Changed: Parent dashboard — removed "New Family Lighthouse" button + create-record modal (one-Family Lighthouse enforcement)
 * Changed: Invite page — theme header/footer hidden for clean white-label appearance
 * Changed: Logo container — fixed aspect-ratio for consistent rendering
 * Removed: Owner detail cards from Bank Accounts section
@@ -185,6 +188,6 @@ Role-based frontend portal for Estate Planners and families.
 * Added: Owner 2 as real WP co-owner login flow
 * Added: Dynamic owner labels for bank/life insurance selects
 * Added: Burial and Letters ownership fields
-* Added: One-Lighthouse-per-user enforcement
+* Added: One-Family Lighthouse-per-user enforcement
 * Added: Invite registration via /lhp-invite/{token} route
 * Fixed: Various UI bugs and label renames (Attorney→Estate Planner)

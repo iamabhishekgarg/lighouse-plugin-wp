@@ -26,7 +26,7 @@ class LH_Membership
 
     static function init()
     {
-        if (!get_role(self::ROLE)) add_role(self::ROLE, 'Lighthouse Member', ['read' => true]);
+        if (!get_role(self::ROLE)) add_role(self::ROLE, 'Family Lighthouse Member', ['read' => true]);
         add_action('admin_init', [__CLASS__, 'install']);
         if (!self::available()) return;
         foreach (self::WRITE_ACTIONS as $a) add_action("wp_ajax_{$a}", [__CLASS__, 'guard'], 1);
@@ -371,8 +371,8 @@ class LH_Membership
     }
 
     /**
-     * Stop a user's Lighthouse plans so they are not charged again (used when the
-     * Lighthouse they were paying for is deleted). PMS renews from its own scheduler,
+     * Stop a user's Family Lighthouse plans so they are not charged again (used when the
+     * Family Lighthouse they were paying for is deleted). PMS renews from its own scheduler,
      * so marking the subscription cancelled is enough to stop future payments.
      */
     static function cancel_user_plans($uid)

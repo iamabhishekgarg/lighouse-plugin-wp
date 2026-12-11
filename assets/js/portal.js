@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-  famly Lighthouse Portal — portal.js  v1.2
+  Family Lighthouse Portal — portal.js  v1.2
    Single IIFE — jQuery noConflict safe
 ═══════════════════════════════════════════════════════════ */
 (function ($) {
@@ -1938,7 +1938,7 @@
   }
 
   function renderPendingAccessPanel(accessPeople, recordId) {
-    // Death-certificate review is no longer used: the Keyholder opens the Lighthouse
+    // Death-certificate review is no longer used: the Keyholder opens the Family Lighthouse
     $("#ms-3-pending-panel").hide().html('');
     return;
     var pending = accessPeople.filter(function(p) {
@@ -2918,7 +2918,7 @@
 
   var sectionDefs = [
     { key: "children", icon: "bi-people", title: "Beneficiaries" },
-    { key: "unlock", icon: "bi-key-fill", title: "Who can open your Lighthouse after you pass away" },
+    { key: "unlock", icon: "bi-key-fill", title: "Who can open your Family Lighthouse after you pass away" },
     { key: "access", icon: "bi-shield-lock", title: "Access Privileges" },
     { key: "personal_items", icon: "bi-gift", title: "Personal Items" },
     { key: "burial", icon: "bi-flower2", title: "End of Life Preferences" },
@@ -3008,7 +3008,7 @@
   var cardTaglines = {
     children: "Who will receive your things",
     unlock: "Who may open it when you are gone",
-    access: "Who may open your Lighthouse now",
+    access: "Who may open your Family Lighthouse now",
     personal_items: "Rings, keepsakes and heirlooms",
     burial: "Your wishes for your final care",
     bank_accounts: "Where your money is kept",
@@ -5570,7 +5570,7 @@
     return (
       section("bi-people", "Beneficiaries", "#0891b2", childrenBlock) +
       section("bi-shield-lock", "Access Privileges", "#7c3aed", accessBlock) +
-      section("bi-key-fill", "Who can open your Lighthouse after you pass away", "#6d28d9", unlockBlock) +
+      section("bi-key-fill", "Who can open your Family Lighthouse after you pass away", "#6d28d9", unlockBlock) +
       section("bi-gift", "Personal Items", "#db2777", personalBlock) +
       section("bi-flower2", "End of Life Preferences", "#059669", burialBlock) +
       section("bi-bank", "Bank Accounts", "#d97706", bankBlock) +
@@ -7384,7 +7384,7 @@
         $("#lhp-del-profile-detail").text(hasCo
           ? "Your login and your own End of Life Preferences are removed. Your Family Lighthouse stays with your co-owner, and everything in it (beneficiaries, access and your Keyholder) stays as it is. You cannot undo this."
           : "You are the only owner, so your Family Lighthouse and every file uploaded to it are permanently deleted, together with your plan. You cannot undo this. " +
-            "(If you are the co-owner of someone else's Lighthouse, only your login and your End of Life Preferences are removed.)"
+            "(If you are the co-owner of someone else's Family Lighthouse, only your login and your End of Life Preferences are removed.)"
         );
         showModal("lhp-confirm-del-profile-modal");
       });
@@ -7687,7 +7687,7 @@
   }, 400);
   $(cselScan);
 
-  /* Remove the Keyholder: clears "Who can open your Lighthouse after you pass away"; the old key stops working */
+  /* Remove the Keyholder: clears "Who can open your Family Lighthouse after you pass away"; the old key stops working */
   $(document).on("click", ".lhp-kh-remove", function () {
     var recordId = parseInt($("#lhp-my-record-id").val()) || 0;
     if (!recordId) return;
