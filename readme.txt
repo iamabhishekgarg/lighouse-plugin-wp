@@ -4,12 +4,16 @@ Tags: estate planner, lighthouse, family portal, will, legacy
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.12.44
+Stable tag: 1.12.45
 License: GPLv2 or later
 
 Role-based frontend portal for Estate Planners and families.
 
 == Changelog ==
+
+= 1.12.45 - 2026-12-11 =
+* Dashboard notice after the Keyholder unlocks: "Your Keyholder opened your Family Lighthouse on Dec 10, 2026" with a Lock again button (dates shown as Dec 10, 2026)
+* "Who can see what?": access privilege rows are together, Do Not Grant Access above Keyholder
 
 = 1.12.44 - 2026-12-11 =
 * Name: every screen, email, button and message now says "Family Lighthouse" instead of just "Lighthouse"; plugin name is Family Lighthouse Portal

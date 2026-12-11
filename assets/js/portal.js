@@ -2984,6 +2984,14 @@
   var startHereKeys = ["children", "access", "unlock"];
 
   // Progress = share of sections that have at least one entry filled in
+  // "2026-12-10 14:03:00" -> "Dec 10, 2026"
+  function lhpNiceDate(d) {
+    var m = String(d || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return String(d || "");
+    var mo = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][parseInt(m[2], 10) - 1];
+    return mo + " " + parseInt(m[3], 10) + ", " + m[1];
+  }
+
   function renderProgress(data) {
     var filled = sectionDefs.filter(function (def) { return !!secPreview(def.key, data); }).length;
     var total = sectionDefs.length;
@@ -2993,8 +3001,7 @@
       : "Keep going. You can add more to any section at any time.";
     var khx = data.keyholder || {};
     var openedBanner = (khx.unlocked_at && !lhpReadOnly()) ? '<div class="alert alert-success d-flex flex-wrap align-items-center gap-2 py-2 mb-3 lhp-kh-opened-banner">' +
-      '<div class="flex-grow-1"><i class="bi bi-unlock-fill me-1"></i><strong>Your Keyholder opened your Family Lighthouse</strong>' +
-      (khx.unlocked_by ? ' (' + esc(khx.unlocked_by) + ')' : '') + ' on ' + esc(String(khx.unlocked_at).split(' ')[0]) + '. Your beneficiaries can now see it.</div>' +
+      '<div class="flex-grow-1"><i class="bi bi-unlock-fill me-1"></i><strong>Your Keyholder' + (khx.unlocked_by ? ' (' + esc(khx.unlocked_by) + ')' : '') + ' opened your Family Lighthouse on ' + esc(lhpNiceDate(khx.unlocked_at)) + '.</strong> Your beneficiaries can now see it.</div>' +
       '<button type="button" class="btn btn-sm btn-outline-danger lhp-kh-relock" data-rid="' + esc(String(data.id || '')) + '"><i class="bi bi-lock-fill me-1"></i>Lock again</button></div>' : '';
     return openedBanner + '<div class="lhp-progress" role="group" aria-label="How much of your Family Lighthouse is filled in">' +
       '<div class="lhp-progress-head"><span class="lhp-progress-title">Your progress</span>' +
@@ -3738,7 +3745,7 @@
         if (kh.unlocked_at) {
           khStatus = '<div class="alert alert-success d-flex flex-wrap align-items-center gap-2 py-2 mb-3">' +
             '<div class="flex-grow-1"><i class="bi bi-unlock-fill me-1"></i><strong>Opened</strong> by ' + esc(kh.unlocked_by || 'the Keyholder') +
-            ' on ' + esc(String(kh.unlocked_at).split(' ')[0]) + '. Your beneficiaries can see your Family Lighthouse.</div>' +
+            ' on ' + esc(lhpNiceDate(kh.unlocked_at)) + '. Your beneficiaries can see your Family Lighthouse.</div>' +
             '<button type="button" class="btn btn-sm btn-outline-danger lhp-kh-relock" data-rid="' + esc(String(data.id || '')) + '"><i class="bi bi-lock-fill me-1"></i>Lock again</button></div>';
         } else if (kh.key_sent_to) {
           khStatus = '<div class="alert alert-info d-flex flex-wrap align-items-center gap-2 py-2 mb-3">' +

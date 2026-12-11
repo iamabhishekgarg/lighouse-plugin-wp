@@ -295,8 +295,8 @@ if ($planner_id) {
               <tr><td class="fw-semibold">Co-owner</td><td>Everything in your Family Lighthouse. Has their own login and can edit.</td><td>As soon as they accept your invite</td></tr>
               <tr><td class="fw-semibold">Person set to &ldquo;view at any time&rdquo;</td><td>Your Family Lighthouse, view only.</td><td>As soon as you add them in Access Privileges</td></tr>
               <tr><td class="fw-semibold">Person set to &ldquo;view after I have passed away&rdquo;</td><td>Your Family Lighthouse, view only.</td><td>Only after your Keyholder unlocks access</td></tr>
-              <tr><td class="fw-semibold">Keyholder</td><td>No details of your Family Lighthouse. Their only job is to open it for your beneficiaries by pressing &ldquo;Unlock&rdquo; when the time comes. No death certificate is needed.</td><td>Only to unlock it, and only when the time comes</td></tr>
               <tr><td class="fw-semibold">Person set to &ldquo;Do Not Grant Access&rdquo;</td><td>Nothing. They stay in your Beneficiaries list, so you can still leave them gifts and messages, but they cannot open your Family Lighthouse.</td><td>Never</td></tr>
+              <tr><td class="fw-semibold">Keyholder</td><td>No details of your Family Lighthouse. Their only job is to open it for your beneficiaries by pressing &ldquo;Unlock&rdquo; when the time comes. No death certificate is needed.</td><td>Only to unlock it, and only when the time comes</td></tr>
               <tr><td class="fw-semibold">Everyone else</td><td>Nothing.</td><td>Never</td></tr>
             </tbody>
           </table>
