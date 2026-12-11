@@ -4,12 +4,15 @@ Tags: estate planner, lighthouse, family portal, will, legacy
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.12.49
+Stable tag: 1.12.50
 License: GPLv2 or later
 
 Role-based frontend portal for Estate Planners and families.
 
 == Changelog ==
+
+= 1.12.50 - 2026-12-11 =
+* Step 3 (Keyholder) pop-up: column labels in capitals with icons and (?) help marks, same as the other pop-ups
 
 = 1.12.49 - 2026-12-11 =
 * Documents & Photos: a file with no person picked is now shown to every beneficiary who can view; a file for one person is shown only to that person

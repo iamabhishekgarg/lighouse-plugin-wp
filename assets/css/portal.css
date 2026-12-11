@@ -4899,7 +4899,8 @@ html.lhp-ts-2 .lhp-sidebar-user, html.lhp-ts-2 .lhp-sidebar-nav, html.lhp-ts-2 .
 .lhp-verify-banner { border-color: #c7d2fe; background: #eef2ff; }
 .lhp-verify-banner > i { color: #4f46e5; }
 /* v1.12.40: Step 3 form matches the other section forms (capital labels with icons, grey example) */
-.lhp-kh-label { font-size: 13px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: #1f2a5a; }
+.lhp-root label.lhp-kh-label { font-size: 13px !important; font-weight: 700; letter-spacing: .03em; text-transform: uppercase !important; color: #1f2a5a !important; }
+.lhp-kh-label .lhp-help { text-transform: none; letter-spacing: 0; }
 .lhp-kh-label .lhp-th-icon { margin-right: 6px; }
 .lhp-kh-example { background: #f3f4f9; border-bottom: 2px dashed #c4c9da; color: #6b7280; padding: 10px 12px; margin-bottom: 14px; font-size: 14px; border-radius: 6px 6px 0 0; }
 

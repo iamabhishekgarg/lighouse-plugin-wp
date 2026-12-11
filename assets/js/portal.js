@@ -3208,6 +3208,7 @@
   $(document).on("click", "#section-modal-body .lhp-help", function (e) {
     e.preventDefault();
     var $btn = $(this);
+    if ($btn.hasClass("lhp-kh-q")) return;   // Step 3 has its own help box (below)
     var label = $btn.data("label");
     var $wrap = $btn.closest(".lhp-repeater");
     var $box = $wrap.prev(".lhp-field-help");
@@ -3217,6 +3218,25 @@
     if (isOpen) return;
     $btn.attr("aria-expanded", "true");
     $('<div class="lhp-field-help" role="status"><i class="bi bi-info-circle-fill me-2"></i><strong>' + esc(label) + ':</strong> ' + esc(fieldHelp[label] || "") + '</div>').insertBefore($wrap);
+  });
+  // Step 3 (Keyholder): the same (?) help marks as the other pop-ups
+  var khHelp = {
+    "Email": "The email address the key is sent to. For example: mary@email.com.",
+    "Full Name": "The Keyholder's full name, as you know them. For example: Mary Ann Smith.",
+    "Role / Relationship": "Optional. How this person is connected to you. For example: Sibling or Estate Attorney.",
+    "Phone": "Optional. A number your family could use to reach the Keyholder."
+  };
+  function khHelpMark(label) {
+    return ' <button type="button" class="lhp-help lhp-kh-q" aria-label="What goes in ' + esc(label) + '?" aria-expanded="false" data-label="' + esc(label) + '" title="' + esc(khHelp[label] || "") + '"><i class="bi bi-question-circle"></i></button>';
+  }
+  $(document).on("click", "#section-modal-body .lhp-kh-q", function (e) {
+    e.preventDefault();
+    var $btn = $(this), label = $btn.data("label"), isOpen = $btn.attr("aria-expanded") === "true";
+    $("#section-modal-body .lhp-kh-q").attr("aria-expanded", "false");
+    $("#section-modal-body .lhp-field-help").remove();
+    if (isOpen) return;
+    $btn.attr("aria-expanded", "true");
+    $('<div class="lhp-field-help mt-2" role="status"><i class="bi bi-info-circle-fill me-2"></i><strong>' + esc(label) + ':</strong> ' + esc(khHelp[label] || "") + '</div>').insertAfter($btn.closest("label"));
   });
   // Rows added later get the relationship list too
   $(document).on("focusin", '#section-modal-body input[data-field="relationship"]', function () {
@@ -3786,19 +3806,19 @@
           '</div>' +
           '<div id="unlock-benef-panel"' + (unlockType === 'custom' ? ' style="display:none"' : '') + '>' +
           benefSel +
-          '<label class="form-label lhp-kh-label mt-3"><i class="bi bi-envelope lhp-th-icon"></i>Email <span class="text-danger">*</span></label>' +
+          '<label class="form-label lhp-kh-label mt-3"><i class="bi bi-envelope lhp-th-icon"></i>Email <span class="text-danger">*</span>' + khHelpMark('Email') + '</label>' +
           '<input type="email" class="form-control" id="unlock-benef-email" value="' + esc(khEmail) + '" placeholder="email@example.com">' +
           '<div class="form-text">The key is sent to this email.</div>' +
           '</div>' +
           '<div id="unlock-custom-panel"' + (unlockType !== 'custom' ? ' style="display:none"' : '') + '>' +
           '<div class="row g-3">' +
-          '<div class="col-md-6"><label class="form-label lhp-kh-label"><i class="bi bi-person lhp-th-icon"></i>Full Name <span class="text-danger">*</span></label>' +
+          '<div class="col-md-6"><label class="form-label lhp-kh-label"><i class="bi bi-person lhp-th-icon"></i>Full Name <span class="text-danger">*</span>' + khHelpMark('Full Name') + '</label>' +
           '<input type="text" class="form-control" id="unlock-custom-name" value="' + esc(up.name || '') + '" placeholder="Full name"></div>' +
-          '<div class="col-md-6"><label class="form-label lhp-kh-label"><i class="bi bi-envelope lhp-th-icon"></i>Email <span class="text-danger">*</span></label>' +
+          '<div class="col-md-6"><label class="form-label lhp-kh-label"><i class="bi bi-envelope lhp-th-icon"></i>Email <span class="text-danger">*</span>' + khHelpMark('Email') + '</label>' +
           '<input type="email" class="form-control" id="unlock-custom-email" value="' + esc(up.email || '') + '" placeholder="email@example.com"></div>' +
-          '<div class="col-md-6"><label class="form-label lhp-kh-label"><i class="bi bi-people lhp-th-icon"></i>Role / Relationship</label>' +
+          '<div class="col-md-6"><label class="form-label lhp-kh-label"><i class="bi bi-people lhp-th-icon"></i>Role / Relationship' + khHelpMark('Role / Relationship') + '</label>' +
           '<input type="text" class="form-control" id="unlock-custom-role" value="' + esc(up.role || '') + '" placeholder="e.g. Estate Attorney, Sibling"></div>' +
-          '<div class="col-md-6"><label class="form-label lhp-kh-label"><i class="bi bi-telephone lhp-th-icon"></i>Phone</label>' +
+          '<div class="col-md-6"><label class="form-label lhp-kh-label"><i class="bi bi-telephone lhp-th-icon"></i>Phone' + khHelpMark('Phone') + '</label>' +
           '<input type="tel" class="form-control lhp-phone-field" id="unlock-custom-phone" value="' + esc(up.phone || '') + '" placeholder="XXX XXX XXXX"></div>' +
           '</div></div></div>' +
           (up.name ? '<button type="button" class="btn btn-sm lhp-kh-remove" data-rid="' + esc(String(data.id || '')) + '"><i class="bi bi-person-x-fill me-1"></i>Remove Keyholder</button>' : '')
