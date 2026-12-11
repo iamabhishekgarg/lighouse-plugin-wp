@@ -2843,7 +2843,9 @@
           $b.prop('disabled', true);
           ajax("lhp_keyholder_relock", { record_id: $b.data('rid') }, function () {
             toast("Your Family Lighthouse is locked again.", "success");
+            if (myData && myData.keyholder) myData.keyholder.unlocked_at = "";
             $b.closest('.alert').replaceWith('<div class="alert alert-secondary py-2 mb-3"><i class="bi bi-lock-fill me-1"></i>Locked again.</div>');
+            $(".lhp-kh-opened-banner").remove();
           }, function (m) { $b.prop('disabled', false); toast(m, "error"); });
         });
       });
@@ -2989,7 +2991,12 @@
     var msg = pct >= 100 ? "Every section has something in it. Wonderful work!"
       : pct === 0 ? "Let's get started. Each section you fill in moves this bar forward."
       : "Keep going. You can add more to any section at any time.";
-    return '<div class="lhp-progress" role="group" aria-label="How much of your Family Lighthouse is filled in">' +
+    var khx = data.keyholder || {};
+    var openedBanner = (khx.unlocked_at && !lhpReadOnly()) ? '<div class="alert alert-success d-flex flex-wrap align-items-center gap-2 py-2 mb-3 lhp-kh-opened-banner">' +
+      '<div class="flex-grow-1"><i class="bi bi-unlock-fill me-1"></i><strong>Your Keyholder opened your Family Lighthouse</strong>' +
+      (khx.unlocked_by ? ' (' + esc(khx.unlocked_by) + ')' : '') + ' on ' + esc(String(khx.unlocked_at).split(' ')[0]) + '. Your beneficiaries can now see it.</div>' +
+      '<button type="button" class="btn btn-sm btn-outline-danger lhp-kh-relock" data-rid="' + esc(String(data.id || '')) + '"><i class="bi bi-lock-fill me-1"></i>Lock again</button></div>' : '';
+    return openedBanner + '<div class="lhp-progress" role="group" aria-label="How much of your Family Lighthouse is filled in">' +
       '<div class="lhp-progress-head"><span class="lhp-progress-title">Your progress</span>' +
       '<span class="lhp-progress-pct">' + pct + '% filled</span></div>' +
       '<div class="lhp-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '">' +
@@ -3472,6 +3479,9 @@
       function uploadNext() {
         if (!pending.length) { $zone.html(zoneOrigHtml); if (uploadedAny) rerenderDocLists(); return; }
         var file = pending.shift();
+        if ($grp && $grp.length && $grp.find(".lhp-chip .lhp-tile-view").filter(function () { return $(this).attr("data-name") === file.name; }).length) {
+          toast(file.name + " is already added in this row.", "info"); uploadNext(); return;
+        }
         if (!SEC_TYPES.includes(file.type)) { toast(file.name + ": unsupported file type.", "error"); uploadNext(); return; }
         if (file.size > SEC_MAX) { toast(file.name + ": exceeds 10 MB limit.", "error"); uploadNext(); return; }
         showZoneProgress(file.name, 0);
@@ -5786,7 +5796,7 @@
       '<div class="lhp-docgrp-drop" role="button" tabindex="0" aria-label="Add files to this row"><i class="bi bi-cloud-arrow-up-fill"></i><span>Add files</span>' +
       '<input type="file" class="lhp-docgrp-input" multiple accept="' + DOC_ACCEPT + '" style="display:none"></div>' +
       '<div class="lhp-docgrp-col">' + recipSel + '</div>' + ownerSel + msgBox +
-      '<button type="button" class="lhp-docgrp-del" title="Remove this empty row" aria-label="Remove this empty row"><i class="bi bi-trash3"></i></button>' +
+      '<button type="button" class="lhp-docgrp-del" title="Remove this row" aria-label="Remove this row"><i class="bi bi-trash3"></i></button>' +
       '</div>' +
       '<div class="lhp-docgrp-files">' + (chips || '<span class="lhp-docgrp-empty"><i class="bi bi-info-circle me-1"></i>No files yet. Click <strong>Add files</strong> or drop them here.</span>') + '</div>' +
       '</div>';

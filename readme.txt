@@ -4,12 +4,17 @@ Tags: estate planner, lighthouse, family portal, will, legacy
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.12.42
+Stable tag: 1.12.43
 License: GPLv2 or later
 
 Role-based frontend portal for Estate Planners and families.
 
 == Changelog ==
+
+= 1.12.43 - 2026-12-11 =
+* Owner dashboard shows a notice with "Lock again" when the Keyholder has opened the Family Lighthouse
+* "Opened by the Keyholder" email and screens use the name the owner gave the Keyholder, and the email says who was invited and why others were not
+* Letters & Messages: the same file is not added twice to one row; row delete button says "Remove this row"
 
 = 1.12.42 - 2026-12-11 =
 * Sections below Steps 1, 2 and 3 stay locked until all three steps are done, even if they already hold information (nothing is deleted)

@@ -207,6 +207,11 @@ class LH_Keyholder
     static function unlock($post_id, $by_name, $by_uid = 0)
     {
         if (self::is_unlocked($post_id)) return 0;
+        // Show the name the owner gave the Keyholder, not the name on the Keyholder's own account
+        if ($by_uid && self::is_keyholder($post_id, $by_uid)) {
+            $kh_row = self::keyholder($post_id);
+            if ($kh_row && trim($kh_row['name'] ?? '') !== '') $by_name = trim($kh_row['name']);
+        }
         update_post_meta($post_id, '_flp_unlocked_at', current_time('mysql'));
         update_post_meta($post_id, '_flp_unlocked_by', (int) $by_uid);
         update_post_meta($post_id, '_flp_unlocked_by_name', sanitize_text_field($by_name));
@@ -233,12 +238,18 @@ class LH_Keyholder
         }
 
         $notified = 0;
+        $emailed_names = []; $no_email_names = []; $already_names = []; $no_access_names = [];
         foreach ($people as &$p) {
-            if (($p['privilege'] ?? 'view_after_death') !== 'view_after_death') continue;
+            $priv_now = $p['privilege'] ?? 'view_after_death';
+            if ($priv_now !== 'view_after_death') {
+                if ($priv_now === 'no_access') $no_access_names[] = $p['full_name'] ?? '';
+                else $already_names[] = $p['full_name'] ?? '';
+                continue;
+            }
             $p['status'] = 'active';
             $email = strtolower(trim($p['email'] ?? ''));
             if (!is_email($email)) $email = $child_email[strtolower(trim($p['full_name'] ?? ''))] ?? '';
-            if (!is_email($email)) continue;
+            if (!is_email($email)) { $no_email_names[] = $p['full_name'] ?? ''; continue; }
             $p['email'] = $email;
             $name = $p['full_name'] ?? '';
 
@@ -279,7 +290,7 @@ class LH_Keyholder
                 $msg .= "If the link has expired, use \"Forgot password\" on the login page.\r\n\r\n";
             }
             $msg .= "— Family Lighthouse";
-            if (LH_Email::send_html($email, "You are invited into {$owner}'s Family Lighthouse", $msg, 'Open the Family Lighthouse', $btn_url)) $notified++;
+            if (LH_Email::send_html($email, "You are invited into {$owner}'s Family Lighthouse", $msg, 'Open the Family Lighthouse', $btn_url)) { $notified++; $emailed_names[] = $name; }
         }
         unset($p);
         update_post_meta($post_id, '_flp_access_people', $people);
@@ -290,7 +301,14 @@ class LH_Keyholder
             if (!$o || !is_email($o->user_email)) continue;
             $m  = "Hello {$o->display_name},\r\n\r\n";
             $m .= "{$by_name} used the Keyholder key to open your Family Lighthouse for your beneficiaries.\r\n";
-            $m .= "{$notified} beneficiar" . ($notified === 1 ? 'y was' : 'ies were') . " emailed.\r\n\r\n";
+            $m .= "{$notified} beneficiar" . ($notified === 1 ? 'y was' : 'ies were') . " emailed" . ($emailed_names ? ': ' . implode(', ', array_filter($emailed_names)) : '') . ".\r\n";
+            $why = [];
+            $no_email_names = array_filter($no_email_names); $already_names = array_filter($already_names); $no_access_names = array_filter($no_access_names);
+            if ($no_email_names)  $why[] = implode(' and ', [implode(', ', $no_email_names)]) . ' ' . (count($no_email_names) === 1 ? 'has' : 'have') . ' no email address, so no invitation could be sent.';
+            if ($already_names)   $why[] = implode(', ', $already_names) . ' ' . (count($already_names) === 1 ? 'already has' : 'already have') . ' access, so no invitation was needed.';
+            if ($no_access_names) $why[] = implode(', ', $no_access_names) . ' ' . (count($no_access_names) === 1 ? 'is' : 'are') . ' set to "Do Not Grant Access" and was not invited.';
+            if ($why) $m .= implode("\r\n", $why) . "\r\n";
+            $m .= "\r\n";
             $m .= "If this was a mistake, log in and press \"Lock again\" in \"Who can open your Lighthouse after you pass away\":\r\n{$login}\r\n\r\n";
             $m .= "— Family Lighthouse";
             LH_Email::send_html($o->user_email, 'Your Family Lighthouse was opened by the Keyholder', $m, 'Open my Family Lighthouse', $login);
