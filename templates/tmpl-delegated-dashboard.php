@@ -42,15 +42,21 @@ else                                                        $lhp_start = $lhp_kh
     </div>
     <nav class="lhp-sidebar-nav">
       <div class="lhp-sidebar-nav-label">Navigation</div>
+      <?php $lhp_is_owner = in_array('lighthouse_parent', (array) $user->roles, true); ?>
+      <?php if ($lhp_is_owner) : // Owners: the same menu, in the same order, on every page ?>
+      <a href="<?php echo esc_url(home_url('/dashboard/')); ?>" class="lhp-nav-item"><i class="bi bi-collection-fill"></i><span>My Family Lighthouse</span></a>
+      <a href="<?php echo esc_url(add_query_arg('view', 'profile', home_url('/dashboard/'))); ?>" class="lhp-nav-item"><i class="bi bi-person-circle"></i><span>My Profile</span></a>
+      <?php if (LH_Membership::enabled()) : ?>
+      <a href="<?php echo esc_url(add_query_arg('view', 'billing', home_url('/dashboard/'))); ?>" class="lhp-nav-item"><i class="bi bi-credit-card-fill"></i><span>Billing</span></a>
+      <?php endif; ?>
+      <?php endif; ?>
       <?php if ($lhp_kh_n) : ?>
       <a href="#" class="lhp-nav-item<?php echo $lhp_start === 'keyholder' ? ' active' : ''; ?>" data-view="keyholder"><i class="bi bi-key-fill"></i><span>Keyholder</span></a>
       <?php endif; ?>
       <?php if ($lhp_shared_n || !$lhp_kh_n) : ?>
-      <a href="#" class="lhp-nav-item<?php echo $lhp_start === 'shared' ? ' active' : ''; ?>" data-view="shared"><i class="bi bi-folder-symlink-fill"></i><span>Shared Family Lighthouses</span></a>
+      <a href="#" class="lhp-nav-item<?php echo $lhp_start === 'shared' ? ' active' : ''; ?>" data-view="shared"><i class="bi bi-folder-symlink-fill"></i><span>Shared with me</span></a>
       <?php endif; ?>
-      <?php if (in_array('lighthouse_parent', (array) wp_get_current_user()->roles, true)) : ?>
-        <a href="<?php echo esc_url(home_url('/dashboard/')); ?>" class="lhp-nav-item"><i class="bi bi-house-heart-fill"></i><span>Back to my Family Lighthouse</span></a>
-      <?php else : ?>
+      <?php if (!$lhp_is_owner) : ?>
       <a href="#" class="lhp-nav-item" data-view="del-profile"><i class="bi bi-person-circle"></i><span>My Profile</span></a>
       <?php endif; ?>
       <?php if (!array_intersect((array) $user->roles, ['lighthouse_parent','lighthouse_planner','administrator','lhp_super_admin','lighthouse_law_firm'])) : ?>

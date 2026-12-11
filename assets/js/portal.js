@@ -3750,7 +3750,7 @@
         } else if (kh.key_sent_to) {
           khStatus = '<div class="alert alert-info d-flex flex-wrap align-items-center gap-2 py-2 mb-3">' +
             '<div class="flex-grow-1"><i class="bi bi-envelope-check-fill me-1"></i>The key was emailed to <strong>' + esc(kh.key_sent_to) + '</strong>' +
-            (kh.key_sent_at ? ' on ' + esc(String(kh.key_sent_at).split(' ')[0]) : '') + '.</div>' +
+            (kh.key_sent_at ? ' on ' + esc(lhpNiceDate(kh.key_sent_at)) : '') + '.</div>' +
             '<button type="button" class="btn btn-sm btn-outline-primary lhp-kh-resend" data-rid="' + esc(String(data.id || '')) + '"><i class="bi bi-arrow-repeat me-1"></i>Send a new key</button></div>';
         }
         var benefSel = '<select class="form-select" id="unlock-beneficiary-name">' +
@@ -7148,6 +7148,16 @@
       }
       if ($("#view-my-records").length) {
         initParentDashboard();
+        // Sidebar links from the Keyholder / Shared page: ?view=profile or ?view=billing
+        var wantView = new URLSearchParams(window.location.search).get("view");
+        var wantNav = wantView === "profile" ? "my-profile" : (wantView === "billing" ? "my-billing" : "");
+        if (wantNav) {
+          var tries = 0, openWanted = function () {
+            $('.lhp-nav-item[data-view="' + wantNav + '"]').trigger("click");
+            if (++tries < 4) setTimeout(function () { if (!$("#view-" + wantNav).hasClass("active")) openWanted(); }, 700);
+          };
+          setTimeout(openWanted, 600);
+        }
       }
       if ($("#view-overview").length) {
         initAdminDashboard();

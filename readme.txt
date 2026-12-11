@@ -4,12 +4,16 @@ Tags: estate planner, lighthouse, family portal, will, legacy
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.12.45
+Stable tag: 1.12.46
 License: GPLv2 or later
 
 Role-based frontend portal for Estate Planners and families.
 
 == Changelog ==
+
+= 1.12.46 - 2026-12-11 =
+* Sidebar stays the same on every page for owners: My Family Lighthouse, My Profile, Billing, Keyholder, Shared with me (the Shared page is now called "Shared with me")
+* "Key was emailed" date shown as Dec 11, 2026
 
 = 1.12.45 - 2026-12-11 =
 * Dashboard notice after the Keyholder unlocks: "Your Keyholder opened your Family Lighthouse on Dec 10, 2026" with a Lock again button (dates shown as Dec 10, 2026)
