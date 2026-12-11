@@ -86,7 +86,6 @@ if ($planner_id) {
     <nav class="lhp-sidebar-nav">
       <div class="lhp-sidebar-nav-label">Navigation</div>
       <a href="#" class="lhp-nav-item active" data-view="my-records"><i class="bi bi-collection-fill"></i><span>My Family Lighthouse</span></a>
-      <a href="#" class="lhp-nav-item" data-view="my-profile"><i class="bi bi-person-circle"></i><span>My Profile</span></a>
       <?php if ($lhp_ms['state'] !== 'off') : ?>
         <a href="#" class="lhp-nav-item" data-view="my-billing"><i class="bi bi-credit-card-fill"></i><span>Billing</span></a>
       <?php endif; ?>
@@ -96,6 +95,7 @@ if ($planner_id) {
       <?php if (LH_Access::shared_record_count($user->ID, false)) : ?>
         <a href="<?php echo esc_url(add_query_arg('view', 'shared', home_url('/delegated-dashboard/'))); ?>" class="lhp-nav-item"><i class="bi bi-folder-symlink-fill"></i><span>Shared with me</span></a>
       <?php endif; ?>
+      <a href="#" class="lhp-nav-item" data-view="my-profile"><i class="bi bi-person-circle"></i><span>My Profile</span></a>
     </nav>
     <div class="lhp-sidebar-footer">
       <button class="lhp-nav-item lhp-logout-btn w-100 border-0 bg-transparent text-start" id="lhp-logout">
