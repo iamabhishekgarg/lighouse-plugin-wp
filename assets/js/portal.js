@@ -362,6 +362,12 @@
      (or none was chosen yet); the server refuses every change in that state too. */
   function lhpReadOnly() { return $(".lhp-root.lhp-readonly").length > 0; }
   var lhpBillingFirst = false;
+  var lhpFirstView = "";   // "my-profile" / "my-billing" when the page was opened from the sidebar of another page
+  function showFirstView() {
+    switchView(lhpFirstView);
+    $(".lhp-nav-item").removeClass("active");
+    $('.lhp-nav-item[data-view="' + lhpFirstView + '"]').addClass("active");
+  }
   function showBilling() {
     switchView("my-billing");
     $(".lhp-nav-item").removeClass("active");
@@ -2642,6 +2648,10 @@
 
   function initParentDashboard() {
     initSidebar();
+    var qv = new URLSearchParams(window.location.search).get("view");
+    lhpFirstView = qv === "profile" ? "my-profile" : (qv === "billing" ? "my-billing" : "");
+    if (lhpFirstView && !$("#view-" + lhpFirstView).length) lhpFirstView = "";
+    if (lhpFirstView) showFirstView();   // open it at once, no flash of the dashboard first
     var msState = $(".lhp-root").attr("data-membership") || "off";
     if ($("#view-my-billing").length && (msState === "none" || msState === "pending" ||
         /[?&](pms-action|pmsscscd|pms_gateway_payment_id|pms-subscription-id|subscription_id|pmsrfr|lhp_view|lhp_ms)=/.test(location.search))) {
@@ -6638,7 +6648,7 @@
     });
 
     // Immediately show record view with loading skeleton (or Billing, see initParentDashboard)
-    if (lhpBillingFirst) showBilling(); else switchView("my-record");
+    if (lhpBillingFirst) showBilling(); else if (lhpFirstView) showFirstView(); else switchView("my-record");
     $("#lhp-sections-grid").html(
       '<div class="col-12 text-center py-5 text-muted"><span class="spinner-border spinner-border-sm text-primary me-2"></span>Loading…</div>'
     );
@@ -6652,7 +6662,7 @@
       function (records) {
         if (!records.length) {
           _singleRecord = null;
-          switchView("my-records");
+          if (lhpFirstView) { showFirstView(); lhpFirstView = ""; } else switchView("my-records");
           $("#my-records-grid").html(
             '<div class="col-12"><div class="lhp-empty-state"><i class="bi bi-house-heart"></i><h3>No Family Lighthouse Yet</h3><p class="text-muted">Your Family Lighthouse record will be created when a family member sets it up and adds you.</p></div></div>'
           );
@@ -6666,7 +6676,7 @@
         }
         // Multiple records — show the list grid
         _singleRecord = null;
-        switchView("my-records");
+        if (lhpFirstView) { showFirstView(); lhpFirstView = ""; } else switchView("my-records");
         var $grid = $("#my-records-grid");
         var html = records
           .map(function (r) {
@@ -6705,7 +6715,7 @@
     } else {
       $("#active-record-created").hide();
     }
-    if (lhpBillingFirst) { lhpBillingFirst = false; showBilling(); } else switchView("my-record");
+    if (lhpBillingFirst) { lhpBillingFirst = false; showBilling(); } else if (lhpFirstView) { showFirstView(); lhpFirstView = ""; } else switchView("my-record");
     loadMyRecord(id, function () {
       if (myData) {
         var o1First = (myData.owner_name || '').split(' ')[0];
@@ -7148,16 +7158,6 @@
       }
       if ($("#view-my-records").length) {
         initParentDashboard();
-        // Sidebar links from the Keyholder / Shared page: ?view=profile or ?view=billing
-        var wantView = new URLSearchParams(window.location.search).get("view");
-        var wantNav = wantView === "profile" ? "my-profile" : (wantView === "billing" ? "my-billing" : "");
-        if (wantNav) {
-          var tries = 0, openWanted = function () {
-            $('.lhp-nav-item[data-view="' + wantNav + '"]').trigger("click");
-            if (++tries < 4) setTimeout(function () { if (!$("#view-" + wantNav).hasClass("active")) openWanted(); }, 700);
-          };
-          setTimeout(openWanted, 600);
-        }
       }
       if ($("#view-overview").length) {
         initAdminDashboard();

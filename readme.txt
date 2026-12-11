@@ -4,12 +4,15 @@ Tags: estate planner, lighthouse, family portal, will, legacy
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.12.47
+Stable tag: 1.12.48
 License: GPLv2 or later
 
 Role-based frontend portal for Estate Planners and families.
 
 == Changelog ==
+
+= 1.12.48 - 2026-12-11 =
+* Going to My Profile (or Billing) from the Keyholder or Shared page now opens it straight away, without showing My Family Lighthouse first
 
 = 1.12.47 - 2026-12-11 =
 * Sidebar: My Profile is now the last menu item on every page
