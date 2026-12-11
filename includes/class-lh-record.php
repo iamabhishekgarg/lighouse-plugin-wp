@@ -383,8 +383,8 @@ class LH_Record
             wp_send_json_error('Please select a recipient for message row ' . ($i + 1) . '.');
           $clean = trim(strip_tags($content));
           if ($clean === '' || strlen($clean) < 3 || !preg_match('/[A-Za-z]/', $clean) ||
-              preg_match('/\bOR\b.+\b1=1\b|\'--|\'.*OR|DROP\b|UNION\b|<script|onerror=|onclick=/i', $clean))
-            wp_send_json_error('Message must be at least 3 characters, include at least one letter, and must not contain HTML or SQL injection patterns for row ' . ($i + 1) . '.');
+              preg_match('/<script|onerror=|onclick=/i', $clean))
+            wp_send_json_error('Message must be at least 3 characters, include at least one letter, and must not contain HTML or script code for row ' . ($i + 1) . '.');
           $row['content'] = $clean;
         }
         unset($row);

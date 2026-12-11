@@ -1,0 +1,12 @@
+{
+  "id": "session-1796984354016",
+  "startedAt": "2026-12-11T10:19:14.016Z",
+  "cwd": "/Users/abhishekgarg/Local Sites/lighthousetesting/app/public/wp-content/plugins/lighthouse-portal-fixed",
+  "context": {},
+  "metrics": {
+    "edits": 0,
+    "commands": 0,
+    "tasks": 0,
+    "errors": 0
+  }
+}

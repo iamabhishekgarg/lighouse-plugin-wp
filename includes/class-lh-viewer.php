@@ -4,13 +4,15 @@
  *
  * Owners, co-owners, planners and admins see everything. A viewer only sees the
  * letters, personal items and files addressed to them by name or to "Everyone".
- * Files with no recipient in Documents, Letters or Personal Items are owner-only;
- * files attached to the general sections (burial, bank, insurance...) stay visible.
+ * Files with no recipient in Letters or Personal Items are owner-only.
+ * Files in Documents & Photos with no recipient are for every beneficiary who can view;
+ * a file addressed to someone is shown only to that person.
+ * Files attached to the general sections (burial, bank, insurance...) stay visible.
  * The same rules guard the download handler, so a hidden file cannot be fetched by id.
  */
 class LH_Viewer
 {
-    const PRIVATE_SECTIONS = ['documents', 'letters', 'personal_items'];
+    const PRIVATE_SECTIONS = ['letters', 'personal_items'];
 
     /** Lower-cased names this user goes by on the record (from Beneficiaries / Access Privileges). */
     static function names($post_id, $uid)

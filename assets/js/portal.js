@@ -2282,9 +2282,9 @@
           if (!letterErr) letterErr = "Message must not contain HTML or script tags.";
         } else {
           contentVal = contentVal.replace(/<[^>]*>/g, "");
-          if (!contentVal || contentVal.length < 3 || !/[A-Za-z]/.test(contentVal) || /(\bOR\b.+\b1=1\b|'--|'.*OR|DROP\b|UNION\b)/i.test(contentVal)) {
+          if (!contentVal || contentVal.length < 3 || !/[A-Za-z]/.test(contentVal)) {
             $content.addClass("is-invalid"); letterValid = false;
-            if (!letterErr) letterErr = "Message must be at least 3 characters, include at least one letter, and must not contain SQL injection patterns.";
+            if (!letterErr) letterErr = "Message must be at least 3 characters and include at least one letter.";
           } else {
             $content.removeClass("is-invalid");
           }
@@ -3861,7 +3861,7 @@
         var existingDocsHtml = renderDocsEditable(docDocs);
         return (
           '<p class="text-muted mb-3 small"><i class="bi bi-info-circle me-1"></i>Add any documents or photos that you would like to share.</p>' +
-          '<p class="text-muted small mb-2">Pick who the files are for and who they are from, then add the files in the same row. You can add many files for one person.</p>' +
+          '<p class="text-muted small mb-2">Pick who the files are for and who they are from, then add the files in the same row. You can add many files for one person. If you do not pick anyone, every beneficiary who can view your Family Lighthouse will see the file.</p>' +
           '<div id="sec-docs-list" class="mt-2">' + existingDocsHtml + '</div>' +
           '<button type="button" class="btn btn-sm btn-outline-primary lhp-docgrp-add" data-list="sec-docs-list"><i class="bi bi-plus-circle me-1"></i>Add files for another person</button>'
         );
@@ -4704,9 +4704,9 @@
           if (/<[^>]*>|onerror\s*=|onclick\s*=/i.test(contentVal)) {
             $content.addClass("is-invalid"); letterValid = false;
             if (!letterErr) letterErr = "Message must not contain HTML or script tags.";
-          } else if (contentVal.length < 3 || !/[A-Za-z]/.test(contentVal) || /(\bOR\b.+\b1=1\b|'--|'.*OR|DROP\b|UNION\b)/i.test(contentVal)) {
+          } else if (contentVal.length < 3 || !/[A-Za-z]/.test(contentVal)) {
             $content.addClass("is-invalid"); letterValid = false;
-            if (!letterErr) letterErr = "Message must be at least 3 characters, include at least one letter, and must not contain SQL injection patterns.";
+            if (!letterErr) letterErr = "Message must be at least 3 characters and include at least one letter.";
           }
           letterRows.push({ recipient: recipVal, content: contentVal.replace(/<[^>]*>/g, "").trim(), row: $g.attr("data-row") || "" });
         });

@@ -4,12 +4,16 @@ Tags: estate planner, lighthouse, family portal, will, legacy
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.12.48
+Stable tag: 1.12.49
 License: GPLv2 or later
 
 Role-based frontend portal for Estate Planners and families.
 
 == Changelog ==
+
+= 1.12.49 - 2026-12-11 =
+* Documents & Photos: a file with no person picked is now shown to every beneficiary who can view; a file for one person is shown only to that person
+* Letters: messages with an apostrophe (for example "it's for you") or words like "drop" or "union" no longer get blocked as "SQL injection"
 
 = 1.12.48 - 2026-12-11 =
 * Going to My Profile (or Billing) from the Keyholder or Shared page now opens it straight away, without showing My Family Lighthouse first
