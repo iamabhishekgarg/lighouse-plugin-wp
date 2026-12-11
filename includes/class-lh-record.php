@@ -364,6 +364,16 @@ class LH_Record
       }
       // Validate letters
       if ($sec === 'letters' && is_array($val)) {
+        // A Letters file saved with no recipient would be seen by nobody. Checked here, before anything is stored.
+        if (isset($_POST['docs']) && empty($_POST['lhp_recipients_cleared'])) {
+          $chk_docs = json_decode(wp_unslash($_POST['docs']), true);
+          if (is_array($chk_docs)) {
+            foreach ($chk_docs as $dd) {
+              if (is_array($dd) && ($dd['_section'] ?? '') === 'letters' && trim((string) ($dd['recipient'] ?? '')) === '')
+                wp_send_json_error('Please select at least one recipient for each message.');
+            }
+          }
+        }
         foreach ($val as $i => &$row) {
           $recip   = trim($row['recipient'] ?? '');
           $content = trim($row['content'] ?? '');
@@ -378,6 +388,13 @@ class LH_Record
           $row['content'] = $clean;
         }
         unset($row);
+      }
+      // Row ids tie each file to the Letters row it was added to: keep them to a safe short format
+      if (in_array($sec, ['letters', 'docs'], true) && is_array($val)) {
+        foreach ($val as &$rr) {
+          if (is_array($rr) && isset($rr['row'])) $rr['row'] = substr(preg_replace('/[^A-Za-z0-9_-]/', '', (string) $rr['row']), 0, 40);
+        }
+        unset($rr);
       }
       if ($sec === 'unlock_person' && is_array($val)) {
         $kh_email = strtolower(trim($val['email'] ?? ''));

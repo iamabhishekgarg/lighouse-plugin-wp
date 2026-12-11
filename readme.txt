@@ -4,12 +4,17 @@ Tags: estate planner, lighthouse, family portal, will, legacy
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.12.40
+Stable tag: 1.12.41
 License: GPLv2 or later
 
 Role-based frontend portal for Estate Planners and families.
 
 == Changelog ==
+
+= 1.12.41 - 2026-12-11 =
+* Letters & Messages: "Add files" now puts the files in the row you clicked, even when two rows have the same recipient or none
+* Letters & Messages: a row with files but no recipient can no longer be saved
+* Letters & Messages: files added and then closed without saving are removed instead of staying behind
 
 = 1.12.40 - 2026-12-09 =
 * Review page: Personal Items photos no longer repeated under Documents & Photos; people without an email show "No email" / "Needs email" instead of "Active"; phone shown in the Access table; title "Review Full Family Lighthouse"; Access Privileges listed before Keyholder

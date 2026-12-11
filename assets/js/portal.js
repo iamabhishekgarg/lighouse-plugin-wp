@@ -610,13 +610,15 @@
     e.preventDefault();
     lhpConfirm({
       id: "lhp-photos-unsaved-wrap", tone: "warn",
-      title: "Photos not saved yet",
+      title: "Files not saved yet",
       message: "You added " + n + (n === 1 ? " photo or file" : " photos or files") + " that " + (n === 1 ? "has" : "have") + " not been saved yet. If you close now, " + (n === 1 ? "it" : "they") + " will be removed.",
       noLabel: "No, go back", yesLabel: "Yes, close anyway", yesIcon: "bi-x-circle-fill"
     }, function () {
       itemCloseConfirmed = true;
       var rid = parseInt($("#lhp-my-record-id").val()) || 0;
-      itemUploadsUnsaved.forEach(function (id) { ajax("lhp_delete_file", { record_id: rid, attachment_id: id }, function () {}); });
+      var gone = itemUploadsUnsaved.slice();
+      gone.forEach(function (id) { ajax("lhp_delete_file", { record_id: rid, attachment_id: id }, function () {}); });
+      if (myData && myData.docs) myData.docs = myData.docs.filter(function (d) { return gone.indexOf(String(d.id)) < 0; });
       itemUploadsUnsaved = [];
       hideModal("lhp-section-modal");
     });
@@ -3431,7 +3433,8 @@
       // Files dropped into a row get that row's recipient and sender
       var assign = ($grp && $grp.length) ? {
         recipient: $grp.find(".lhp-docgrp-bar .lhp-recip-value").val() || "",
-        owner: $grp.find(".doc-grp-owner").val() || ""
+        owner: $grp.find(".doc-grp-owner").val() || "",
+        row: $grp.attr("data-row") || ""
       } : null;
 
       function rerenderDocLists() {
@@ -3502,14 +3505,18 @@
                 curOwner[$(this).data("doc-id")] = $(this).val();
               });
               var knownIds = (myData.docs || []).map(function(d){ return String(d.id); });
+              var chipRows = lhpChipRows();
               var merged = (r.data.docs || []).map(function(d) {
                 var patch = {};
+                if (chipRows[String(d.id)]) patch.row = chipRows[String(d.id)];
                 if (curRecip[d.id]) patch.recipient = curRecip[d.id];
                 if (curOwner[d.id]) patch.owner = curOwner[d.id];
                 if (assign && knownIds.indexOf(String(d.id)) < 0) {
                   if (assign.recipient) patch.recipient = assign.recipient;
                   if (assign.owner) patch.owner = assign.owner;
+                  if (assign.row) patch.row = assign.row;
                 }
+                if (knownIds.indexOf(String(d.id)) < 0) itemUploadsUnsaved.push(String(d.id)); // removed again if the panel is closed without saving
                 return Object.keys(patch).length ? Object.assign({}, d, patch) : d;
               });
               myData.docs = merged;
@@ -3544,6 +3551,7 @@
     function lhpDeleteDocFile($btn) {
       var delRid = parseInt($("#lhp-my-record-id").val()) || 0;
       ajax("lhp_delete_file", { record_id: delRid, attachment_id: $btn.data("att") }, function(docs){
+        itemUploadsUnsaved = itemUploadsUnsaved.filter(function (x) { return (docs || []).some(function (d) { return String(d.id) === x; }); });
         lhpSyncDocGroups();
         var curRecip = {};
         var curOwner = {};
@@ -3553,8 +3561,10 @@
         $(".doc-owner-sel").each(function() {
           curOwner[$(this).data("doc-id")] = $(this).val();
         });
+        var chipRows2 = lhpChipRows();
         var merged = (docs || []).map(function(d) {
           var patch = {};
+          if (chipRows2[String(d.id)]) patch.row = chipRows2[String(d.id)];
           if (curRecip[d.id]) patch.recipient = curRecip[d.id];
           if (curOwner[d.id]) patch.owner = curOwner[d.id];
           return Object.keys(patch).length ? Object.assign({}, d, patch) : d;
@@ -4655,7 +4665,11 @@
           var recipVal = ($recip.val() || "").trim();
           var contentVal = ($content.val() || "").trim();
           $recipBtn.removeClass("is-invalid"); $content.removeClass("is-invalid");
-          if (contentVal === "") return; // files only: nothing to check, they are saved with the files
+          if (recipVal === "" && $g.find(".lhp-chip").length) { // files without a recipient would be saved for nobody
+            $recipBtn.addClass("is-invalid"); letterValid = false;
+            if (!letterErr) letterErr = "Please select at least one recipient for each message.";
+          }
+          if (contentVal === "") return; // files only: nothing more to check, they are saved with the files
           if (recipVal === "") {
             $recipBtn.addClass("is-invalid"); letterValid = false;
             if (!letterErr) letterErr = "Please select at least one recipient for each message.";
@@ -4667,7 +4681,7 @@
             $content.addClass("is-invalid"); letterValid = false;
             if (!letterErr) letterErr = "Message must be at least 3 characters, include at least one letter, and must not contain SQL injection patterns.";
           }
-          letterRows.push({ recipient: recipVal, content: contentVal.replace(/<[^>]*>/g, "").trim() });
+          letterRows.push({ recipient: recipVal, content: contentVal.replace(/<[^>]*>/g, "").trim(), row: $g.attr("data-row") || "" });
         });
         if (!letterValid) {
           toast(letterErr, "error");
@@ -4678,9 +4692,11 @@
         var updatedDocs = (myData.docs || []).map(function(doc) {
           var $recipInp = $(".lhp-recip-value[data-doc-id='" + doc.id + "']");
           var ownerSel = $(".doc-owner-sel[data-doc-id='" + doc.id + "']");
+          var rowOfDoc = $recipInp.length ? ($recipInp.closest(".lhp-docgrp").attr("data-row") || "") : (doc.row || "");
           return Object.assign({}, doc, {
             recipient: $recipInp.length ? $recipInp.val() : (doc.recipient || ''),
             owner: ownerSel.length ? ownerSel.val() : (doc.owner || ''),
+            row: rowOfDoc,
           });
         });
         p.docs = JSON.stringify(updatedDocs);
@@ -5689,6 +5705,16 @@
   var DOC_ACCEPT = ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.jpg,.jpeg,.png,.gif,.webp,.mp4,.mov,.avi,.webm";
   var docGroupExtras = { "sec-docs-list": [], "let-docs-list": [] };
 
+  // Which row each file chip currently sits in (the server does not know rows until the section is saved)
+  function lhpChipRows() {
+    var m = {};
+    $(".lhp-docgrp").each(function () {
+      var r = $(this).attr("data-row") || "";
+      $(this).find(".lhp-chip").each(function () { if (r) m[String($(this).attr("data-att"))] = r; });
+    });
+    return m;
+  }
+
   function lhpSyncDocGroups() {
     $(".lhp-docgrp").each(function () {
       var $g = $(this);
@@ -5754,7 +5780,8 @@
     var chips = files.map(function (d) { return docChipHtml(d, hideOwner, rid); }).join("");
     var msgBox = hideOwner ? '<div class="lhp-docgrp-msgwrap">' +
       '<textarea class="form-control lhp-docgrp-msg" rows="1" aria-label="Your message (optional)" placeholder="Write your message here (optional)">' + esc(g.message || "") + '</textarea></div>' : "";
-    return '<div class="lhp-docgrp' + (hideOwner ? " no-owner" : "") + '">' +
+    var rowId = g.row || ("row-" + Math.random().toString(36).slice(2, 10));
+    return '<div class="lhp-docgrp' + (hideOwner ? " no-owner" : "") + '" data-row="' + esc(rowId) + '">' +
       '<div class="lhp-docgrp-bar">' +
       '<div class="lhp-docgrp-drop" role="button" tabindex="0" aria-label="Add files to this row"><i class="bi bi-cloud-arrow-up-fill"></i><span>Add files</span>' +
       '<input type="file" class="lhp-docgrp-input" multiple accept="' + DOC_ACCEPT + '" style="display:none"></div>' +
@@ -5783,15 +5810,16 @@
       if (keepExtras) {
         lhpSyncDocGroups();
         $("#" + listId + " .lhp-docgrp").each(function () {
-          rows.push({ recipient: $(this).find(".lhp-docgrp-bar .lhp-recip-value").val() || "", content: $(this).find(".lhp-docgrp-msg").val() || "" });
+          rows.push({ recipient: $(this).find(".lhp-docgrp-bar .lhp-recip-value").val() || "", content: $(this).find(".lhp-docgrp-msg").val() || "", row: $(this).attr("data-row") || "" });
         });
       } else {
-        rows = (lettersRows || []).map(function (r) { return { recipient: r.recipient || "", content: r.content || "" }; });
+        rows = (lettersRows || []).map(function (r) { return { recipient: r.recipient || "", content: r.content || "", row: r.row || "" }; });
       }
-      var lgroups = rows.map(function (r) { return { recipient: r.recipient, owner: "", message: r.content, files: [] }; });
+      var lgroups = rows.map(function (r) { return { recipient: r.recipient, owner: "", message: r.content, files: [], row: r.row || ("row-" + Math.random().toString(36).slice(2, 10)) }; });
       docs.forEach(function (d) {
-        var g = lgroups.filter(function (x) { return x.recipient === (d.recipient || ""); })[0];
-        if (!g) { g = { recipient: d.recipient || "", owner: "", message: "", files: [] }; lgroups.push(g); }
+        // A file belongs to the row it was added to (its row id). Older files without a row id go to the first row with the same recipient.
+        var g = d.row ? lgroups.filter(function (x) { return x.row === d.row; })[0] : lgroups.filter(function (x) { return x.recipient === (d.recipient || ""); })[0];
+        if (!g) { g = { recipient: d.recipient || "", owner: "", message: "", files: [], row: d.row || "" }; lgroups.push(g); }
         g.files.push(d);
       });
       if (!lgroups.length) lgroups.push({ recipient: "", owner: "", message: "", files: [] });
@@ -5878,6 +5906,7 @@
   // Delete a whole row: its files (on the server) and its message
   function lhpDeleteGroup($g) {
     lhpSyncDocGroups();
+    var rowsBefore = lhpChipRows();
     var listId = $g.parent().attr("id");
     var rid = parseInt($("#lhp-my-record-id").val()) || 0;
     var ids = $g.find(".lhp-chip").map(function () { return $(this).attr("data-att"); }).get();
@@ -5885,11 +5914,14 @@
     if (onlyOne) $g.replaceWith(newEmptyGroupHtml(listId)); else $g.remove();
     function finish(docs) {
       if (docs) {
+        itemUploadsUnsaved = itemUploadsUnsaved.filter(function (x) { return docs.some(function (d) { return String(d.id) === x; }); });
         var curRecip = {}, curOwner = {};
         $(".lhp-recip-value[data-doc-id]").each(function () { curRecip[$(this).data("doc-id")] = $(this).val(); });
         $(".doc-owner-sel").each(function () { curOwner[$(this).data("doc-id")] = $(this).val(); });
+        var chipRows3 = rowsBefore;
         myData.docs = (docs || []).map(function (d) {
           var patch = {};
+          if (chipRows3[String(d.id)]) patch.row = chipRows3[String(d.id)];
           if (curRecip[d.id]) patch.recipient = curRecip[d.id];
           if (curOwner[d.id]) patch.owner = curOwner[d.id];
           return Object.keys(patch).length ? Object.assign({}, d, patch) : d;
